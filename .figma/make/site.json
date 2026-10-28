@@ -1,0 +1,10 @@
+{
+  "description": "Streamline dental prosthetics laboratory operations by managing client requests, job workflows, and employee tasks in a centralized platform.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
