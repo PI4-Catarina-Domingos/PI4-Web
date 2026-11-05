@@ -1,0 +1,249 @@
+{
+    "schemaVersion":  1,
+    "generatedAtUtc":  "2026-11-04T12:36:46.6357554Z",
+    "organization":  "PI4-Catarina-Domingos",
+    "projectNumber":  1,
+    "readOnly":  true,
+    "account":  {
+                    "id":  238283036,
+                    "login":  "littlestarbebado"
+                },
+    "repositories":  [
+                         {
+                             "name":  "PI4-Web",
+                             "metadata":  {
+                                              "archived":  false,
+                                              "default_branch":  "main",
+                                              "description":  null,
+                                              "full_name":  "PI4-Catarina-Domingos/PI4-Web",
+                                              "has_issues":  true,
+                                              "html_url":  "https://github.com/PI4-Catarina-Domingos/PI4-Web",
+                                              "name":  "PI4-Web",
+                                              "permissions":  {
+                                                                  "admin":  true,
+                                                                  "maintain":  true,
+                                                                  "pull":  true,
+                                                                  "push":  true,
+                                                                  "triage":  true
+                                                              },
+                                              "private":  true
+                                          },
+                             "issues":  [
+
+                                        ],
+                             "milestones":  [
+
+                                            ]
+                         },
+                         {
+                             "name":  "PI4-API",
+                             "metadata":  {
+                                              "archived":  false,
+                                              "default_branch":  "main",
+                                              "description":  "Backend ┬À Node.js + Express",
+                                              "full_name":  "PI4-Catarina-Domingos/PI4-API",
+                                              "has_issues":  true,
+                                              "html_url":  "https://github.com/PI4-Catarina-Domingos/PI4-API",
+                                              "name":  "PI4-API",
+                                              "permissions":  {
+                                                                  "admin":  true,
+                                                                  "maintain":  true,
+                                                                  "pull":  true,
+                                                                  "push":  true,
+                                                                  "triage":  true
+                                                              },
+                                              "private":  true
+                                          },
+                             "issues":  [
+
+                                        ],
+                             "milestones":  [
+
+                                            ]
+                         },
+                         {
+                             "name":  "PI4-Database",
+                             "metadata":  {
+                                              "archived":  false,
+                                              "default_branch":  "main",
+                                              "description":  "PostgreSQL",
+                                              "full_name":  "PI4-Catarina-Domingos/PI4-Database",
+                                              "has_issues":  true,
+                                              "html_url":  "https://github.com/PI4-Catarina-Domingos/PI4-Database",
+                                              "name":  "PI4-Database",
+                                              "permissions":  {
+                                                                  "admin":  true,
+                                                                  "maintain":  true,
+                                                                  "pull":  true,
+                                                                  "push":  true,
+                                                                  "triage":  true
+                                                              },
+                                              "private":  true
+                                          },
+                             "issues":  [
+
+                                        ],
+                             "milestones":  [
+
+                                            ]
+                         },
+                         {
+                             "name":  "PI4-Mobile-Colaborador",
+                             "metadata":  {
+                                              "archived":  false,
+                                              "default_branch":  "main",
+                                              "description":  "Flutter ┬À Colaboradores",
+                                              "full_name":  "PI4-Catarina-Domingos/PI4-Mobile-Colaborador",
+                                              "has_issues":  true,
+                                              "html_url":  "https://github.com/PI4-Catarina-Domingos/PI4-Mobile-Colaborador",
+                                              "name":  "PI4-Mobile-Colaborador",
+                                              "permissions":  {
+                                                                  "admin":  true,
+                                                                  "maintain":  true,
+                                                                  "pull":  true,
+                                                                  "push":  true,
+                                                                  "triage":  true
+                                                              },
+                                              "private":  true
+                                          },
+                             "issues":  [
+
+                                        ],
+                             "milestones":  [
+
+                                            ]
+                         },
+                         {
+                             "name":  "PI4-Mobile-Clinica",
+                             "metadata":  {
+                                              "archived":  false,
+                                              "default_branch":  "main",
+                                              "description":  "Flutter ┬À Cl├¡nicas",
+                                              "full_name":  "PI4-Catarina-Domingos/PI4-Mobile-Clinica",
+                                              "has_issues":  true,
+                                              "html_url":  "https://github.com/PI4-Catarina-Domingos/PI4-Mobile-Clinica",
+                                              "name":  "PI4-Mobile-Clinica",
+                                              "permissions":  {
+                                                                  "admin":  true,
+                                                                  "maintain":  true,
+                                                                  "pull":  true,
+                                                                  "push":  true,
+                                                                  "triage":  true
+                                                              },
+                                              "private":  true
+                                          },
+                             "issues":  [
+
+                                        ],
+                             "milestones":  [
+
+                                            ]
+                         }
+                     ],
+    "project":  null,
+    "fields":  [
+
+               ],
+    "items":  [
+
+              ],
+    "members":  [
+
+                ],
+    "limitations":  [
+                        "Only resources visible to the current CLI account can be audited.",
+                        "No dates or assignments are inferred. No authentication changes are performed.",
+                        "Issue bodies and draft contents may contain private project information; review before sharing.",
+                        "Missing results must be interpreted alongside checks; failed queries do not mean empty resources."
+                    ],
+    "checks":  [
+                   {
+                       "query":  "account",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Web.metadata",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Web.issues",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Web.milestones",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-API.metadata",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-API.issues",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-API.milestones",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Database.metadata",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Database.issues",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Database.milestones",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Mobile-Colaborador.metadata",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Mobile-Colaborador.issues",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Mobile-Colaborador.milestones",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Mobile-Clinica.metadata",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Mobile-Clinica.issues",
+                       "success":  true
+                   },
+                   {
+                       "query":  "PI4-Mobile-Clinica.milestones",
+                       "success":  true
+                   },
+                   {
+                       "query":  "project.metadata",
+                       "success":  false,
+                       "exitCode":  1,
+                       "reason":  "CLI request failed; check local access, scopes or connectivity. Raw diagnostics omitted."
+                   },
+                   {
+                       "query":  "project.fields",
+                       "success":  false,
+                       "exitCode":  1,
+                       "reason":  "CLI request failed; check local access, scopes or connectivity. Raw diagnostics omitted."
+                   },
+                   {
+                       "query":  "project.items",
+                       "success":  false,
+                       "exitCode":  1,
+                       "reason":  "CLI request failed; check local access, scopes or connectivity. Raw diagnostics omitted."
+                   },
+                   {
+                       "query":  "organization.members",
+                       "success":  false,
+                       "reason":  "Invalid JSON or GraphQL errors; result not accepted."
+                   }
+               ],
+    "hasQueryFailures":  true
+}

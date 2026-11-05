@@ -1,0 +1,668 @@
+﻿{
+    "schemaVersion":  1,
+    "organization":  "PI4-Catarina-Domingos",
+    "projectNumber":  1,
+    "deadline":  "2027-01-03T23:55:00Z",
+    "activities":  [
+                       {
+                           "code":  "3.1",
+                           "title":  "Criação dos conteúdos",
+                           "owners":  "Ana / Caló",
+                           "start":  "2026-10-26",
+                           "end":  "2026-11-15"
+                       },
+                       {
+                           "code":  "3.2",
+                           "title":  "Implementação da base de dados (servidor DIESTGV)",
+                           "owners":  "Caló / Dinis",
+                           "start":  "2026-10-26",
+                           "end":  "2026-11-15"
+                       },
+                       {
+                           "code":  "3.3",
+                           "title":  "Desenvolvimento da API (backend)",
+                           "owners":  "Daniel / Dinis",
+                           "start":  "2026-10-26",
+                           "end":  "2026-12-10"
+                       },
+                       {
+                           "code":  "3.4",
+                           "title":  "Desenvolvimento do backoffice (web)",
+                           "owners":  "Daniel / Silva",
+                           "start":  "2026-11-02",
+                           "end":  "2026-12-20"
+                       },
+                       {
+                           "code":  "3.5",
+                           "title":  "Desenvolvimento da app móvel",
+                           "owners":  "Todos",
+                           "start":  "2026-11-02",
+                           "end":  "2026-12-20"
+                       },
+                       {
+                           "code":  "3.6",
+                           "title":  "Desenvolvimento da webpage institucional",
+                           "owners":  "Todos",
+                           "start":  "2026-11-16",
+                           "end":  "2026-12-20"
+                       },
+                       {
+                           "code":  "3.7",
+                           "title":  "Integração dos módulos",
+                           "owners":  "Todos",
+                           "start":  "2026-12-15",
+                           "end":  "2026-12-27"
+                       },
+                       {
+                           "code":  "3.8",
+                           "title":  "Ajustes e preparação da entrega",
+                           "owners":  "Todos",
+                           "start":  "2026-12-28",
+                           "end":  "2027-01-03"
+                       }
+                   ],
+    "issues":  [
+                   {
+                       "id":  "WEB-01",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.1",
+                       "priority":  "P1",
+                       "start":  "2026-10-26",
+                       "target":  "2026-11-08",
+                       "owners":  "Ana / Caló",
+                       "dependencies":  [
+
+                                        ],
+                       "title":  "Inventariar e validar conteúdos e nomenclatura",
+                       "acceptance":  [
+                                          "Inventário de páginas, textos e imagens revisto por Ana / Caló",
+                                          "Termos encomenda, trabalho, etapa e clínica uniformizados",
+                                          "Origem e autorização de uso das imagens registadas"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-02",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.1",
+                       "priority":  "P1",
+                       "start":  "2026-11-09",
+                       "target":  "2026-11-15",
+                       "owners":  "Ana / Caló",
+                       "dependencies":  [
+                                            "WEB-01"
+                                        ],
+                       "title":  "Preparar conteúdos finais e recursos institucionais",
+                       "acceptance":  [
+                                          "Textos e imagens finais versionados",
+                                          "Contactos e serviços validados com o laboratório",
+                                          "Textos alternativos e formatos de imagem preparados"
+                                      ]
+                   },
+                   {
+                       "id":  "DB-01",
+                       "repo":  "PI4-Database",
+                       "activity":  "3.2",
+                       "priority":  "P0",
+                       "start":  "2026-10-26",
+                       "target":  "2026-11-06",
+                       "owners":  "Caló / Dinis",
+                       "dependencies":  [
+
+                                        ],
+                       "title":  "Validar modelo relacional do domínio",
+                       "acceptance":  [
+                                          "Modelo cobre clínicas, médicos, pacientes, encomendas, trabalhos, tipos, etapas, execuções e documentos",
+                                          "Relações e estados revistos com API",
+                                          "Regras de histórico e visibilidade documentadas"
+                                      ]
+                   },
+                   {
+                       "id":  "DB-02",
+                       "repo":  "PI4-Database",
+                       "activity":  "3.2",
+                       "priority":  "P0",
+                       "start":  "2026-11-07",
+                       "target":  "2026-11-12",
+                       "owners":  "Caló / Dinis",
+                       "dependencies":  [
+                                            "DB-01"
+                                        ],
+                       "title":  "Implementar migrações e dados sintéticos",
+                       "acceptance":  [
+                                          "Migrações executáveis numa base vazia",
+                                          "Chaves e restrições impedem referências inválidas",
+                                          "Dados de teste sintéticos cobrem vários trabalhos por encomenda"
+                                      ]
+                   },
+                   {
+                       "id":  "DB-03",
+                       "repo":  "PI4-Database",
+                       "activity":  "3.2",
+                       "priority":  "P0",
+                       "start":  "2026-11-13",
+                       "target":  "2026-11-15",
+                       "owners":  "Caló / Dinis",
+                       "dependencies":  [
+                                            "DB-02"
+                                        ],
+                       "title":  "Validar instalação PostgreSQL no DIESTGV",
+                       "acceptance":  [
+                                          "Migrações verificadas no servidor disponibilizado",
+                                          "Conectividade da API comprovada sem segredos no repositório",
+                                          "Procedimento de backup e restauro testado e documentado"
+                                      ]
+                   },
+                   {
+                       "id":  "API-01",
+                       "repo":  "PI4-API",
+                       "activity":  "3.3",
+                       "priority":  "P0",
+                       "start":  "2026-11-07",
+                       "target":  "2026-11-12",
+                       "owners":  "Daniel / Dinis",
+                       "dependencies":  [
+                                            "DB-01"
+                                        ],
+                       "title":  "Definir contrato da API e erros",
+                       "acceptance":  [
+                                          "Contrato OpenAPI cobre entidades e fluxos do protótipo",
+                                          "Paginação, validação, estados e erros definidos",
+                                          "Exemplos permitem desenvolvimento dos clientes com mocks"
+                                      ]
+                   },
+                   {
+                       "id":  "API-02",
+                       "repo":  "PI4-API",
+                       "activity":  "3.3",
+                       "priority":  "P0",
+                       "start":  "2026-11-16",
+                       "target":  "2026-11-22",
+                       "owners":  "Daniel / Dinis",
+                       "dependencies":  [
+                                            "API-01",
+                                            "DB-03"
+                                        ],
+                       "title":  "Implementar sessões e autorização do domínio",
+                       "acceptance":  [
+                                          "Sessão real substitui seleção de perfil demonstrativa",
+                                          "Testes validam isolamento entre clínicas e restrições de colaboradores",
+                                          "Médicos não recebem acesso autónomo sem decisão de âmbito"
+                                      ]
+                   },
+                   {
+                       "id":  "API-03",
+                       "repo":  "PI4-API",
+                       "activity":  "3.3",
+                       "priority":  "P0",
+                       "start":  "2026-11-23",
+                       "target":  "2026-11-29",
+                       "owners":  "Daniel / Dinis",
+                       "dependencies":  [
+                                            "API-02"
+                                        ],
+                       "title":  "Implementar cadastros, encomendas e tipos de trabalho",
+                       "acceptance":  [
+                                          "CRUD validado e persistente",
+                                          "Encomenda aceita com prazo e múltiplos trabalhos",
+                                          "Tipo já utilizado preserva histórico das etapas"
+                                      ]
+                   },
+                   {
+                       "id":  "API-04",
+                       "repo":  "PI4-API",
+                       "activity":  "3.3",
+                       "priority":  "P0",
+                       "start":  "2026-11-30",
+                       "target":  "2026-12-05",
+                       "owners":  "Daniel / Dinis",
+                       "dependencies":  [
+                                            "API-03"
+                                        ],
+                       "title":  "Implementar execução de etapas e histórico",
+                       "acceptance":  [
+                                          "Iniciar, pausar com motivo, retomar e concluir respeitam transições",
+                                          "Concorrência não duplica transições",
+                                          "Histórico regista ator e instante e atualiza estado agregado da encomenda"
+                                      ]
+                   },
+                   {
+                       "id":  "API-05",
+                       "repo":  "PI4-API",
+                       "activity":  "3.3",
+                       "priority":  "P1",
+                       "start":  "2026-12-06",
+                       "target":  "2026-12-10",
+                       "owners":  "Daniel / Dinis",
+                       "dependencies":  [
+                                            "API-04"
+                                        ],
+                       "title":  "Implementar documentos e validar contrato completo",
+                       "acceptance":  [
+                                          "Upload e download validam formato e acesso",
+                                          "Documentos internos não são expostos à clínica",
+                                          "Testes de contrato e guia de execução passam com base de teste"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-03",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.4",
+                       "priority":  "P0",
+                       "start":  "2026-11-02",
+                       "target":  "2026-11-15",
+                       "owners":  "Daniel / Silva",
+                       "dependencies":  [
+
+                                        ],
+                       "title":  "Preparar estrutura web e camada de dados",
+                       "acceptance":  [
+                                          "Componentes e camada de acesso separados do protótipo",
+                                          "Estados de loading, vazio e erro definidos",
+                                          "Build de produção reproduzível e fixtures identificadas como teste"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-04",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.4",
+                       "priority":  "P0",
+                       "start":  "2026-11-30",
+                       "target":  "2026-12-06",
+                       "owners":  "Daniel / Silva",
+                       "dependencies":  [
+                                            "WEB-03",
+                                            "API-03"
+                                        ],
+                       "title":  "Ligar backoffice à API de sessões e encomendas",
+                       "acceptance":  [
+                                          "Login e logout usam sessão real",
+                                          "Cadastros e encomendas persistem após recarregar",
+                                          "Erros de autorização e validação apresentados sem perder dados do formulário"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-05",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.4",
+                       "priority":  "P0",
+                       "start":  "2026-12-11",
+                       "target":  "2026-12-20",
+                       "owners":  "Daniel / Silva",
+                       "dependencies":  [
+                                            "WEB-04",
+                                            "API-05"
+                                        ],
+                       "title":  "Integrar execução, documentos e validar backoffice",
+                       "acceptance":  [
+                                          "Fluxo completo de etapas e histórico usa API",
+                                          "Documentos respeitam visibilidade",
+                                          "Testes dos percursos principais e revisão de teclado e ecrãs pequenos concluídos"
+                                      ]
+                   },
+                   {
+                       "id":  "COL-01",
+                       "repo":  "PI4-Mobile-Colaborador",
+                       "activity":  "3.5",
+                       "priority":  "P0",
+                       "start":  "2026-11-02",
+                       "target":  "2026-11-15",
+                       "owners":  "Todos",
+                       "dependencies":  [
+
+                                        ],
+                       "title":  "Preparar aplicação Flutter e navegação do colaborador",
+                       "acceptance":  [
+                                          "Build reproduzível no alvo a confirmar",
+                                          "Lista, detalhe e execução refletem o protótipo",
+                                          "Estados de carregamento, vazio e falha disponíveis com fixtures"
+                                      ]
+                   },
+                   {
+                       "id":  "COL-02",
+                       "repo":  "PI4-Mobile-Colaborador",
+                       "activity":  "3.5",
+                       "priority":  "P0",
+                       "start":  "2026-12-06",
+                       "target":  "2026-12-13",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "COL-01",
+                                            "API-04"
+                                        ],
+                       "title":  "Integrar sessão, trabalhos e execução de etapas",
+                       "acceptance":  [
+                                          "Lista e detalhe obtêm dados reais",
+                                          "Pausa exige motivo e conclusão atualiza histórico",
+                                          "Falha de rede não comunica sucesso nem duplica operação"
+                                      ]
+                   },
+                   {
+                       "id":  "COL-03",
+                       "repo":  "PI4-Mobile-Colaborador",
+                       "activity":  "3.5",
+                       "priority":  "P1",
+                       "start":  "2026-12-14",
+                       "target":  "2026-12-20",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "COL-02",
+                                            "API-05"
+                                        ],
+                       "title":  "Validar app colaborador em dispositivo",
+                       "acceptance":  [
+                                          "Percurso iniciar, pausar, retomar e concluir testado",
+                                          "Sessão expirada e acesso negado tratados",
+                                          "Artefacto instalável e instruções de teste disponíveis"
+                                      ]
+                   },
+                   {
+                       "id":  "CLI-01",
+                       "repo":  "PI4-Mobile-Clinica",
+                       "activity":  "3.5",
+                       "priority":  "P0",
+                       "start":  "2026-11-02",
+                       "target":  "2026-11-15",
+                       "owners":  "Todos",
+                       "dependencies":  [
+
+                                        ],
+                       "title":  "Preparar aplicação Flutter para clínicas",
+                       "acceptance":  [
+                                          "Navegação cobre encomendas, trabalhos e documentos da clínica",
+                                          "Estados vazio e erro definidos",
+                                          "Build reproduzível no alvo a confirmar"
+                                      ]
+                   },
+                   {
+                       "id":  "CLI-02",
+                       "repo":  "PI4-Mobile-Clinica",
+                       "activity":  "3.5",
+                       "priority":  "P0",
+                       "start":  "2026-11-30",
+                       "target":  "2026-12-10",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "CLI-01",
+                                            "API-03"
+                                        ],
+                       "title":  "Integrar sessão e consulta de encomendas da clínica",
+                       "acceptance":  [
+                                          "Sessão associa utilizador à clínica",
+                                          "Lista e detalhe exibem apenas os seus pedidos",
+                                          "Testes de acesso cruzado entre clínicas falham como esperado"
+                                      ]
+                   },
+                   {
+                       "id":  "CLI-03",
+                       "repo":  "PI4-Mobile-Clinica",
+                       "activity":  "3.5",
+                       "priority":  "P1",
+                       "start":  "2026-12-11",
+                       "target":  "2026-12-20",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "CLI-02",
+                                            "API-05"
+                                        ],
+                       "title":  "Integrar documentos e validar app clínica",
+                       "acceptance":  [
+                                          "Só documentos destinados à clínica ficam acessíveis",
+                                          "Erros de rede e sessão tratáveis",
+                                          "Build instalável e percurso principal verificados em dispositivo"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-06",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.6",
+                       "priority":  "P1",
+                       "start":  "2026-11-16",
+                       "target":  "2026-12-06",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "WEB-02"
+                                        ],
+                       "title":  "Construir webpage institucional responsiva",
+                       "acceptance":  [
+                                          "Conteúdos aprovados publicados na implementação",
+                                          "Serviços e contactos acessíveis em telemóvel e desktop",
+                                          "Página pública separada da navegação autenticada"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-07",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.6",
+                       "priority":  "P1",
+                       "start":  "2026-12-07",
+                       "target":  "2026-12-20",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "WEB-06"
+                                        ],
+                       "title":  "Validar acessibilidade e publicação institucional",
+                       "acceptance":  [
+                                          "Teclado, contraste, títulos e textos alternativos revistos",
+                                          "Ligações e contactos verificados",
+                                          "Build e instruções de publicação documentados sem alterar alojamento nesta preparação"
+                                      ]
+                   },
+                   {
+                       "id":  "API-06",
+                       "repo":  "PI4-API",
+                       "activity":  "3.7",
+                       "priority":  "P0",
+                       "start":  "2026-12-15",
+                       "target":  "2026-12-20",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "API-05",
+                                            "DB-03"
+                                        ],
+                       "title":  "Validar integração API e base de dados",
+                       "acceptance":  [
+                                          "Ambiente de integração reproduzível",
+                                          "Testes de contrato executados sobre migrações reais",
+                                          "Persistência e concorrência verificadas com dados sintéticos"
+                                      ]
+                   },
+                   {
+                       "id":  "DB-04",
+                       "repo":  "PI4-Database",
+                       "activity":  "3.7",
+                       "priority":  "P0",
+                       "start":  "2026-12-15",
+                       "target":  "2026-12-20",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "DB-03",
+                                            "API-05"
+                                        ],
+                       "title":  "Verificar integridade e restauro na integração",
+                       "acceptance":  [
+                                          "Ciclo completo mantém integridade referencial",
+                                          "Consultas principais avaliadas e índices justificados",
+                                          "Backup restaurado em base de teste com contagens verificadas"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-08",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.7",
+                       "priority":  "P0",
+                       "start":  "2026-12-21",
+                       "target":  "2026-12-27",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "WEB-05",
+                                            "WEB-07",
+                                            "API-06",
+                                            "DB-04"
+                                        ],
+                       "title":  "Executar cenário integrado de backoffice",
+                       "acceptance":  [
+                                          "Encomenda com vários trabalhos percorre todas as etapas",
+                                          "Dados coincidem após recarregar e noutros clientes",
+                                          "Evidências e defeitos de integração registados"
+                                      ]
+                   },
+                   {
+                       "id":  "COL-04",
+                       "repo":  "PI4-Mobile-Colaborador",
+                       "activity":  "3.7",
+                       "priority":  "P0",
+                       "start":  "2026-12-21",
+                       "target":  "2026-12-27",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "COL-03",
+                                            "API-06",
+                                            "DB-04"
+                                        ],
+                       "title":  "Validar sincronização colaborador e backoffice",
+                       "acceptance":  [
+                                          "Ação móvel reflete-se no backoffice",
+                                          "Conflito entre dois operadores tratado",
+                                          "Rede interrompida e sessão expirada cobertas no cenário integrado"
+                                      ]
+                   },
+                   {
+                       "id":  "CLI-04",
+                       "repo":  "PI4-Mobile-Clinica",
+                       "activity":  "3.7",
+                       "priority":  "P0",
+                       "start":  "2026-12-21",
+                       "target":  "2026-12-27",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "CLI-03",
+                                            "API-06",
+                                            "DB-04"
+                                        ],
+                       "title":  "Validar percurso integrado da clínica",
+                       "acceptance":  [
+                                          "Atualização do laboratório visível à clínica correta",
+                                          "Documentos internos continuam inacessíveis",
+                                          "Cenário com duas clínicas e evidências registado"
+                                      ]
+                   },
+                   {
+                       "id":  "DB-05",
+                       "repo":  "PI4-Database",
+                       "activity":  "3.8",
+                       "priority":  "P0",
+                       "start":  "2026-12-28",
+                       "target":  "2026-12-30",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "DB-04",
+                                            "WEB-08",
+                                            "COL-04",
+                                            "CLI-04"
+                                        ],
+                       "title":  "Fechar pacote de entrega da base de dados",
+                       "acceptance":  [
+                                          "Defeitos bloqueantes de dados resolvidos",
+                                          "Migrações, diagrama e restauro documentados",
+                                          "Pacote testado sem dados pessoais reais nem credenciais"
+                                      ]
+                   },
+                   {
+                       "id":  "API-07",
+                       "repo":  "PI4-API",
+                       "activity":  "3.8",
+                       "priority":  "P0",
+                       "start":  "2026-12-28",
+                       "target":  "2026-12-30",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "API-06",
+                                            "WEB-08",
+                                            "COL-04",
+                                            "CLI-04"
+                                        ],
+                       "title":  "Fechar entrega e documentação da API",
+                       "acceptance":  [
+                                          "Defeitos bloqueantes resolvidos e regressão passa",
+                                          "Contrato e guia de execução atualizados",
+                                          "Versão de entrega identificada com dependências e variáveis documentadas sem valores secretos"
+                                      ]
+                   },
+                   {
+                       "id":  "COL-05",
+                       "repo":  "PI4-Mobile-Colaborador",
+                       "activity":  "3.8",
+                       "priority":  "P0",
+                       "start":  "2026-12-28",
+                       "target":  "2026-12-30",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "COL-04"
+                                        ],
+                       "title":  "Preparar build final do colaborador",
+                       "acceptance":  [
+                                          "Defeitos bloqueantes resolvidos",
+                                          "Build final instalado e testado",
+                                          "Manual e evidências anexáveis à entrega preparados"
+                                      ]
+                   },
+                   {
+                       "id":  "CLI-05",
+                       "repo":  "PI4-Mobile-Clinica",
+                       "activity":  "3.8",
+                       "priority":  "P0",
+                       "start":  "2026-12-28",
+                       "target":  "2026-12-30",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "CLI-04"
+                                        ],
+                       "title":  "Preparar build final da clínica",
+                       "acceptance":  [
+                                          "Defeitos bloqueantes resolvidos",
+                                          "Build final instalado e testado",
+                                          "Manual e evidências anexáveis à entrega preparados"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-09",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.8",
+                       "priority":  "P0",
+                       "start":  "2026-12-28",
+                       "target":  "2026-12-30",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "WEB-08"
+                                        ],
+                       "title":  "Preparar pacote final web",
+                       "acceptance":  [
+                                          "Defeitos bloqueantes resolvidos",
+                                          "Build limpo e percursos principais verificados",
+                                          "Manual e evidências do backoffice e webpage preparados"
+                                      ]
+                   },
+                   {
+                       "id":  "WEB-10",
+                       "repo":  "PI4-Web",
+                       "activity":  "3.8",
+                       "priority":  "P0",
+                       "start":  "2026-12-31",
+                       "target":  "2027-01-03",
+                       "owners":  "Todos",
+                       "dependencies":  [
+                                            "DB-05",
+                                            "API-07",
+                                            "COL-05",
+                                            "CLI-05",
+                                            "WEB-09"
+                                        ],
+                       "title":  "Consolidar entrega PT3 e submissão Moodle",
+                       "acceptance":  [
+                                          "Pacotes dos cinco repositórios e relatório verificados",
+                                          "Demonstração e checklist final concluídas até 02/01 como meta interna",
+                                          "Submissão Moodle até 03/01/2027 às 23:55 Europe/Lisbon e comprovativo guardado pelo responsável a confirmar"
+                                      ]
+                   }
+               ]
+}

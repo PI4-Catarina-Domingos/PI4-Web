@@ -1,0 +1,557 @@
+﻿DRY RUN OFFLINE: proposed operations only; remote existence and field types not verified.
+ENSURE milestone PI4-API: PT3 3.3 — Desenvolvimento da API (backend) due=2026-12-10T23:55:00Z
+ENSURE milestone PI4-API: PT3 3.7 — Integração dos módulos due=2026-12-27T23:55:00Z
+ENSURE milestone PI4-API: PT3 3.8 — Ajustes e preparação da entrega due=2027-01-03T23:55:00Z
+ENSURE milestone PI4-Database: PT3 3.2 — Implementação da base de dados (servidor DIESTGV) due=2026-11-15T23:55:00Z
+ENSURE milestone PI4-Database: PT3 3.7 — Integração dos módulos due=2026-12-27T23:55:00Z
+ENSURE milestone PI4-Database: PT3 3.8 — Ajustes e preparação da entrega due=2027-01-03T23:55:00Z
+ENSURE milestone PI4-Mobile-Clinica: PT3 3.5 — Desenvolvimento da app móvel due=2026-12-20T23:55:00Z
+ENSURE milestone PI4-Mobile-Clinica: PT3 3.7 — Integração dos módulos due=2026-12-27T23:55:00Z
+ENSURE milestone PI4-Mobile-Clinica: PT3 3.8 — Ajustes e preparação da entrega due=2027-01-03T23:55:00Z
+ENSURE milestone PI4-Mobile-Colaborador: PT3 3.5 — Desenvolvimento da app móvel due=2026-12-20T23:55:00Z
+ENSURE milestone PI4-Mobile-Colaborador: PT3 3.7 — Integração dos módulos due=2026-12-27T23:55:00Z
+ENSURE milestone PI4-Mobile-Colaborador: PT3 3.8 — Ajustes e preparação da entrega due=2027-01-03T23:55:00Z
+ENSURE milestone PI4-Web: PT3 3.1 — Criação dos conteúdos due=2026-11-15T23:55:00Z
+ENSURE milestone PI4-Web: PT3 3.4 — Desenvolvimento do backoffice (web) due=2026-12-20T23:55:00Z
+ENSURE milestone PI4-Web: PT3 3.6 — Desenvolvimento da webpage institucional due=2026-12-20T23:55:00Z
+ENSURE milestone PI4-Web: PT3 3.7 — Integração dos módulos due=2026-12-27T23:55:00Z
+ENSURE milestone PI4-Web: PT3 3.8 — Ajustes e preparação da entrega due=2027-01-03T23:55:00Z
+ENSURE issue PI4-Web: [PT3 3.1] WEB-01 - Inventariar e validar conteúdos e nomenclatura
+<!-- pi4-pt3:WEB-01 -->
+Atividade oficial: 3.1. Responsáveis: Ana / Caló (usernames por confirmar; sem assignee).
+Prioridade proposta: P1. Início: 2026-10-26. Fim: 2026-11-08.
+
+## Dependências (término–início)
+- Nenhuma.
+
+## Critérios de aceitação
+- [ ] Inventário de páginas, textos e imagens revisto por Ana / Caló
+- [ ] Termos encomenda, trabalho, etapa e clínica uniformizados
+- [ ] Origem e autorização de uso das imagens registadas
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-01 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-10-26, Target date=2026-11-08; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.1] WEB-02 - Preparar conteúdos finais e recursos institucionais
+<!-- pi4-pt3:WEB-02 -->
+Atividade oficial: 3.1. Responsáveis: Ana / Caló (usernames por confirmar; sem assignee).
+Prioridade proposta: P1. Início: 2026-11-09. Fim: 2026-11-15.
+
+## Dependências (término–início)
+- WEB-01 (PI4-Web)
+
+## Critérios de aceitação
+- [ ] Textos e imagens finais versionados
+- [ ] Contactos e serviços validados com o laboratório
+- [ ] Textos alternativos e formatos de imagem preparados
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-02 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-09, Target date=2026-11-15; preserve existing values.
+ENSURE issue PI4-Database: [PT3 3.2] DB-01 - Validar modelo relacional do domínio
+<!-- pi4-pt3:DB-01 -->
+Atividade oficial: 3.2. Responsáveis: Caló / Dinis (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-10-26. Fim: 2026-11-06.
+
+## Dependências (término–início)
+- Nenhuma.
+
+## Critérios de aceitação
+- [ ] Modelo cobre clínicas, médicos, pacientes, encomendas, trabalhos, tipos, etapas, execuções e documentos
+- [ ] Relações e estados revistos com API
+- [ ] Regras de histórico e visibilidade documentadas
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:DB-01 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-10-26, Target date=2026-11-06; preserve existing values.
+ENSURE issue PI4-Database: [PT3 3.2] DB-02 - Implementar migrações e dados sintéticos
+<!-- pi4-pt3:DB-02 -->
+Atividade oficial: 3.2. Responsáveis: Caló / Dinis (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-07. Fim: 2026-11-12.
+
+## Dependências (término–início)
+- DB-01 (PI4-Database)
+
+## Critérios de aceitação
+- [ ] Migrações executáveis numa base vazia
+- [ ] Chaves e restrições impedem referências inválidas
+- [ ] Dados de teste sintéticos cobrem vários trabalhos por encomenda
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:DB-02 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-07, Target date=2026-11-12; preserve existing values.
+ENSURE issue PI4-Database: [PT3 3.2] DB-03 - Validar instalação PostgreSQL no DIESTGV
+<!-- pi4-pt3:DB-03 -->
+Atividade oficial: 3.2. Responsáveis: Caló / Dinis (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-13. Fim: 2026-11-15.
+
+## Dependências (término–início)
+- DB-02 (PI4-Database)
+
+## Critérios de aceitação
+- [ ] Migrações verificadas no servidor disponibilizado
+- [ ] Conectividade da API comprovada sem segredos no repositório
+- [ ] Procedimento de backup e restauro testado e documentado
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:DB-03 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-13, Target date=2026-11-15; preserve existing values.
+ENSURE issue PI4-API: [PT3 3.3] API-01 - Definir contrato da API e erros
+<!-- pi4-pt3:API-01 -->
+Atividade oficial: 3.3. Responsáveis: Daniel / Dinis (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-07. Fim: 2026-11-12.
+
+## Dependências (término–início)
+- DB-01 (PI4-Database)
+
+## Critérios de aceitação
+- [ ] Contrato OpenAPI cobre entidades e fluxos do protótipo
+- [ ] Paginação, validação, estados e erros definidos
+- [ ] Exemplos permitem desenvolvimento dos clientes com mocks
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:API-01 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-07, Target date=2026-11-12; preserve existing values.
+ENSURE issue PI4-API: [PT3 3.3] API-02 - Implementar sessões e autorização do domínio
+<!-- pi4-pt3:API-02 -->
+Atividade oficial: 3.3. Responsáveis: Daniel / Dinis (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-16. Fim: 2026-11-22.
+
+## Dependências (término–início)
+- API-01 (PI4-API)
+- DB-03 (PI4-Database)
+
+## Critérios de aceitação
+- [ ] Sessão real substitui seleção de perfil demonstrativa
+- [ ] Testes validam isolamento entre clínicas e restrições de colaboradores
+- [ ] Médicos não recebem acesso autónomo sem decisão de âmbito
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:API-02 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-16, Target date=2026-11-22; preserve existing values.
+ENSURE issue PI4-API: [PT3 3.3] API-03 - Implementar cadastros, encomendas e tipos de trabalho
+<!-- pi4-pt3:API-03 -->
+Atividade oficial: 3.3. Responsáveis: Daniel / Dinis (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-23. Fim: 2026-11-29.
+
+## Dependências (término–início)
+- API-02 (PI4-API)
+
+## Critérios de aceitação
+- [ ] CRUD validado e persistente
+- [ ] Encomenda aceita com prazo e múltiplos trabalhos
+- [ ] Tipo já utilizado preserva histórico das etapas
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:API-03 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-23, Target date=2026-11-29; preserve existing values.
+ENSURE issue PI4-API: [PT3 3.3] API-04 - Implementar execução de etapas e histórico
+<!-- pi4-pt3:API-04 -->
+Atividade oficial: 3.3. Responsáveis: Daniel / Dinis (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-30. Fim: 2026-12-05.
+
+## Dependências (término–início)
+- API-03 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Iniciar, pausar com motivo, retomar e concluir respeitam transições
+- [ ] Concorrência não duplica transições
+- [ ] Histórico regista ator e instante e atualiza estado agregado da encomenda
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:API-04 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-30, Target date=2026-12-05; preserve existing values.
+ENSURE issue PI4-API: [PT3 3.3] API-05 - Implementar documentos e validar contrato completo
+<!-- pi4-pt3:API-05 -->
+Atividade oficial: 3.3. Responsáveis: Daniel / Dinis (usernames por confirmar; sem assignee).
+Prioridade proposta: P1. Início: 2026-12-06. Fim: 2026-12-10.
+
+## Dependências (término–início)
+- API-04 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Upload e download validam formato e acesso
+- [ ] Documentos internos não são expostos à clínica
+- [ ] Testes de contrato e guia de execução passam com base de teste
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:API-05 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-06, Target date=2026-12-10; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.4] WEB-03 - Preparar estrutura web e camada de dados
+<!-- pi4-pt3:WEB-03 -->
+Atividade oficial: 3.4. Responsáveis: Daniel / Silva (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-02. Fim: 2026-11-15.
+
+## Dependências (término–início)
+- Nenhuma.
+
+## Critérios de aceitação
+- [ ] Componentes e camada de acesso separados do protótipo
+- [ ] Estados de loading, vazio e erro definidos
+- [ ] Build de produção reproduzível e fixtures identificadas como teste
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-03 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-02, Target date=2026-11-15; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.4] WEB-04 - Ligar backoffice à API de sessões e encomendas
+<!-- pi4-pt3:WEB-04 -->
+Atividade oficial: 3.4. Responsáveis: Daniel / Silva (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-30. Fim: 2026-12-06.
+
+## Dependências (término–início)
+- WEB-03 (PI4-Web)
+- API-03 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Login e logout usam sessão real
+- [ ] Cadastros e encomendas persistem após recarregar
+- [ ] Erros de autorização e validação apresentados sem perder dados do formulário
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-04 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-30, Target date=2026-12-06; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.4] WEB-05 - Integrar execução, documentos e validar backoffice
+<!-- pi4-pt3:WEB-05 -->
+Atividade oficial: 3.4. Responsáveis: Daniel / Silva (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-11. Fim: 2026-12-20.
+
+## Dependências (término–início)
+- WEB-04 (PI4-Web)
+- API-05 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Fluxo completo de etapas e histórico usa API
+- [ ] Documentos respeitam visibilidade
+- [ ] Testes dos percursos principais e revisão de teclado e ecrãs pequenos concluídos
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-05 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-11, Target date=2026-12-20; preserve existing values.
+ENSURE issue PI4-Mobile-Colaborador: [PT3 3.5] COL-01 - Preparar aplicação Flutter e navegação do colaborador
+<!-- pi4-pt3:COL-01 -->
+Atividade oficial: 3.5. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-02. Fim: 2026-11-15.
+
+## Dependências (término–início)
+- Nenhuma.
+
+## Critérios de aceitação
+- [ ] Build reproduzível no alvo a confirmar
+- [ ] Lista, detalhe e execução refletem o protótipo
+- [ ] Estados de carregamento, vazio e falha disponíveis com fixtures
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:COL-01 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-02, Target date=2026-11-15; preserve existing values.
+ENSURE issue PI4-Mobile-Colaborador: [PT3 3.5] COL-02 - Integrar sessão, trabalhos e execução de etapas
+<!-- pi4-pt3:COL-02 -->
+Atividade oficial: 3.5. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-06. Fim: 2026-12-13.
+
+## Dependências (término–início)
+- COL-01 (PI4-Mobile-Colaborador)
+- API-04 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Lista e detalhe obtêm dados reais
+- [ ] Pausa exige motivo e conclusão atualiza histórico
+- [ ] Falha de rede não comunica sucesso nem duplica operação
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:COL-02 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-06, Target date=2026-12-13; preserve existing values.
+ENSURE issue PI4-Mobile-Colaborador: [PT3 3.5] COL-03 - Validar app colaborador em dispositivo
+<!-- pi4-pt3:COL-03 -->
+Atividade oficial: 3.5. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P1. Início: 2026-12-14. Fim: 2026-12-20.
+
+## Dependências (término–início)
+- COL-02 (PI4-Mobile-Colaborador)
+- API-05 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Percurso iniciar, pausar, retomar e concluir testado
+- [ ] Sessão expirada e acesso negado tratados
+- [ ] Artefacto instalável e instruções de teste disponíveis
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:COL-03 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-14, Target date=2026-12-20; preserve existing values.
+ENSURE issue PI4-Mobile-Clinica: [PT3 3.5] CLI-01 - Preparar aplicação Flutter para clínicas
+<!-- pi4-pt3:CLI-01 -->
+Atividade oficial: 3.5. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-02. Fim: 2026-11-15.
+
+## Dependências (término–início)
+- Nenhuma.
+
+## Critérios de aceitação
+- [ ] Navegação cobre encomendas, trabalhos e documentos da clínica
+- [ ] Estados vazio e erro definidos
+- [ ] Build reproduzível no alvo a confirmar
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:CLI-01 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-02, Target date=2026-11-15; preserve existing values.
+ENSURE issue PI4-Mobile-Clinica: [PT3 3.5] CLI-02 - Integrar sessão e consulta de encomendas da clínica
+<!-- pi4-pt3:CLI-02 -->
+Atividade oficial: 3.5. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-11-30. Fim: 2026-12-10.
+
+## Dependências (término–início)
+- CLI-01 (PI4-Mobile-Clinica)
+- API-03 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Sessão associa utilizador à clínica
+- [ ] Lista e detalhe exibem apenas os seus pedidos
+- [ ] Testes de acesso cruzado entre clínicas falham como esperado
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:CLI-02 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-30, Target date=2026-12-10; preserve existing values.
+ENSURE issue PI4-Mobile-Clinica: [PT3 3.5] CLI-03 - Integrar documentos e validar app clínica
+<!-- pi4-pt3:CLI-03 -->
+Atividade oficial: 3.5. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P1. Início: 2026-12-11. Fim: 2026-12-20.
+
+## Dependências (término–início)
+- CLI-02 (PI4-Mobile-Clinica)
+- API-05 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Só documentos destinados à clínica ficam acessíveis
+- [ ] Erros de rede e sessão tratáveis
+- [ ] Build instalável e percurso principal verificados em dispositivo
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:CLI-03 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-11, Target date=2026-12-20; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.6] WEB-06 - Construir webpage institucional responsiva
+<!-- pi4-pt3:WEB-06 -->
+Atividade oficial: 3.6. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P1. Início: 2026-11-16. Fim: 2026-12-06.
+
+## Dependências (término–início)
+- WEB-02 (PI4-Web)
+
+## Critérios de aceitação
+- [ ] Conteúdos aprovados publicados na implementação
+- [ ] Serviços e contactos acessíveis em telemóvel e desktop
+- [ ] Página pública separada da navegação autenticada
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-06 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-11-16, Target date=2026-12-06; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.6] WEB-07 - Validar acessibilidade e publicação institucional
+<!-- pi4-pt3:WEB-07 -->
+Atividade oficial: 3.6. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P1. Início: 2026-12-07. Fim: 2026-12-20.
+
+## Dependências (término–início)
+- WEB-06 (PI4-Web)
+
+## Critérios de aceitação
+- [ ] Teclado, contraste, títulos e textos alternativos revistos
+- [ ] Ligações e contactos verificados
+- [ ] Build e instruções de publicação documentados sem alterar alojamento nesta preparação
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-07 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-07, Target date=2026-12-20; preserve existing values.
+ENSURE issue PI4-API: [PT3 3.7] API-06 - Validar integração API e base de dados
+<!-- pi4-pt3:API-06 -->
+Atividade oficial: 3.7. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-15. Fim: 2026-12-20.
+
+## Dependências (término–início)
+- API-05 (PI4-API)
+- DB-03 (PI4-Database)
+
+## Critérios de aceitação
+- [ ] Ambiente de integração reproduzível
+- [ ] Testes de contrato executados sobre migrações reais
+- [ ] Persistência e concorrência verificadas com dados sintéticos
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:API-06 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-15, Target date=2026-12-20; preserve existing values.
+ENSURE issue PI4-Database: [PT3 3.7] DB-04 - Verificar integridade e restauro na integração
+<!-- pi4-pt3:DB-04 -->
+Atividade oficial: 3.7. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-15. Fim: 2026-12-20.
+
+## Dependências (término–início)
+- DB-03 (PI4-Database)
+- API-05 (PI4-API)
+
+## Critérios de aceitação
+- [ ] Ciclo completo mantém integridade referencial
+- [ ] Consultas principais avaliadas e índices justificados
+- [ ] Backup restaurado em base de teste com contagens verificadas
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:DB-04 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-15, Target date=2026-12-20; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.7] WEB-08 - Executar cenário integrado de backoffice
+<!-- pi4-pt3:WEB-08 -->
+Atividade oficial: 3.7. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-21. Fim: 2026-12-27.
+
+## Dependências (término–início)
+- WEB-05 (PI4-Web)
+- WEB-07 (PI4-Web)
+- API-06 (PI4-API)
+- DB-04 (PI4-Database)
+
+## Critérios de aceitação
+- [ ] Encomenda com vários trabalhos percorre todas as etapas
+- [ ] Dados coincidem após recarregar e noutros clientes
+- [ ] Evidências e defeitos de integração registados
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-08 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-21, Target date=2026-12-27; preserve existing values.
+ENSURE issue PI4-Mobile-Colaborador: [PT3 3.7] COL-04 - Validar sincronização colaborador e backoffice
+<!-- pi4-pt3:COL-04 -->
+Atividade oficial: 3.7. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-21. Fim: 2026-12-27.
+
+## Dependências (término–início)
+- COL-03 (PI4-Mobile-Colaborador)
+- API-06 (PI4-API)
+- DB-04 (PI4-Database)
+
+## Critérios de aceitação
+- [ ] Ação móvel reflete-se no backoffice
+- [ ] Conflito entre dois operadores tratado
+- [ ] Rede interrompida e sessão expirada cobertas no cenário integrado
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:COL-04 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-21, Target date=2026-12-27; preserve existing values.
+ENSURE issue PI4-Mobile-Clinica: [PT3 3.7] CLI-04 - Validar percurso integrado da clínica
+<!-- pi4-pt3:CLI-04 -->
+Atividade oficial: 3.7. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-21. Fim: 2026-12-27.
+
+## Dependências (término–início)
+- CLI-03 (PI4-Mobile-Clinica)
+- API-06 (PI4-API)
+- DB-04 (PI4-Database)
+
+## Critérios de aceitação
+- [ ] Atualização do laboratório visível à clínica correta
+- [ ] Documentos internos continuam inacessíveis
+- [ ] Cenário com duas clínicas e evidências registado
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:CLI-04 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-21, Target date=2026-12-27; preserve existing values.
+ENSURE issue PI4-Database: [PT3 3.8] DB-05 - Fechar pacote de entrega da base de dados
+<!-- pi4-pt3:DB-05 -->
+Atividade oficial: 3.8. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-28. Fim: 2026-12-30.
+
+## Dependências (término–início)
+- DB-04 (PI4-Database)
+- WEB-08 (PI4-Web)
+- COL-04 (PI4-Mobile-Colaborador)
+- CLI-04 (PI4-Mobile-Clinica)
+
+## Critérios de aceitação
+- [ ] Defeitos bloqueantes de dados resolvidos
+- [ ] Migrações, diagrama e restauro documentados
+- [ ] Pacote testado sem dados pessoais reais nem credenciais
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:DB-05 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-28, Target date=2026-12-30; preserve existing values.
+ENSURE issue PI4-API: [PT3 3.8] API-07 - Fechar entrega e documentação da API
+<!-- pi4-pt3:API-07 -->
+Atividade oficial: 3.8. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-28. Fim: 2026-12-30.
+
+## Dependências (término–início)
+- API-06 (PI4-API)
+- WEB-08 (PI4-Web)
+- COL-04 (PI4-Mobile-Colaborador)
+- CLI-04 (PI4-Mobile-Clinica)
+
+## Critérios de aceitação
+- [ ] Defeitos bloqueantes resolvidos e regressão passa
+- [ ] Contrato e guia de execução atualizados
+- [ ] Versão de entrega identificada com dependências e variáveis documentadas sem valores secretos
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:API-07 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-28, Target date=2026-12-30; preserve existing values.
+ENSURE issue PI4-Mobile-Colaborador: [PT3 3.8] COL-05 - Preparar build final do colaborador
+<!-- pi4-pt3:COL-05 -->
+Atividade oficial: 3.8. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-28. Fim: 2026-12-30.
+
+## Dependências (término–início)
+- COL-04 (PI4-Mobile-Colaborador)
+
+## Critérios de aceitação
+- [ ] Defeitos bloqueantes resolvidos
+- [ ] Build final instalado e testado
+- [ ] Manual e evidências anexáveis à entrega preparados
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:COL-05 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-28, Target date=2026-12-30; preserve existing values.
+ENSURE issue PI4-Mobile-Clinica: [PT3 3.8] CLI-05 - Preparar build final da clínica
+<!-- pi4-pt3:CLI-05 -->
+Atividade oficial: 3.8. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-28. Fim: 2026-12-30.
+
+## Dependências (término–início)
+- CLI-04 (PI4-Mobile-Clinica)
+
+## Critérios de aceitação
+- [ ] Defeitos bloqueantes resolvidos
+- [ ] Build final instalado e testado
+- [ ] Manual e evidências anexáveis à entrega preparados
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:CLI-05 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-28, Target date=2026-12-30; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.8] WEB-09 - Preparar pacote final web
+<!-- pi4-pt3:WEB-09 -->
+Atividade oficial: 3.8. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-28. Fim: 2026-12-30.
+
+## Dependências (término–início)
+- WEB-08 (PI4-Web)
+
+## Critérios de aceitação
+- [ ] Defeitos bloqueantes resolvidos
+- [ ] Build limpo e percursos principais verificados
+- [ ] Manual e evidências do backoffice e webpage preparados
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-09 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-28, Target date=2026-12-30; preserve existing values.
+ENSURE issue PI4-Web: [PT3 3.8] WEB-10 - Consolidar entrega PT3 e submissão Moodle
+<!-- pi4-pt3:WEB-10 -->
+Atividade oficial: 3.8. Responsáveis: Todos (usernames por confirmar; sem assignee).
+Prioridade proposta: P0. Início: 2026-12-31. Fim: 2027-01-03.
+
+## Dependências (término–início)
+- DB-05 (PI4-Database)
+- API-07 (PI4-API)
+- COL-05 (PI4-Mobile-Colaborador)
+- CLI-05 (PI4-Mobile-Clinica)
+- WEB-09 (PI4-Web)
+
+## Critérios de aceitação
+- [ ] Pacotes dos cinco repositórios e relatório verificados
+- [ ] Demonstração e checklist final concluídas até 02/01 como meta interna
+- [ ] Submissão Moodle até 03/01/2027 às 23:55 Europe/Lisbon e comprovativo guardado pelo responsável a confirmar
+
+Conclusão: revisão técnica e evidências dos critérios anexadas; sem credenciais ou dados pessoais reais nas evidências.
+<!-- /pi4-pt3:WEB-10 -->
+ENSURE Project #1 item; initialize Status=Todo, Start date=2026-12-31, Target date=2027-01-03; preserve existing values.
+TOTAL: 32 issues, 17 milestones, 0 fields created, 0 assignees. Priority/Size/Estimate/Iteration untouched unless explicitly mapped.
