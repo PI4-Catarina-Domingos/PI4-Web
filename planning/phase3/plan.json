@@ -111,7 +111,7 @@
                                         ],
                        "title":  "Validar modelo relacional do domínio",
                        "acceptance":  [
-                                          "Modelo cobre clínicas, médicos, pacientes, encomendas, trabalhos, tipos, etapas, execuções e documentos",
+                                          "Modelo cobre utilizadores, perfis, associação utilizador-clínica, colaboradores, clínicas, médicos, pacientes, encomendas, trabalhos, tipos, etapas, execuções e documentos",
                                           "Relações e estados revistos com API",
                                           "Regras de histórico e visibilidade documentadas"
                                       ]
@@ -130,7 +130,8 @@
                        "title":  "Implementar migrações e dados sintéticos",
                        "acceptance":  [
                                           "Migrações executáveis numa base vazia",
-                                          "Chaves e restrições impedem referências inválidas",
+                                          "Chaves e restrições impedem referências inválidas e associação de encomendas, trabalhos e documentos a outra clínica",
+                                          "Criação transacional de encomenda e trabalhos e chave de idempotência suportadas",
                                           "Dados de teste sintéticos cobrem vários trabalhos por encomenda"
                                       ]
                    },
@@ -165,7 +166,8 @@
                                         ],
                        "title":  "Definir contrato da API e erros",
                        "acceptance":  [
-                                          "Contrato OpenAPI cobre entidades e fluxos do protótipo",
+                                          "Contrato OpenAPI cobre login comum, sessão, perfil autenticado, permissões e criação de encomendas pelos clientes móvel e portal web",
+                                          "Matriz de autorização por operação e recurso definida",
                                           "Paginação, validação, estados e erros definidos",
                                           "Exemplos permitem desenvolvimento dos clientes com mocks"
                                       ]
@@ -184,7 +186,9 @@
                                         ],
                        "title":  "Implementar sessões e autorização do domínio",
                        "acceptance":  [
-                                          "Sessão real substitui seleção de perfil demonstrativa",
+                                          "Sessão real comum à app única e web substitui seleção de perfil demonstrativa",
+                                          "Perfil e clínica derivam da identidade autenticada e nunca de parâmetros confiados ao cliente",
+                                          "Expiração, revogação, logout e respostas 401/403 definidos",
                                           "Testes validam isolamento entre clínicas e restrições de colaboradores",
                                           "Médicos não recebem acesso autónomo sem decisão de âmbito"
                                       ]
@@ -203,7 +207,8 @@
                        "title":  "Implementar cadastros, encomendas e tipos de trabalho",
                        "acceptance":  [
                                           "CRUD validado e persistente",
-                                          "Encomenda aceita com prazo e múltiplos trabalhos",
+                                          "Clínica pode criar encomenda com prazo e múltiplos trabalhos numa transação",
+                                          "Backend deriva clínica da sessão, valida pertença de pacientes e médicos e impede duplicação por repetição",
                                           "Tipo já utilizado preserva histórico das etapas"
                                       ]
                    },
@@ -220,7 +225,7 @@
                                         ],
                        "title":  "Implementar execução de etapas e histórico",
                        "acceptance":  [
-                                          "Iniciar, pausar com motivo, retomar e concluir respeitam transições",
+                                          "Assumir, iniciar, pausar com motivo, retomar, concluir e encaminhar respeitam transições e permissões por recurso",
                                           "Concorrência não duplica transições",
                                           "Histórico regista ator e instante e atualiza estado agregado da encomenda"
                                       ]
@@ -273,10 +278,11 @@
                                             "WEB-03",
                                             "API-03"
                                         ],
-                       "title":  "Ligar backoffice à API de sessões e encomendas",
+                       "title":  "Ligar backoffice e portal web da clínica à API",
                        "acceptance":  [
                                           "Login e logout usam sessão real",
                                           "Cadastros e encomendas persistem após recarregar",
+                                          "Portal web da clínica permite criar e consultar encomendas, trabalhos e estados da própria clínica",
                                           "Erros de autorização e validação apresentados sem perder dados do formulário"
                                       ]
                    },
@@ -295,13 +301,13 @@
                        "title":  "Integrar execução, documentos e validar backoffice",
                        "acceptance":  [
                                           "Fluxo completo de etapas e histórico usa API",
-                                          "Documentos respeitam visibilidade",
+                                          "Backoffice e portal web da clínica consultam documentos e histórico autorizados",
                                           "Testes dos percursos principais e revisão de teclado e ecrãs pequenos concluídos"
                                       ]
                    },
                    {
                        "id":  "COL-01",
-                       "repo":  "PI4-Mobile-Colaborador",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.5",
                        "priority":  "P0",
                        "start":  "2026-11-02",
@@ -310,16 +316,16 @@
                        "dependencies":  [
 
                                         ],
-                       "title":  "Preparar aplicação Flutter e navegação do colaborador",
+                       "title":  "Preparar aplicação Flutter única, autenticação comum e navegação por perfil",
                        "acceptance":  [
-                                          "Build reproduzível no alvo a confirmar",
-                                          "Lista, detalhe e execução refletem o protótipo",
-                                          "Estados de carregamento, vazio e falha disponíveis com fixtures"
+                                          "Um projeto Flutter e login comum com mocks até API-02",
+                                          "Perfil do backend determina navegação sem seletor arbitrário",
+                                          "Logout limpa sessão e dados e perfil desconhecido bloqueia acesso"
                                       ]
                    },
                    {
                        "id":  "COL-02",
-                       "repo":  "PI4-Mobile-Colaborador",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.5",
                        "priority":  "P0",
                        "start":  "2026-12-06",
@@ -329,16 +335,16 @@
                                             "COL-01",
                                             "API-04"
                                         ],
-                       "title":  "Integrar sessão, trabalhos e execução de etapas",
+                       "title":  "Integrar sessão comum e operações do colaborador",
                        "acceptance":  [
-                                          "Lista e detalhe obtêm dados reais",
-                                          "Pausa exige motivo e conclusão atualiza histórico",
-                                          "Falha de rede não comunica sucesso nem duplica operação"
+                                          "Login real e perfil obtidos da API",
+                                          "Consultar trabalhos, assumir, iniciar, pausar com motivo, retomar, concluir e encaminhar etapas",
+                                          "Histórico e falhas de rede tratados sem duplicar operações"
                                       ]
                    },
                    {
                        "id":  "COL-03",
-                       "repo":  "PI4-Mobile-Colaborador",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.5",
                        "priority":  "P1",
                        "start":  "2026-12-14",
@@ -348,16 +354,16 @@
                                             "COL-02",
                                             "API-05"
                                         ],
-                       "title":  "Validar app colaborador em dispositivo",
+                       "title":  "Validar perfil colaborador e documentos na aplicação única",
                        "acceptance":  [
-                                          "Percurso iniciar, pausar, retomar e concluir testado",
-                                          "Sessão expirada e acesso negado tratados",
-                                          "Artefacto instalável e instruções de teste disponíveis"
+                                          "Fluxo completo incluindo assumir e encaminhar testado em dispositivo",
+                                          "Histórico e documentos autorizados via API-05",
+                                          "Sessão expirada e rotas indevidas bloqueadas"
                                       ]
                    },
                    {
                        "id":  "CLI-01",
-                       "repo":  "PI4-Mobile-Clinica",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.5",
                        "priority":  "P0",
                        "start":  "2026-11-02",
@@ -366,16 +372,16 @@
                        "dependencies":  [
 
                                         ],
-                       "title":  "Preparar aplicação Flutter para clínicas",
+                       "title":  "Preparar módulo clínica na aplicação Flutter única",
                        "acceptance":  [
-                                          "Navegação cobre encomendas, trabalhos e documentos da clínica",
-                                          "Estados vazio e erro definidos",
-                                          "Build reproduzível no alvo a confirmar"
+                                          "Módulo clínica com criação e consulta de encomendas, trabalhos, estados e documentos com fixtures",
+                                          "Shell e contrato comuns coordenados em paralelo com COL-01",
+                                          "Não existe segundo projeto Flutter"
                                       ]
                    },
                    {
                        "id":  "CLI-02",
-                       "repo":  "PI4-Mobile-Clinica",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.5",
                        "priority":  "P0",
                        "start":  "2026-11-30",
@@ -383,18 +389,20 @@
                        "owners":  "Todos",
                        "dependencies":  [
                                             "CLI-01",
+                                            "COL-01",
                                             "API-03"
                                         ],
-                       "title":  "Integrar sessão e consulta de encomendas da clínica",
+                       "title":  "Integrar criação e consulta de encomendas pela clínica",
                        "acceptance":  [
-                                          "Sessão associa utilizador à clínica",
-                                          "Lista e detalhe exibem apenas os seus pedidos",
-                                          "Testes de acesso cruzado entre clínicas falham como esperado"
+                                          "Sessão comum associa utilizador à clínica no backend",
+                                          "Criar encomenda com prazo e múltiplos trabalhos e consultar estados via API-03",
+                                          "Erros preservam formulário e repetição não duplica encomenda",
+                                          "Testes negam criação e consulta por outra clínica"
                                       ]
                    },
                    {
                        "id":  "CLI-03",
-                       "repo":  "PI4-Mobile-Clinica",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.5",
                        "priority":  "P1",
                        "start":  "2026-12-11",
@@ -404,11 +412,11 @@
                                             "CLI-02",
                                             "API-05"
                                         ],
-                       "title":  "Integrar documentos e validar app clínica",
+                       "title":  "Integrar documentos e validar perfil clínica",
                        "acceptance":  [
-                                          "Só documentos destinados à clínica ficam acessíveis",
-                                          "Erros de rede e sessão tratáveis",
-                                          "Build instalável e percurso principal verificados em dispositivo"
+                                          "Só documentos autorizados ficam acessíveis",
+                                          "Criação e consulta verificadas em dispositivo no mesmo build",
+                                          "Troca de conta limpa dados e impede acesso às rotas do outro perfil"
                                       ]
                    },
                    {
@@ -508,7 +516,7 @@
                    },
                    {
                        "id":  "COL-04",
-                       "repo":  "PI4-Mobile-Colaborador",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.7",
                        "priority":  "P0",
                        "start":  "2026-12-21",
@@ -519,16 +527,16 @@
                                             "API-06",
                                             "DB-04"
                                         ],
-                       "title":  "Validar sincronização colaborador e backoffice",
+                       "title":  "Validar sincronização do colaborador com API e web",
                        "acceptance":  [
-                                          "Ação móvel reflete-se no backoffice",
-                                          "Conflito entre dois operadores tratado",
-                                          "Rede interrompida e sessão expirada cobertas no cenário integrado"
+                                          "Ações móveis refletem-se no backoffice e portal web conforme permissões",
+                                          "Concorrência, rede interrompida e sessão expirada cobertas",
+                                          "Backend rejeita operações indevidas dos dois perfis"
                                       ]
                    },
                    {
                        "id":  "CLI-04",
-                       "repo":  "PI4-Mobile-Clinica",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.7",
                        "priority":  "P0",
                        "start":  "2026-12-21",
@@ -539,11 +547,11 @@
                                             "API-06",
                                             "DB-04"
                                         ],
-                       "title":  "Validar percurso integrado da clínica",
+                       "title":  "Validar encomenda da clínica entre móvel, portal web e laboratório",
                        "acceptance":  [
-                                          "Atualização do laboratório visível à clínica correta",
-                                          "Documentos internos continuam inacessíveis",
-                                          "Cenário com duas clínicas e evidências registado"
+                                          "Encomenda móvel aparece no portal web da mesma clínica e no backoffice",
+                                          "Progresso do colaborador atualiza estados autorizados",
+                                          "Duas clínicas comprovam isolamento e documentos internos inacessíveis"
                                       ]
                    },
                    {
@@ -590,7 +598,7 @@
                    },
                    {
                        "id":  "COL-05",
-                       "repo":  "PI4-Mobile-Colaborador",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.8",
                        "priority":  "P0",
                        "start":  "2026-12-28",
@@ -599,16 +607,16 @@
                        "dependencies":  [
                                             "COL-04"
                                         ],
-                       "title":  "Preparar build final do colaborador",
+                       "title":  "Preparar build único de entrega móvel",
                        "acceptance":  [
                                           "Defeitos bloqueantes resolvidos",
-                                          "Build final instalado e testado",
-                                          "Manual e evidências anexáveis à entrega preparados"
+                                          "Um artefacto por plataforma contém ambos os perfis",
+                                          "Mesma versão instalada e testada com ambos os perfis em coordenação com CLI-05"
                                       ]
                    },
                    {
                        "id":  "CLI-05",
-                       "repo":  "PI4-Mobile-Clinica",
+                       "repo":  "PI4-Mobile",
                        "activity":  "3.8",
                        "priority":  "P0",
                        "start":  "2026-12-28",
@@ -617,11 +625,11 @@
                        "dependencies":  [
                                             "CLI-04"
                                         ],
-                       "title":  "Preparar build final da clínica",
+                       "title":  "Fechar documentação e aceitação clínica do build único",
                        "acceptance":  [
-                                          "Defeitos bloqueantes resolvidos",
-                                          "Build final instalado e testado",
-                                          "Manual e evidências anexáveis à entrega preparados"
+                                          "Manual cobre criar e consultar encomendas e documentos",
+                                          "Evidências referem a mesma versão candidata coordenada com COL-05",
+                                          "Sem aplicação ou pacote separado para a clínica"
                                       ]
                    },
                    {
@@ -639,7 +647,7 @@
                        "acceptance":  [
                                           "Defeitos bloqueantes resolvidos",
                                           "Build limpo e percursos principais verificados",
-                                          "Manual e evidências do backoffice e webpage preparados"
+                                          "Manual e evidências do backoffice, portal web da clínica e webpage preparados"
                                       ]
                    },
                    {
@@ -659,7 +667,7 @@
                                         ],
                        "title":  "Consolidar entrega PT3 e submissão Moodle",
                        "acceptance":  [
-                                          "Pacotes dos cinco repositórios e relatório verificados",
+                                          "Pacotes dos quatro repositórios e relatório verificados",
                                           "Demonstração e checklist final concluídas até 02/01 como meta interna",
                                           "Submissão Moodle até 03/01/2027 às 23:55 Europe/Lisbon e comprovativo guardado pelo responsável a confirmar"
                                       ]

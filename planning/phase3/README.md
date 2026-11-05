@@ -1,6 +1,6 @@
-# Preparação PT3 — instruções de revisão
+﻿# Preparação PT3 — instruções de revisão
 
-Estado: preparado para revisão, **sem execução de alterações no GitHub**. O plano contém 32 Issues (Web 10, API 7, Database 5, Mobile-Colaborador 5, Mobile-Clinica 5), 8 atividades e 17 Milestones por repositório. Consultar [REPORT.md](REPORT.md) para datas, responsáveis oficiais, dependências, critérios e decisões pendentes.
+Estado: preparado para revisão, **sem execução de alterações no GitHub**. O plano contém 32 Issues (Web 10, API 7, Database 5, Mobile 10), 8 atividades e 14 Milestones por repositório. Consultar [REPORT.md](REPORT.md) para datas, responsáveis oficiais, dependências, critérios e decisões pendentes.
 
 ## Ficheiros
 
@@ -79,7 +79,7 @@ O script preserva títulos alterados, notas humanas, critérios marcados, Issues
 
 Se uma chamada falhar, alguns recursos anteriores podem ter sido criados. O script interrompe sem expor stderr bruto, tokens ou cabeçalhos; não tenta reparar autenticação. Ficheiros temporários para payload JSON são removidos no final de cada chamada. Não alterar a política de execução do PowerShell para correr este trabalho: usar um ambiente local em que scripts já estejam permitidos segundo a configuração existente.
 
-## Verificação realizada
+## Verificação histórica da versão anterior
 
 Testes locais em PowerShell com a função de transporte real removida por AST antes de correr o configurador:
 
@@ -90,3 +90,9 @@ Testes locais em PowerShell com a função de transporte real removida por AST a
 5. Priority desconhecida permanece vazia; falhas de leitura e colisões de identidade interrompem antes de escrever.
 
 Estes testes não provam permissões efetivas nem substituem o DryRun com leitura no PowerShell local. A auditoria original e os dados adicionais do utilizador são as fontes do estado GitHub; não foi efetuado teste de escrita real. A política de execução deste ambiente impediu invocar diretamente `.ps1`; a geração e os testes locais foram avaliados como blocos PowerShell em memória, sem modificar a política de execução ou autenticação. O código da aplicação permaneceu intacto.
+
+## Revisão da arquitetura em 05/11/2026
+
+Consultar MOBILE-AUDIT.md. O destino móvel único é PI4-Mobile; COL/CLI são IDs estáveis das dez Issues. Os repositórios antigos são rejeitados como destinos e consultados apenas para detetar Issues PT3 que exijam reconciliação. O destino deve existir antes de uma futura execução aprovada; o script nunca o cria. Não executar Apply nesta revisão. A aprovação da arquitetura não autoriza migração nem alterações remotas.
+
+Nesta revisão foram executados apenas parsing, comparação com o plano anterior e DryRun offline (incluindo repetição e rejeição de destinos antigos). A suite de simulação foi atualizada para 14 Milestones, mas não foi executada porque invoca Apply mesmo com transporte em memória. Os resultados de simulação acima descrevem a versão anterior, com 17 Milestones; não constituem uma nova execução.

@@ -15,7 +15,7 @@ $DryRun = -not $Apply
 $plan = Get-Content -LiteralPath $PlanPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $map = Get-Content -LiteralPath $FieldMapPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $org = 'PI4-Catarina-Domingos'
-$repos = @('PI4-Web','PI4-API','PI4-Database','PI4-Mobile-Colaborador','PI4-Mobile-Clinica')
+$repos = @('PI4-Web','PI4-API','PI4-Database','PI4-Mobile')
 if ($plan.organization -ne $org -or $plan.projectNumber -ne 1) { throw 'Unexpected destination.' }
 $byId = @{}
 foreach ($i in $plan.issues) {
@@ -116,6 +116,14 @@ if (-not $LiveRead) {
 }
 if (-not (Test-Path -LiteralPath $GhPath -PathType Leaf)) { throw 'GitHub CLI not found.' }
 # Preflight ALL reads and collisions before the first mutation. Never trust a stale audit for apply.
+# Legacy repositories are read-only, never valid destinations. Stop if planning
+# identities appeared there since the audit; cross-repository migration needs review.
+foreach ($legacyRepo in @('PI4-Mobile-Colaborador','PI4-Mobile-Clinica')) {
+    $legacyIssues = @(Read-RestList "repos/$org/$legacyRepo/issues?state=all&per_page=100" | Where-Object { -not $_.pull_request })
+    if (@($legacyIssues | Where-Object { $_.body -match 'pi4-pt3:' -or $_.title -match '\[PT3 ' }).Count) {
+        throw "Legacy PT3 issues found in $legacyRepo; reconcile manually before configuring PI4-Mobile."
+    }
+}
 $meta = Invoke-Graph 'query{organization(login:"PI4-Catarina-Domingos"){projectV2(number:1){id title closed}}}'
 $project = $meta.data.organization.projectV2
 if (-not $project.id -or $project.closed) { throw 'Project unavailable or closed.' }

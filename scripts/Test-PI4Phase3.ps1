@@ -62,6 +62,7 @@ function Invoke-MockGh($Arguments,$Payload,[switch]$Write) {
     $endpoint = @($Arguments | Where-Object { $_ -like 'repos/*' })[0]
     $parts = $endpoint.Split('/')
     $repo = $parts[2]
+    if ($Write) { Assert ($repo -notin @('PI4-Mobile-Colaborador','PI4-Mobile-Clinica')) 'Legacy repository write blocked' }
     if (-not $s.issues.ContainsKey($repo)) { $s.issues[$repo]=@(); $s.milestones[$repo]=@() }
     if ($parts.Count -eq 3) { return @{archived=$false;has_issues=$true} }
     $kind = ($parts[3] -split '\?')[0]
@@ -103,7 +104,7 @@ $null = & $runner @params -Apply -LiveRead
 $countIssues = @($script:state.issues.Values | ForEach-Object { $_ }).Count
 $countMilestones = @($script:state.milestones.Values | ForEach-Object { $_ }).Count
 Assert ($countIssues -eq 32) "Expected 32 issues; found $countIssues"
-Assert ($countMilestones -eq 17) "Expected 17 milestones; found $countMilestones"
+Assert ($countMilestones -eq 14) "Expected 14 milestones; found $countMilestones"
 Assert ($script:state.items.Count -eq 32) 'Expected 32 project items'
 # Human changes must survive reruns.
 $example = $script:state.issues['PI4-Web'][0]
@@ -130,4 +131,4 @@ $example.title='[PT3 3.1] WEB-01 - Inventariar e validar conteúdos e nomenclatu
 $example.body='Existing issue without identity marker'
 try { $null = & $runner @params -Apply -LiveRead; throw 'Expected collision' } catch { Assert ($_.Exception.Message -like 'Issue identity collision:*') 'Unexpected collision error' }
 Assert ($script:state.writes -eq $before) 'Collision caused writes'
-Write-Output 'PASS: parse, date/dependency validation, offline/live DryRun, partial failure/resume, 32 issues/17 milestones/32 items, second apply with zero writes, preserve human edits/closed/Done, unknown Priority skipped, read failure and identity collision stop before writes.'
+Write-Output 'PASS: parse, date/dependency validation, offline/live DryRun, partial failure/resume, 32 issues/14 milestones/32 items, second apply with zero writes, preserve human edits/closed/Done, unknown Priority skipped, read failure and identity collision stop before writes.'
