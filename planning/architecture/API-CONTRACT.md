@@ -26,23 +26,48 @@ Nomes 1–200 caracteres; instruções/notas 1–10000 quando presentes; motivo 
 
 ## 2. Autenticação e sessão (D01, D15)
 
-Proposta: access token opaco aleatório, validade 15 min; refresh token opaco rotativo, validade máxima 7 dias; hashes e revogação persistidos. Valores de duração pendentes. Credenciais são verificadas no servidor, sem contas públicas criadas automaticamente.
+**Implementado e testado no recorte atual**
 
-Web: access/refresh em cookies Secure, HttpOnly, SameSite=Lax e caminhos apropriados. Operações com cookies exigem Origin autorizado e X-CSRF-Token. Login exige Origin autorizado; endpoints de sessão/refresh devem permitir recuperar CSRF de modo controlado após reload. Não persistir tokens em localStorage.
+- Login real de utilizadores persistidos em PostgreSQL.
+- Password verificada com scrypt, salt aleatório e comparação segura.
+- Sessão opaca aleatória: apenas o SHA-256 do token é persistido.
+- Cookie Web `pi4_session`, HttpOnly, SameSite=Strict, Secure em produção e limitado ao caminho `/api/v1/auth`.
+- Expiração absoluta provisória de 30 minutos.
+- Revogação por `revoked_at` no logout ou pela expiração.
+- Identidade revalidada em cada pedido autenticado.
+- Perfis `ADMIN`, `COLLABORATOR` e `CLINIC`.
+- Permissões independentes de criação por colaborador.
+- Isolamento disponível para o recurso de clínica, com 404 entre clínicas distintas.
+- Cookies não são expostos ao JavaScript.
 
-Mobile: Authorization: Bearer accessToken; refresh em armazenamento seguro da plataforma. clientType define transporte, nunca perfil/permissões. Se cookies e Bearer forem apresentados simultaneamente, rejeitar 400 AMBIGUOUS_AUTH. CORS restringe origens Web; não é autorização de recursos.
+Na implementação Web atual, POST exige que `Origin` e `Host` correspondam à mesma origem. O cookie usa `SameSite=Strict`. Estes mecanismos reduzem risco CSRF para o navegador, mas não existe um token CSRF dedicado implementado. Não usar as palavras “CSRF token” para descrever o estado actual.
+
+Os pressupostos provisórios são:
+
+- uma role por conta;
+- no máximo uma clínica por conta;
+- expiração absoluta de 30 minutos;
+- ausência de refresh nesta Sprint.
+
+D01 e D15 permanecem decisões pendentes e não são aprovadas por esta implementação.
+
+**Contratos implementados**
 
 | Método e caminho | Entrada | Saída / regra |
 |---|---|---|
-| POST /auth/login | email, password, clientType WEB/MOBILE | 200 sessão; tokens JSON apenas Mobile, cookies apenas Web. 401 genérico para credenciais inválidas. |
-| GET /auth/session | Sessão | 200 identidade, perfil, clinicId, permissões; Web devolve csrfToken. 401 sem sessão válida. |
-| POST /auth/refresh | Mobile: refreshToken; Web: cookie + CSRF | 200 nova sessão/tokens; rota família e revoga anterior. Reutilização inválida revoga família. |
-| POST /auth/logout | Sessão/cookie/Bearer | 204; revoga família e limpa cookies. Repetir não recupera acesso. |
-| POST /auth/password-reset-requests | email | 202 genérico, exista ou não; entrega depende de D15. |
-| POST /auth/password-resets | token, newPassword | 204; token de uso único e revogação das sessões. |
-| POST /auth/activations | token, password | 204; convite de uso único ativa conta já provisionada; transporte do convite depende de D15. |
+| POST `/api/v1/auth/login` | `{ "email": "...", "password": "..." }` | 200 `{ "data": { "user": Identity, "expiresAt": "RFC3339" } }`; cookie HttpOnly. Credenciais inválidas: 401 `INVALID_CREDENTIALS`. |
+| GET `/api/v1/auth/session` | Cookie `pi4_session` | 200 `{ "data": { "user": Identity } }`; sem sessão válida: 401 `UNAUTHENTICATED`. |
+| POST `/api/v1/auth/logout` | Cookie opcional | 204 e revogação da sessão; limpa o cookie. |
+| GET `/api/v1/auth/clinics/:clinicId` | Cookie e UUID | 200 para ADMIN ou CLINIC própria; 403 para COLLABORATOR; clínica alheia: 404. |
 
-Sessão Web expirada: /auth/session pode devolver 401; a aplicação usa cookie refresh e token CSRF obtido pelo endpoint POST /auth/csrf (Origin obrigatório, refresh válido, sem alterar sessão) para renovar. Este endpoint devolve 200 {"data":{"csrfToken":"..."}}; não concede acesso a recursos. Mobile não usa CSRF. Login pode emitir CSRF juntamente com cookies. Refresh concorrente é serializado no cliente; política de tolerância a resposta perdida precisa de teste em API-02 (D15), sem reutilização silenciosa de refresh comprometido.
+Erros seguem `{ "error": { "code": "...", "requestId": "..." } }`. Password, password_hash e token não são retornados.
+
+**Proposto, não implementado**
+
+- Access token e refresh token Bearer para Mobile ficam sujeitos a D15.
+- Renovacao/refresh, cookie CSRF dedicado, password reset e activation permanecem fora da implementacao atual.
+- O caminho Mobile Bearer e o seu armazenamento seguro exigem aprovacao separada.
+- Ambiguous cookie/Bearer, refresh families, concorrencia de refresh e tolerância a reinicios nao foram implementados.
 
 Exemplo Mobile:
 
