@@ -1,12 +1,16 @@
 # PI4 — Modelo de domínio inicial
 
-Data: 2026-11-05 · Estado: proposta técnica para revisão, sem implementação.
+Atualização: 2026-11-16 · Modelo técnico proposto com feedback confirmado, sem implementação.
 
 ## Leitura e autoridade
 
 Arquitetura confirmada pelo pedido: PI4-Web (backoffice, portal da clínica, institucional), PI4-Mobile (Flutter único, Colaborador e Clínica), PI4-API (Node.js/Express) e PI4-Database (PostgreSQL no DIESTGV). O protótipo é preservado.
 
-Este modelo propõe a estrutura futura; não descreve tabelas existentes. A classificação A/B/C está em [BUSINESS-RULES.md](BUSINESS-RULES.md). Questões pendentes são identificadas por D01–D18 em [OPEN-DECISIONS.md](OPEN-DECISIONS.md). O contrato que usa estes conceitos está em [API-CONTRACT.md](API-CONTRACT.md).
+Os cinco membros contribuem tecnicamente nos quatro repositórios; isto não altera os responsáveis principais nem as datas do Gantt. COL/CLI são percursos de dois perfis no mesmo PI4-Mobile.
+
+Este modelo propõe a estrutura futura; não descreve tabelas existentes. A classificação A/B/C/G está em [BUSINESS-RULES.md](BUSINESS-RULES.md). Questões pendentes são identificadas por D01–D26 em [OPEN-DECISIONS.md](OPEN-DECISIONS.md). O contrato que usa estes conceitos está em [API-CONTRACT.md](API-CONTRACT.md).
+
+As indicações gerais dos docentes e o estado da implementação estão em [GENERAL-GUIDANCE-AUDIT.md](GENERAL-GUIDANCE-AUDIT.md). D22–D26 tratam os conflitos novos; não alterar o significado de A03 nem aprovar tipos/obrigatoriedade de campos por inferência.
 
 Fontes locais lidas:
 - [App.tsx](../../src/App.tsx): tipos nas linhas 3–37; sementes 91–172; criação 288–330; catálogo 332–340; transições 378–390; portal 487–541; móvel 543–558; estado agregado 638–669.
@@ -35,10 +39,10 @@ Fontes locais lidas:
 | Role | code ADMIN/COLLABORATOR/CLINIC, description | Perfis funcionais propostos; Mobile apresenta apenas os dois últimos. |
 | UserRole | userId, roleCode | Modelo permite N:N; proposta MVP limita a um perfil ativo por utilizador (D01). Não há seleção arbitrária de perfil no login. |
 | ClinicMembership | userId, clinicId, active, createdAt | 1 clínica → N utilizadores; proposta MVP exige exatamente uma associação ativa para perfil CLINIC (D01). Perfil interno não precisa desta associação. |
-| CollaboratorProfile | userId, jobTitle?, productionEnabled | Relação 1:0..1 com User; elegibilidade para produção não deriva do texto de jobTitle. |
+| CollaboratorProfile | userId, jobTitle?, productionEnabled, canCreateOrders, canCreateWorks | Duas capacidades independentes, configuradas pelo administrador por colaborador. Valores iniciais, âmbito dos recursos e revogação são D21; elegibilidade para produção não deriva do cargo. |
 | AuthSession | id, userId, accessTokenHash, refreshTokenHash, familyId, expiresAt, refreshExpiresAt, revokedAt?, clientType | Tokens opacos propostos, apenas hashes persistidos; família para rotação/revogação. Não contém permissões irrevogáveis: estado do utilizador e pertença são reavaliados. |
 | Doctor | id, name, email?, phone?, active | Nome não único. Cadastro facultativo para ligar encomendas introduzidas por texto livre. |
-| Patient | id, name, active | Não incluir diagnóstico/data de nascimento sem necessidade validada; nome não único. |
+| Patient | id, name, active | Nome não único. Idade e sexo são pedidos no formulário clínico de trabalho; a localização e representação desses dados ainda exigem D20. Não inferir data de nascimento. |
 | ClinicDoctor | clinicId, doctorId, active | N:N: médico pode trabalhar em várias clínicas. |
 | ClinicPatient | clinicId, patientId, active | N:N proposto para autorização explícita das referências (D02); nunca inferir pertença por coincidência de nome. |
 | DoctorPatient | clinicId, doctorId, patientId, active | N:N contextualizado na clínica; chaves referenciam ClinicDoctor e ClinicPatient. Opcional para criar encomenda; não implica exclusividade. |
@@ -47,22 +51,28 @@ Texto livre não cria automaticamente Doctor/Patient nem conta. Uma encomenda gu
 
 A clínica pode sugerir novos nomes nos seus pedidos, mas não pode ligar IDs de pessoas de outra clínica. D02 resolve a interpretação dos critérios de API-03: validar pertença de referências existentes não pode tornar obrigatório um cadastro prévio.
 
+G03 pede identificar paciente por código/ID em vez de nome na entrada e apresentação. Isto conflita com a exigência anterior de `patientName` e texto livre; D22 define se o código é externo à clínica, interno ou ambos, e como preservar os dados históricos sem exposição desnecessária. O campo `name` acima descreve a proposta anterior, não o contrato revisto.
+
 ## Encomendas, entrega e trabalhos
 
 | Entidade | Atributos principais | Relações e restrições propostas |
 |---|---|---|
-| Order | id, reference, clinicId?, doctorId?, doctorName, patientId?, patientName, source, priority, requestedDueDate, acceptedDueDate?, status, instructions?, createdBy, acceptedBy?, acceptedAt?, revision | 1 encomenda → 1..N trabalhos. Clínica opcional apenas na entrada administrativa. Criação CLINIC recebe clinicId da sessão. source e ator registados pelo servidor conforme canal autorizado. |
+| Order | id, reference, clinicId?, doctorId?, doctorName, patientId?, patientName, source, priority, requestedDueDate, acceptedDueDate?, status, instructions?, createdBy, acceptedBy?, acceptedAt?, revision | 1 encomenda → 1..N trabalhos no modelo proposto. Clínica opcional na entrada administrativa; a clínica não cria encomendas diretamente. Origem/ator são registados pelo servidor. Como nasce a encomenda do primeiro trabalho clínico é D19. |
 | OrderDelivery | orderId, method CLINIC_ADDRESS/PICKUP/UNDEFINED, addressSnapshot?, status PENDING/READY/DELIVERED, deliveredAt?, deliveredBy?, revision | 1:1 com encomenda. Quando method=CLINIC_ADDRESS, endereço copiado da clínica; edição da clínica não muda entrega já acordada. Sem clínica, método por definir ou levantamento (D05). |
 | WorkType | id, code, name, description?, active, currentPublishedVersionId?, revision | 1 tipo → 1..N versões; pode começar sem versão publicada. Desativação não altera trabalhos existentes. |
 | WorkflowVersion | id, workTypeId, number, status DRAFT/PUBLISHED, createdBy, publishedAt?, revision | UNIQUE(workTypeId,number). Publicada é imutável. Edição cria nova versão. DRAFT não pode ser usado na criação de trabalhos. |
 | StageDefinition | id, workflowVersionId, position, name, description?, clinicLabel, clinicVisible | 1 versão → 1..N definições. UNIQUE(workflowVersionId,position), posições contíguas na publicação. Cada edição publicada cria novos IDs de definição; não altera os antigos. |
-| Work | id, reference, orderId, workTypeId, workflowVersionId, typeNameSnapshot, requestedDueDate?, acceptedDueDate?, priority, technicalNotes?, materialText?, shade?, nature?, status, revision | 1 encomenda → N trabalhos. Tipo e versão coerentes. Proposta: 1 trabalho → 1..N etapas copiadas. Campos técnicos estruturados sem concatenar dentes/material nas notas. |
+| Work | id, reference, orderId, workTypeId, workflowVersionId, typeNameSnapshot, requestedDueDate?, acceptedDueDate?, priority, technicalNotes?, materialText?, shade?, nature?, status, revision; idade/sexo a representar (D20) | Cada trabalho pertence a uma encomenda e herda a clínica dessa encomenda; não tem clinicId editável. Cor do dente e odontograma integram a criação clínica. `shade` é apenas uma representação proposta da cor; tipos, obrigatoriedade e localização de idade/sexo são D20/D09. Etapas copiadas mantêm histórico interno. |
 | WorkStage | id, workId, sourceStageDefinitionId, position, nameSnapshot, descriptionSnapshot?, clinicLabelSnapshot, clinicVisibleSnapshot | Cópia imutável de definição publicada. 1 etapa → 1 execução no MVP. UNIQUE(workId,position), UNIQUE(workId,sourceStageDefinitionId). |
 | StageExecution | id, workStageId, status, assignedTo?, assignedAt?, startedAt?, completedAt?, revision | UNIQUE(workStageId). Pausa não cria nova execução nem apaga startedAt. Um responsável ativo no máximo. Modelo de tentativas/retrabalho fica para D07. |
 | StagePause | id, executionId, reason, pausedBy, pausedAt, endedBy?, endedAt?, endReason RESUMED/CANCELLED? | 1 execução → 0..N pausas; no máximo uma aberta. Motivo obrigatório; retomar fecha com RESUMED; cancelamento fecha com CANCELLED; ambos mantêm histórico. |
 | DomainEvent | id, orderId, workId?, executionId?, actorId, action, occurredAt, reason?, internalPayload, publicSummary?, visibility, commandId | Append-only; evento e transição no mesmo commit. Campos hierárquicos devem pertencer à mesma encomenda. Não usar dados enviados pelo cliente para ator/hora. |
 
 Validações de datas e aceitação estão em BUSINESS-RULES. Proposta: uma encomenda tem data pedida, e cada trabalho pode ter uma data pedida própria; a aceitação fixa explicitamente todos os prazos de produção. acceptedDueDate da encomenda é o máximo dos prazos aceites dos trabalhos. Não sobrescrever silenciosamente datas individuais (D03).
+
+G04 exige data da próxima consulta e tipo de trabalho na submissão. O tipo já integra o modelo proposto; a próxima consulta é um conceito separado de `requestedDueDate` e `acceptedDueDate` até D23 definir localização e regras. G02 dispensa campo livre para **tipo** de material; `materialText` em Work permanece apenas como proposta anterior a rever em D18, sem impedir notas técnicas livres.
+
+G05/G06 exigem indicação da próxima etapa ao concluir, com responsável opcional. D24 define representação do sucessor e do fim do fluxo; a API deve validar a escolha face ao snapshot de etapas. `assignedTo?` continua opcional para etapa disponível. As filas de trabalho próprio, disponível para assumir e pendente de ação administrativa precisam de estado/índices e regras de acesso definidos em D26, não apenas de filtros visuais.
 
 A entrega na morada da clínica é requisito confirmado quando aplicável. O momento de congelar a morada, levantamento, entregas parciais e comprovação de entrega são propostas pendentes (D05). A entrega é separada da conclusão de produção.
 
@@ -89,6 +99,8 @@ Documentos internos não se tornam externos por estarem anexados a uma encomenda
 | WorkAnatomy | workId, scope TEETH/UPPER_ARCH/LOWER_ARCH/BOTH_ARCHES/UNSPECIFIED | 1:1. TEETH exige pelo menos um WorkTooth; restantes escopos não usam dentes específicos no MVP. D09 valida casos de prótese total/reparação. |
 
 A seleção é armazenada no trabalho e usada por Web e Flutter; não existem seleções locais fixas independentes. Anatomia não é inferida do campo notes. Não tornar todos os dentes obrigatórios para todos os tipos sem validação clínica.
+
+O formulário clínico inclui idade, sexo, cor do dente e odontograma. Não estão aprovados tipo de dados, enumerações, intervalos, obrigatoriedade por campo ou forma de guardar idade/sexo. A API não deve fornecer à clínica atualizações ou histórico interno das etapas; a projeção externa ainda é D08.
 
 ## Cardinalidades principais
 

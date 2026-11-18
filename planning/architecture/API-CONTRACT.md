@@ -1,8 +1,10 @@
 # PI4 — Contrato inicial da API v1
 
-Data: 2026-11-05 · Versão documental 0.1 · Proposta, não API implementada.
+Atualização: 2026-11-16 · Proposta documental; caminhos, corpos e projeções não são decisões aprovadas nem API implementada.
 
-Este documento suporta API-01 e mocks de Web/Flutter. Não substitui o OpenAPI executável exigido por API-01: a sua criação fica para a implementação, após validar [OPEN-DECISIONS.md](OPEN-DECISIONS.md). As regras normativas aqui são propostas C de [BUSINESS-RULES.md](BUSINESS-RULES.md); apenas as regras A desse documento estão confirmadas.
+Este documento suporta API-01 e mocks de Web/Flutter. Não substitui o OpenAPI executável exigido por API-01. As capacidades confirmadas pela reunião estão em A11–A15 de [BUSINESS-RULES.md](BUSINESS-RULES.md); método, caminho, payload, tipos e projeção continuam propostas, sujeitas a [OPEN-DECISIONS.md](OPEN-DECISIONS.md). PI4-Mobile é um único repositório Flutter com perfis Clínica e Colaborador.
+
+As sete indicações gerais dos docentes estão auditadas em [GENERAL-GUIDANCE-AUDIT.md](GENERAL-GUIDANCE-AUDIT.md). Este contrato ainda contém exemplos anteriores de `patient.name`, `materialText` e COMPLETE sem sucessor explícito. São exemplos **a rever** por D22/D18/D24, não critérios finais. `requestedDueDate` não significa automaticamente “próxima consulta” (D23).
 
 ## 1. Convenções
 
@@ -64,6 +66,8 @@ Exemplo Mobile:
 
 Permissões são informativas para UI; o servidor verifica cada operação e recurso. Utilizador inativo, clínica inativa ou associação revogada bloqueia o acesso mesmo com token ainda não expirado. Perfil desconhecido ou associação ambígua falha fechado. Mobile não suporta ADMIN no MVP; não converte perfil automaticamente.
 
+Confirmado: o administrador configura separadamente, por colaborador, criar encomendas e criar trabalhos. Proposta de representação na sessão: `orders:create` e `works:create`, sem derivar uma da outra. Valores iniciais, âmbito e revogação exigem D21; estes nomes não são ainda contrato aprovado.
+
 ## 3. Paginação, pesquisa e filtros
 
 Listagens usam cursor opaco validado, limit default 20/max 100, ordenação determinística por createdAt DESC,id DESC. Resposta:
@@ -75,6 +79,7 @@ Listagens usam cursor opaco validado, limit default 20/max 100, ordenação dete
 - Query cursor/limit em todas as listas; q (máximo 100 caracteres) nas listas pesquisáveis.
 - orders: status, createdFrom, createdTo, dueFrom, dueTo, clinicId (só ADMIN), sort=createdAt:desc ou dueDate:asc.
 - works: status, orderId, typeId, assignee=me|unassigned|UUID, dueFrom, dueTo. UUID de outro colaborador só ADMIN.
+- Consulta de trabalho atribuído a mim, disponível para assumir e pendente de ação administrativa exige filtros/projeções distintos e autorização de recurso; nomes de filtros, contagens e regras finais são D26.
 - work-types: active, q; cadastros: active, q e clinicId autorizado.
 - documents: workId, visibility, state; a autorização é aplicada antes da paginação.
 - notifications: read=true|false; events: occurredFrom, occurredTo.
@@ -85,7 +90,7 @@ Listagens usam cursor opaco validado, limit default 20/max 100, ordenação dete
 
 ## 4. Catálogo de endpoints
 
-A=ADMIN; C=COLLABORATOR; L=CLINIC. “Autorizado” inclui pertença ao recurso; não é apenas perfil. Consulta clínica nunca devolve INTERNAL. Rotas por ID inacessível devolvem 404 para não revelar existência; operação proibida pelo perfil sobre recurso visível devolve 403.
+A=ADMIN; C=COLLABORATOR; L=CLINIC. “Autorizado” inclui pertença ao recurso e, nas criações de C, a permissão individual; não é apenas perfil. Consulta clínica nunca devolve atualizações ou histórico interno das etapas. Rotas por ID inacessível devolvem 404 para não revelar existência; operação proibida pelo perfil sobre recurso visível devolve 403.
 
 ### Cadastros e configuração
 
@@ -95,7 +100,7 @@ A=ADMIN; C=COLLABORATOR; L=CLINIC. “Autorizado” inclui pertença ao recurso;
 | GET, PATCH /clinics/{id} | A; L GET própria | Clinic / campos mutáveis + expectedRevision |
 | GET /users/me | A,C,L | User público e contexto |
 | GET, POST /users | A | Lista / {email,displayName,role,clinicId?} → utilizador PENDING_ACTIVATION; ativação D15 |
-| GET, PATCH /users/{id} | A | active/displayName/role/clinicId + expectedRevision; associação coerente e auditada |
+| GET, PATCH /users/{id} | A | active/displayName/role/clinicId + expectedRevision; permissões independentes de criação por colaborador, formato de escrita pendente D21 |
 | GET /collaborators | A,C | Identidades elegíveis para encaminhar; C só id/displayName/productionEnabled |
 | GET, POST /doctors | A; L GET próprios | Lista / {name,email?,phone?} |
 | GET, PATCH /doctors/{id} | A; L GET associado | Doctor / campos mutáveis + expectedRevision |
@@ -137,9 +142,21 @@ Servidor cria IDs de definição novos no draft substituído. Publicação valid
 
 ### Encomendas, entrega e trabalhos
 
+| Capacidade confirmada | Contrato ainda pendente |
+|---|---|
+| Clínica não cria encomenda diretamente; pode criar trabalho. | Caminho de criação de trabalho, origem da primeira encomenda e estados em que pode acrescentar: D19/D16. |
+| Trabalho herda a clínica da encomenda. | Validação de contexto, erro e payload finais; `clinicId` não é campo editável do trabalho. |
+| Administrador configura duas permissões independentes por colaborador. | Nomes, escrita, âmbito e revogação: D21. |
+| Clínica não vê atualizações nem histórico interno de etapas. | Campos externos, eventos públicos e estado agregado: D08. |
+| Formulário clínico inclui idade, sexo, cor do dente e odontograma. | Tipos, obrigatoriedade, localização no domínio e validação: D20/D09. |
+| Indicações gerais: código/ID de paciente, próxima consulta, próxima etapa explícita e responsável opcional. | Resolver D22/D23/D24 antes de schemas finais; manter separação entre identificador clínico e nomes internos, consulta e prazo, sucessor e atribuição. |
+| Indicação geral: notas e ficheiros na submissão clínica autorizada de trabalho. | Associação ao trabalho/encomenda, sequência de upload, recuperação e autorização: D25/D14/D19. |
+
+Os caminhos da tabela seguinte são propostas técnicas. Não interpretar a coluna de perfil como aprovação do payload ou das condições de criação.
+
 | Método/caminho | Perfil | Pedido / resposta |
 |---|---|---|
-| POST /orders | A,L | OrderCreate → Order, 201, Location |
+| POST /orders | A; C com permissão individual | OrderCreate → Order, 201, Location; L não pode criar encomenda diretamente. Criação por C e respetivo âmbito dependem de D21. |
 | GET /orders | A,L | Lista no âmbito da sessão |
 | GET /orders/{id} | A,L própria | OrderDetail, projeção do perfil |
 | PATCH /orders/{id} | A | Antes de aceitar: nomes/referências/instructions/priority/requestedDueDate + expectedRevision + reason |
@@ -150,7 +167,7 @@ Servidor cria IDs de definição novos no draft substituído. Publicação valid
 | POST /orders/{id}/cancel | A | reason, expectedRevision |
 | GET, PATCH /orders/{id}/delivery | A; L GET própria | Snapshot; PATCH reason/expectedRevision, só antes de DELIVERED |
 | POST /orders/{id}/deliver | A | {expectedRevision,reason?}; produção concluída; D05 |
-| POST /orders/{id}/works | A | WorkCreate + expectedRevision da encomenda; só SUBMITTED |
+| POST /orders/{id}/works | A; C com permissão individual; L na própria encomenda (interpretação provisória) | WorkCreate + expectedRevision da encomenda; clínica herdada do pedido. Caminho e condições de criação clínica pendentes D19/D16. |
 | GET /works | A,C,L | C recebe próprios/disponíveis; L resumos externos da própria clínica |
 | GET /works/{id} | A,C autorizado,L própria | WorkDetail conforme perfil |
 | PATCH /works/{id} | A | Dados técnicos/anatomia antes de aceitar + expectedRevision + reason |
@@ -158,13 +175,15 @@ Servidor cria IDs de definição novos no draft substituído. Publicação valid
 | GET /works/{id}/executions | A,C autorizado | Lista com revision da execução e workRevision |
 | POST /works/{id}/execution-commands | C; A apenas ASSIGN | Comando abaixo; expectedRevision do trabalho |
 
-Projeções de resposta: WorkDetail interno contém IDs de tipo/versão, dados técnicos/anatomia, etapas copiadas, execução atual, contagens/progresso e revision. Para CLINIC, omitir responsible/assignedTo, notas INTERNAL, motivos de pausa e nomes internos de etapas; usar clinicLabelSnapshot das etapas publicáveis. Para C, incluir apenas contexto clínico necessário no trabalho autorizado, sem contactos administrativos/NIF. Aplicar a mesma projeção pública às versões/tipos consultados por L: não expor definições internas só porque a versão está publicada. GET /orders/{id} é exclusivo de A/L; C recebe o contexto mínimo via WorkDetail.
+Projeções de resposta: WorkDetail interno contém IDs de tipo/versão, dados técnicos/anatomia, etapas copiadas, execução atual, contagens/progresso e revision. Para CLINIC, excluir atualizações e histórico interno das etapas, responsáveis, notas INTERNAL, motivos de pausa, nomes e estados internos de etapas. Resumos, estados agregados e comunicações externas dependem de D08; não serializar detalhes internos para ocultação no cliente. Para C, incluir apenas contexto clínico necessário no recurso autorizado, sem contactos administrativos/NIF. Aplicar a mesma restrição às versões/tipos consultados por L. GET /orders/{id} é de A/L; leitura por C exige decisão de âmbito D21.
 
 Não há endpoint genérico para alterar status, clinicId ou execuções. Reabertura não integra v1 até D07. Reschedule exige objeto para cada trabalho não cancelado; alterações podem manter valores anteriores explicitamente. Delivery PATCH pode indicar method PICKUP/CLINIC_ADDRESS e refreshAddressFromClinic=true; nunca aceitar morada arbitrária como substituição da clínica sem D05.
 
-### Criação de encomenda
+### Criação administrativa de encomenda e criação de trabalho pela clínica
 
-A clínica usa exatamente o mesmo corpo de negócio em Web/Mobile:
+O exemplo seguinte é apenas de criação administrativa de encomenda. Não é um pedido que a clínica possa enviar:
+
+O uso de `patient.name` e `materialText` neste exemplo reflete a proposta anterior e não valida G03/G02. Não reutilizar este corpo como contrato de submissão clínica; o novo corpo precisa de código/ID de paciente e próxima consulta após D22/D23.
 
 ```json
 {
@@ -197,7 +216,8 @@ A clínica usa exatamente o mesmo corpo de negócio em Web/Mobile:
 ```
 
 - Administrador acrescenta clinicId (UUID ou null) e source=PHONE/EMAIL/IN_PERSON/OTHER.
-- Sessão clínica determina clínica e canal; não aceita source/clinicId/createdBy.
+- Na criação de trabalho pela clínica, a encomenda é o contexto; o trabalho herda a clínica da encomenda e não aceita `clinicId` no corpo. A hipótese de usar `/orders/{id}/works` para uma encomenda existente é provisória (D19).
+- O formulário clínico inclui idade, sexo, cor do dente e odontograma. O payload, tipo, localização dos dados e obrigatoriedade de cada campo não estão fechados (D20/D09); não converter a presença visual do campo em validação ainda não aprovada.
 - priority=NORMAL|URGENT é pedido de prioridade; autorização para urgência da clínica e confirmação administrativa: D03.
 - nature=DIGITAL|PHYSICAL|MIXED|UNSPECIFIED; opcional default UNSPECIFIED.
 - requestedDueDate do trabalho omitida herda a da encomenda.
@@ -205,7 +225,7 @@ A clínica usa exatamente o mesmo corpo de negócio em Web/Mobile:
 - A data pedida não promete prazo aceite. Não copiar do protótipo a seleção fixa de dentes.
 - Resposta de criação não traz documentos fictícios.
 
-Resposta ilustrativa de projeção CLINIC (works é resumo; o detalhe completo segue em GET /works/{id}):
+Resposta ilustrativa anterior de projeção CLINIC (a publicar apenas após revisão de D08; o exemplo não aprova progresso ou exposição de etapas):
 
 ```json
 {
@@ -251,7 +271,7 @@ API copia endereço atual da clínica, valida todos os trabalhos, aceita a encom
 
 ## 5. Execução transacional
 
-POST /works/{workId}/execution-commands exige Idempotency-Key e JSON:
+POST /works/{workId}/execution-commands exige Idempotency-Key. O exemplo seguinte é anterior a G05: não identifica a próxima etapa e não serve como contrato final de COMPLETE.
 
 ```json
 {
@@ -269,7 +289,7 @@ POST /works/{workId}/execution-commands exige Idempotency-Key e JSON:
 | START | Nenhum | AVAILABLE, responsável da sessão |
 | PAUSE | reason | IN_PROGRESS, responsável |
 | RESUME | Nenhum | PAUSED, responsável |
-| COMPLETE | nextAssigneeId opcional | IN_PROGRESS; destinatário só se existe próxima etapa |
+| COMPLETE | Próxima etapa indicada explicitamente; `nextAssigneeId` opcional | IN_PROGRESS; identidade/formato da sucessora e marcador terminal dependem de D24; não exigir colaborador quando há etapa seguinte |
 | FORWARD | assigneeId, reason | AVAILABLE, responsável; destinatário diferente e ativo |
 
 Campos não aplicáveis ao comando são rejeitados. Não há actorId, timestamp ou “completeAll”. INVALID_TRANSITION não é sucesso.
@@ -291,6 +311,8 @@ Resposta comum (exemplo sintético):
 
 nextExecution=null se não existe. No último passo work.status=COMPLETED. O cliente usa nova work.revision no próximo comando.
 
+G05 não autoriza escolher uma etapa arbitrária ou marcar as restantes como concluídas. No fluxo sequencial proposto, o servidor valida a indicação explícita contra a sucessora do snapshot; D24 decide se há escolha entre alternativas. G06 permite deixar a sucessora disponível sem `assignedTo`. Testar sucessor inválido, ausência de indicação e fim de fluxo sem criar execução fictícia.
+
 Algoritmo proposto:
 1. Autenticar e resolver utilizador/âmbito; validar sintaxe.
 2. Abrir transação e reservar chave de idempotência; duplicado terminado devolve resultado após reautorizar.
@@ -310,8 +332,8 @@ Não fazer upload binário nem envio de email dentro destes locks. Deadlock/erro
 |---|---|---|
 | GET, POST /orders/{id}/notes | A,L própria | {body,visibility,workId?} → Note; L só CLINIC |
 | GET, POST /works/{id}/notes | A,C autorizado,L própria | Mesmo conteúdo; orderId deriva do trabalho; C só INTERNAL |
-| GET /orders/{id}/events | A,L própria | Eventos autorizados, paginados |
-| GET /works/{id}/events | A,C autorizado,L própria | Histórico técnico/externo conforme perfil |
+| GET /orders/{id}/events | A; L própria apenas se D08 aprovar eventos externos | Eventos autorizados, paginados; nunca eventos internos de etapas para L |
+| GET /works/{id}/events | A,C autorizado; L própria apenas se D08 aprovar eventos externos | Histórico técnico para A/C; sem atualizações ou histórico interno de etapas para L |
 | GET /notifications | A,C,L | Apenas destinatário autenticado; D10 |
 | PUT /notifications/{id}/read | Destinatário | {} → readAt; primeira leitura preservada |
 | POST /notifications/read-all | Destinatário | {throughCreatedAt}; marca apenas anteriores/iguais ao limite |
@@ -322,7 +344,7 @@ Notas imutáveis no MVP. Criação responde 201:
 {"data":{"id":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","body":"Confirmar a cor antes da produção.","visibility":"CLINIC","createdAt":"2026-11-05T15:10:00Z","author":{"displayName":"Clínica de teste"},"revision":1}}
 ```
 
-Evento interno inclui action/actor/instante/motivo. Evento CLINIC contém apenas id, occurredAt, publicSummary e referência autorizada; não inclui internalPayload, utilizador interno, motivo de pausa interno ou auditoria de segurança.
+Evento interno inclui action/actor/instante/motivo. A clínica não recebe eventos de transições ou histórico interno das etapas, mesmo com um `publicSummary` derivado desses eventos. A existência e o conteúdo de comunicações externas independentes ficam pendentes em D08.
 
 Notificação não concede acesso. Ao abrir, reautorizar recurso e poder devolver 404 se já não acessível. Rotas de notificações ficam reservadas e fora do MVP essencial enquanto D10 não aprovar persistência.
 
@@ -342,6 +364,8 @@ Proposta MVP: upload através da API para armazenamento privado disponibilizado 
 | GET /documents/{id}/content | Bytes apenas AVAILABLE; reautoriza a cada pedido |
 | PATCH /documents/{id} | A: {visibility,expectedRevision,reason}; audita publicação/revogação |
 | DELETE /documents/{id}?expectedRevision=N | A: remoção lógica auditada; reason obrigatório em query; retenção física D12 |
+
+G01 pede notas e ficheiros na submissão clínica autorizada de trabalho, não a criação direta de encomenda. Estes endpoints posteriores não demonstram envio integrado; D25 define associação, sequência, recuperação de upload e idempotência antes de publicar contrato final.
 
 Pedido de sessão:
 

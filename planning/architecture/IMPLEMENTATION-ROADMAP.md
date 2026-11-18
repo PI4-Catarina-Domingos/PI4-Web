@@ -1,12 +1,14 @@
 # PI4 — Plano de implementação e rastreabilidade PT3
 
-Data: 2026-11-05 · Proposta de execução posterior à validação do domínio.
+Atualização: 2026-11-16 · Rastreabilidade revista após reunião; datas, responsáveis principais e dependências oficiais preservados.
 
 ## Fontes e limites
 
 Base: [plan.json](../phase3/plan.json), [REPORT.md](../phase3/REPORT.md), [MOBILE-AUDIT.md](../phase3/MOBILE-AUDIT.md), protótipo e auditoria técnica da conversa. As 32 Issues são IDs locais propostos, não números/estado GitHub consultados agora. Datas anteriores a 2026-11-05 não comprovam início ou conclusão.
 
-A arquitetura confirmada mantém quatro repositórios. Os dez IDs COL/CLI identificam percursos dentro de PI4-Mobile, não duas aplicações. Nenhum destino, projeto, tabela, migração, Issue ou deploy foi criado por esta tarefa.
+Indicações gerais de 16/11/2026: ver [GENERAL-GUIDANCE-AUDIT.md](GENERAL-GUIDANCE-AUDIT.md). A matriz classifica implementação observada; D22–D26 e D18 impedem transformar exemplos antigos em contratos finais. `PI4-Mobile` não foi encontrado localmente nesta auditoria; o protótipo `PI4-Mobile-Clinica/mobile_colaborador` não representa o build único.
+
+A arquitetura confirmada mantém quatro repositórios: PI4-Web, PI4-API, PI4-Database e PI4-Mobile. Os dez IDs COL/CLI identificam percursos Clínica e Colaborador no mesmo Flutter, não duas aplicações. Todos os cinco membros devem contribuir tecnicamente nos quatro repositórios; os responsáveis principais do Gantt continuam como estão. O feedback de 16/11 substitui os critérios anteriores de criação direta de encomendas pela clínica em REPORT.md/plan.json, sem alterar estes registos históricos ou datas oficiais nesta revisão.
 
 ## MVP vertical mínimo
 
@@ -14,12 +16,12 @@ Objetivo: demonstrar persistência e autorização entre PostgreSQL, Express, We
 
 1. Administrador e dois utilizadores de clínicas distintas iniciam sessão real; colaborador usa o mesmo backend.
 2. Admin publica um tipo com pelo menos duas etapas; existe outro tipo com fluxo diferente.
-3. Clínica A cria no Flutter uma encomenda com dois trabalhos e nomes livres de médico/paciente; repetir pedido por timeout devolve o mesmo ID.
-4. Pedido aparece no portal Web da clínica A e no backoffice, mas não para B.
+3. Após definir D19, clínica A cria no Flutter um trabalho no contexto de uma encomenda, sem escolher clínica nem criar encomenda diretamente. A hipótese de exigir encomenda pré-existente não está aprovada.
+4. Trabalho e encomenda aparecem no portal Web da clínica A e no backoffice, mas não para B; a clínica não recebe atualizações ou histórico interno das etapas.
 5. Admin aceita com prazos explícitos e endereço de entrega da clínica; administrativamente também consegue criar para clínica sem aplicação e sem clínica inicialmente.
 6. Colaborador assume, inicia, pausa com motivo, retoma, conclui e encaminha. Um segundo colaborador não consegue assumir simultaneamente.
-7. Progresso e estado agregado aparecem no backoffice/portal e persistem após reload/reinício.
-8. Odontograma criado coincide em Web/Flutter. Versão nova do tipo não altera trabalho existente.
+7. Progresso e estado agregado aparecem no backoffice e persistem após reload/reinício; projeção externa para o portal depende de D08.
+8. Formulário clínico inclui idade, sexo, cor do dente e odontograma; representação e validação dependem de D20/D09. Odontograma criado coincide em Web/Flutter. Versão nova do tipo não altera trabalho existente.
 9. Nota/documento interno não é exposto à clínica; um documento partilhado pode ser descarregado com autorização.
 10. Logout/troca de conta e sessão expirada bloqueiam rotas e limpam dados locais.
 
@@ -33,13 +35,13 @@ Primeiro incremento vertical pode parar no ponto 7 para obter feedback mais cedo
 | 1. BD local de teste | Traduzir modelo para migrações versionadas e sementes sintéticas; validar imutabilidade, FKs, hierarquia e atomicidade. | DB-02 após modelo validado. Não aplicar em produção antes de DB-03. |
 | 2. Infraestrutura | Confirmar PostgreSQL/DIESTGV, permissões, ligação Express, armazenamento privado e restauro. | DB-03/D11. Não inventar credenciais, host, versão ou extensões. |
 | 3. Contrato e sessão | OpenAPI, validação de schemas, erros, identidade e autorização por recurso; testar duas clínicas. | API-01/API-02; clientes podem preparar UI com mocks do contrato. |
-| 4. Encomenda vertical | Catálogos versionados, pedido com vários trabalhos, aceitação/prazos/entrega, leitura autorizada. | API-03, WEB-04 e CLI-02; criação transacional e replay demonstrados. |
+| 4. Encomenda e trabalho verticais | Catálogos versionados, encomenda por ator autorizado, trabalho clínico com contexto herdado, aceitação/prazos/entrega e leitura autorizada. | API-03, WEB-04 e CLI-02; resolver D19/D20/D21 antes de fixar contrato e testes de replay. |
 | 5. Produção vertical | Comandos, atribuição, pausas, encaminhamento, eventos e agregados concorrentes. | API-04, COL-02, WEB-05; um vencedor em claim e rollback de encaminhamento inválido. |
 | 6. Conteúdo associado | Anatomia persistente, notas, upload privado e download; projeções por perfil. | API-05, COL-03, CLI-03, WEB-05; acesso cruzado negado. |
 | 7. Integração | Contrato + migrações reais; cenários ponta a ponta, rede interrompida e restauro. | API-06, DB-04, WEB-08, COL-04, CLI-04. |
 | 8. Entrega | Builds, manuais, evidências, correções bloqueantes e versão única Mobile. | DB-05, API-07, COL-05, CLI-05, WEB-09 e WEB-10. |
 
-A ordem acima é lógica, não altera as datas nem dependências formais de plan.json. Anatomia deve entrar já no schema/contrato de encomenda; a etapa 6 completa a verificação conjunta e os anexos. Locks/idempotência precisam de desenho em DB-02, mesmo quando comandos só chegam em API-04.
+A ordem acima é lógica, não altera as datas nem dependências formais de plan.json. Anatomia e novos campos clínicos precisam de representação definida em D09/D20 antes de schema/contrato final; a etapa 6 completa a verificação conjunta e os anexos. Locks/idempotência precisam de desenho em DB-02, mesmo quando comandos só chegam em API-04.
 
 O desenvolvimento de UI com fixtures e os conteúdos institucionais podem avançar em paralelo pela equipa; esta tarefa não delegou trabalho nem criou projetos.
 
@@ -52,6 +54,7 @@ O desenvolvimento de UI com fixtures e os conteúdos institucionais podem avanç
 - Testes visuais nas larguras existentes, além de testes de comportamento de criação/execução/consulta.
 - Remover seletor arbitrário de perfil apenas do percurso de produção; preservar protótipo como referência.
 - Portal permanece no Web mesmo com interface Clínica Flutter. Institucional é público e separado das rotas autenticadas.
+- No portal, retirar exposição de atualizações/histórico interno das etapas e rever indicadores e notificações pela projeção D08. Criar trabalho no contexto da encomenda, com clínica herdada; formulário clínico mostra os quatro campos confirmados.
 - Versões de API e migrações evoluem com compatibilidade; rollback de interface não desfaz nem apaga transações já confirmadas.
 - Sem migração automática dos dados fictícios para produção.
 
@@ -63,22 +66,22 @@ Colunas ID/título/datas/owners/dependências reproduzem o plano local; a últim
 |---|---|---|---|---|---|---|
 | WEB-01 | PI4-Web | Inventariar e validar conteúdos e nomenclatura | 2026-10-26 → 2026-11-08 | Ana / Caló | — | Nomenclatura de DOMAIN-MODEL; distinguir encomenda/trabalho/etapa e pedido/prazo aceite. |
 | WEB-02 | PI4-Web | Preparar conteúdos finais e recursos institucionais | 2026-11-09 → 2026-11-15 | Ana / Caló | WEB-01 | Conteúdos institucionais; validar contactos/morada sem os confundir com snapshots de entrega. |
-| DB-01 | PI4-Database | Validar modelo relacional do domínio | 2026-10-26 → 2026-11-06 | Caló / Dinis | — | DOMAIN-MODEL + regras A/C; resolver D01–D06/D08/D09 e rever cardinalidades. |
-| DB-02 | PI4-Database | Implementar migrações e dados sintéticos | 2026-11-07 → 2026-11-12 | Caló / Dinis | DB-01 | Versões imutáveis, snapshots, nomes livres, FKs, transações e idempotência; testes de integridade. |
+| DB-01 | PI4-Database | Validar modelo relacional do domínio | 2026-10-26 → 2026-11-06 | Caló / Dinis | — | Rever herança de clínica, capacidades independentes e localização de idade/sexo/cor/anatomia; resolver D19–D21 sem supor criação clínica direta de encomendas. |
+| DB-02 | PI4-Database | Implementar migrações e dados sintéticos | 2026-11-07 → 2026-11-12 | Caló / Dinis | DB-01 | Após validação do modelo: integridade da associação trabalho→encomenda/clínica, permissões por colaborador e dados clínicos; versões, snapshots e idempotência. |
 | DB-03 | PI4-Database | Validar instalação PostgreSQL no DIESTGV | 2026-11-13 → 2026-11-15 | Caló / Dinis | DB-02 | D11: versão, rede, TLS, migração/runtime, armazenamento e restauro no DIESTGV. |
-| API-01 | PI4-API | Definir contrato da API e erros | 2026-11-07 → 2026-11-12 | Daniel / Dinis | DB-01 | Converter API-CONTRACT em OpenAPI validado; schemas, projeções, erros, mocks e autorização. |
-| API-02 | PI4-API | Implementar sessões e autorização do domínio | 2026-11-16 → 2026-11-22 | Daniel / Dinis | API-01, DB-03 | Sessão real, D01/D15, revogação e testes de isolamento de recursos. |
-| API-03 | PI4-API | Implementar cadastros, encomendas e tipos de trabalho | 2026-11-23 → 2026-11-29 | Daniel / Dinis | API-02 | Cadastros, catálogo versionado, criação atómica, aceitação/prazos e entrega; A02–A08/C01–C02/C07. |
+| API-01 | PI4-API | Definir contrato da API e erros | 2026-11-07 → 2026-11-12 | Daniel / Dinis | DB-01 | OpenAPI após D19/D20/D21: clínica só cria trabalhos, permissões independentes, projeção sem histórico interno; schemas e erros ainda propostos. |
+| API-02 | PI4-API | Implementar sessões e autorização do domínio | 2026-11-16 → 2026-11-22 | Daniel / Dinis | API-01, DB-03 | Sessão real, D01/D15, permissões independentes por colaborador, revogação e testes de isolamento de recursos. |
+| API-03 | PI4-API | Implementar cadastros, encomendas e tipos de trabalho | 2026-11-23 → 2026-11-29 | Daniel / Dinis | API-02 | Criar encomenda por ator autorizado e trabalho clínico com clínica herdada; validar D19/D20/D21, catálogo, atomicidade, prazos e entrega. |
 | API-04 | PI4-API | Implementar execução de etapas e histórico | 2026-11-30 → 2026-12-05 | Daniel / Dinis | API-03 | Comandos CLAIM/START/PAUSE/RESUME/COMPLETE/FORWARD, locks e agregados; C03–C06/C10. |
-| API-05 | PI4-API | Implementar documentos e validar contrato completo | 2026-12-06 → 2026-12-10 | Daniel / Dinis | API-04 | Documentos privados, notas/visibilidade e contrato completo; confirmar âmbito D08/D10/D14. |
+| API-05 | PI4-API | Implementar documentos e validar contrato completo | 2026-12-06 → 2026-12-10 | Daniel / Dinis | API-04 | Documentos privados, notas e projeções; testes de ausência de atualizações/histórico interno de etapas na clínica, além de D08/D10/D14. |
 | WEB-03 | PI4-Web | Preparar estrutura web e camada de dados | 2026-11-02 → 2026-11-15 | Daniel / Silva | — | Preservar protótipo, separar dados/componentes, estados de loading/erro/vazio; fixtures isoladas. |
-| WEB-04 | PI4-Web | Ligar backoffice e portal web da clínica à API | 2026-11-30 → 2026-12-06 | Daniel / Silva | WEB-03, API-03 | Backoffice e portal real; criar pedido com vários trabalhos, nomes livres e idempotência. |
-| WEB-05 | PI4-Web | Integrar execução, documentos e validar backoffice | 2026-12-11 → 2026-12-20 | Daniel / Silva | WEB-04, API-05 | Execução e documentos, conflito de revisão, odontograma persistente e regressão dos ecrãs. |
-| COL-01 | PI4-Mobile | Preparar aplicação Flutter única, autenticação comum e navegação por perfil | 2026-11-02 → 2026-11-15 | Todos | — | Flutter único: sessão/HTTP/erros/componentes comuns; navegação apenas pelo perfil autenticado. |
-| COL-02 | PI4-Mobile | Integrar sessão comum e operações do colaborador | 2026-12-06 → 2026-12-13 | Todos | COL-01, API-04 | Integrar comandos e preservar chave ao repetir por falha de rede; C03/C10. |
+| WEB-04 | PI4-Web | Ligar backoffice e portal web da clínica à API | 2026-11-30 → 2026-12-06 | Daniel / Silva | WEB-03, API-03 | Backoffice: contexto fixo ao criar trabalho e configuração das duas permissões; portal: criar trabalho, sem criação direta de encomenda; formulário clínico com os quatro campos. |
+| WEB-05 | PI4-Web | Integrar execução, documentos e validar backoffice | 2026-12-11 → 2026-12-20 | Daniel / Silva | WEB-04, API-05 | Execução e documentos; retirar atualizações/histórico interno de etapas do portal, validar projeção D08 e odontograma persistente. |
+| COL-01 | PI4-Mobile | Preparar aplicação Flutter única, autenticação comum e navegação por perfil | 2026-11-02 → 2026-11-15 | Todos | — | Flutter único com Clínica e Colaborador; navegação por sessão e permissões individuais, sem selecionar perfil livremente. |
+| COL-02 | PI4-Mobile | Integrar sessão comum e operações do colaborador | 2026-12-06 → 2026-12-13 | Todos | COL-01, API-04 | Integrar comandos e verificar permissões independentes de criação quando o colaborador usa essa função; C03/C10. |
 | COL-03 | PI4-Mobile | Validar perfil colaborador e documentos na aplicação única | 2026-12-14 → 2026-12-20 | Todos | COL-02, API-05 | Dispositivo: assumir/encaminhar, documentos autorizados e bloqueio após expiração. |
-| CLI-01 | PI4-Mobile | Preparar módulo clínica na aplicação Flutter única | 2026-11-02 → 2026-11-15 | Todos | — | Mesmo Flutter: ecrãs clínica com mocks do contrato; não criar segunda base. |
-| CLI-02 | PI4-Mobile | Integrar criação e consulta de encomendas pela clínica | 2026-11-30 → 2026-12-10 | Todos | CLI-01, COL-01, API-03 | Criar/consultar encomendas; clínica da sessão, formulário preservado e replay seguro. |
+| CLI-01 | PI4-Mobile | Preparar módulo clínica na aplicação Flutter única | 2026-11-02 → 2026-11-15 | Todos | — | Mesmo Flutter: preparar criação de trabalho com idade, sexo, cor e odontograma; não criar segunda aplicação nem formulário de encomenda clínica. |
+| CLI-02 | PI4-Mobile | Integrar criação e consulta de encomendas pela clínica | 2026-11-30 → 2026-12-10 | Todos | CLI-01, COL-01, API-03 | Critério anterior de criação direta de encomendas fica ultrapassado: criar trabalho com clínica herdada; consulta autorizada, replay e D19/D20. |
 | CLI-03 | PI4-Mobile | Integrar documentos e validar perfil clínica | 2026-12-11 → 2026-12-20 | Todos | CLI-02, API-05 | Documentos clínicos e troca de conta sem cache cruzada; mesma aplicação de COL. |
 | WEB-06 | PI4-Web | Construir webpage institucional responsiva | 2026-11-16 → 2026-12-06 | Todos | WEB-02 | Website institucional público separado de áreas autenticadas; sem dependência de dados clínicos. |
 | WEB-07 | PI4-Web | Validar acessibilidade e publicação institucional | 2026-12-07 → 2026-12-20 | Todos | WEB-06 | Acessibilidade, contactos, responsive e instruções de publicação; nenhum deploy nesta tarefa. |
@@ -86,7 +89,7 @@ Colunas ID/título/datas/owners/dependências reproduzem o plano local; a últim
 | DB-04 | PI4-Database | Verificar integridade e restauro na integração | 2026-12-15 → 2026-12-20 | Todos | DB-03, API-05 | Integridade, índices justificados, backup/restauro e reconciliação de metadados de ficheiros. |
 | WEB-08 | PI4-Web | Executar cenário integrado de backoffice | 2026-12-21 → 2026-12-27 | Todos | WEB-05, WEB-07, API-06, DB-04 | Cenário completo: criação, aceitação, produção e consulta; mesmos dados após reload. |
 | COL-04 | PI4-Mobile | Validar sincronização do colaborador com API e web | 2026-12-21 → 2026-12-27 | Todos | COL-03, API-06, DB-04 | Concorrência/rede/sessão; alteração móvel visível em Web/portal conforme projeção. |
-| CLI-04 | PI4-Mobile | Validar encomenda da clínica entre móvel, portal web e laboratório | 2026-12-21 → 2026-12-27 | Todos | CLI-03, API-06, DB-04 | Pedido móvel aparece no portal e backoffice; duas clínicas e documento interno inacessível. |
+| CLI-04 | PI4-Mobile | Validar encomenda da clínica entre móvel, portal web e laboratório | 2026-12-21 → 2026-12-27 | Todos | CLI-03, API-06, DB-04 | Trabalho criado pela clínica aparece no portal e backoffice na encomenda autorizada; duas clínicas, histórico interno e documento interno inacessíveis. |
 | DB-05 | PI4-Database | Fechar pacote de entrega da base de dados | 2026-12-28 → 2026-12-30 | Todos | DB-04, WEB-08, COL-04, CLI-04 | Pacote de migrações/diagrama/restauro sem segredos; dados exclusivamente sintéticos. |
 | API-07 | PI4-API | Fechar entrega e documentação da API | 2026-12-28 → 2026-12-30 | Todos | API-06, WEB-08, COL-04, CLI-04 | OpenAPI final, erros, configuração e regressão; não confundir este Markdown com entrega final. |
 | COL-05 | PI4-Mobile | Preparar build único de entrega móvel | 2026-12-28 → 2026-12-30 | Todos | COL-04 | Um artefacto por plataforma; os dois perfis na mesma versão candidata. |
@@ -96,9 +99,35 @@ Colunas ID/título/datas/owners/dependências reproduzem o plano local; a últim
 
 Contagem conferida: 10 WEB + 7 API + 5 DB + 5 COL + 5 CLI = 32. Todos COL/CLI têm repo PI4-Mobile. Mantêm-se IDs, responsáveis, datas e dependências.
 
+### Atividades do Gantt afetadas pelo feedback
+
+| Atividade oficial | Revisão dos critérios, sem alterar intervalo ou responsáveis principais |
+|---|---|
+| 3.2 — Base de dados | DB-01/02: herança da clínica, duas permissões independentes, idade/sexo/cor/anatomia após D19–D21. |
+| 3.3 — API | API-01/02/03/05: contrato de criação de trabalho clínico, autorização individual e projeção sem histórico interno de etapas. |
+| 3.4 — Web | WEB-04/05: criação contextual de trabalho, gestão de permissões e portal sem histórico interno. |
+| 3.5 — App móvel | COL-01/02 e CLI-01/02/03: um único PI4-Mobile com dois perfis, criação clínica de trabalho e formulário com quatro campos; CLI-03 revê a projeção clínica. |
+| 3.7 — Integração | API-06, DB-04, WEB-08, COL-04 e CLI-04: testar herança, permissões e isolamento dos eventos internos entre Web, API, base de dados e Mobile. |
+| 3.8 — Entrega | DB-05, API-07, WEB-09/10 e COL-05/CLI-05: atualizar evidências e manual do build móvel único para os dois perfis. |
+
+Participação técnica transversal dos cinco membros nos quatro repositórios é requisito de colaboração. A coluna «Responsáveis» da tabela e o Gantt continuam a indicar os responsáveis principais; participação não transfere ownership nem altera calendário.
+
+### Aplicação das sete indicações gerais às Issues existentes
+
+| Indicação | Issues e atividade afetadas | Verificação/critério a acrescentar após decisão |
+|---|---|---|
+| G01 — notas e ficheiros na submissão clínica | API-03/05, WEB-04/05, CLI-02/03, DB-02; 3.2–3.5 | Associar ao trabalho autorizado e testar upload falhado/repetido, isolamento e privacidade (D25/D14/D19). |
+| G02 — material sem campo livre próprio | WEB-04, CLI-02, API-01/03; 3.3–3.5 | Rever `materialText` e formulários; não eliminar notas técnicas livres por engano (D18). |
+| G03 — paciente por código/ID | DB-01/02, API-01/02/03, WEB-04, CLI-02; 3.2–3.5 | Resolver A03 versus código, âmbito de unicidade e apresentação mínima; testar duas clínicas (D22/D02). |
+| G04 — próxima consulta e tipo obrigatórios | DB-01/02, API-01/03, WEB-04, CLI-01/02; 3.2–3.5 | Validar ambos, mantendo consulta distinta de prazo pedido/aceite (D23/D03). |
+| G05/G06 — próxima etapa explícita, responsável opcional | DB-01/02, API-01/04, WEB-05, COL-02/03; 3.2/3.3/3.4/3.5 | Comando rejeita sucessor inválido/omitido e aceita sucessor sem atribuição; terminar fluxo sem concluir etapas por salto (D24). |
+| G07 — filas de execução/acompanhamento | API-02/04, WEB-04/05, COL-01/02/03, API-06, WEB-08, COL-04; 3.3–3.5 e 3.7 | Separar atribuído a mim, disponível para assumir e pendente de ação administrativa, com contagens autorizadas e testes de acesso (D26/D04). |
+
+Ordem sugerida: decisões D22–D26 → schema/contrato e testes sintéticos → criação clínica com dados/notas/ficheiros → conclusão e filas → integração React/Flutter e testes de privacidade/replay. Isto não muda intervalos, dependências nem responsáveis oficiais.
+
 ## Calendário oficial e urgências
 
-- DB-01 termina em 2026-11-06: à data desta especificação resta um dia até essa meta; o modelo ainda precisa de validação.
+- DB-01 tem término oficial em 2026-11-06; o modelo ainda precisa das validações documentadas. Esta revisão não redefine a data.
 - Base de dados/DIESTGV: até 2026-11-15.
 - API: até 2026-12-10.
 - Web/Mobile/institucional: até 2026-12-20.

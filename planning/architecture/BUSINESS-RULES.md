@@ -1,12 +1,13 @@
 # PI4 — Regras de negócio e classificação
 
-Data: 2026-11-05 · Proposta para revisão · Sem alteração do protótipo.
+Atualização: 2026-11-16 · Feedback da reunião confirmado; contratos técnicos ainda propostos. Sem alteração do protótipo.
 
 ## Como ler
 
 A = confirmado no pedido atual/arquitetura aprovada.
 B = comportamento observado no protótipo, não confirmação do cliente.
 C = proposta normativa deste documento, dependente da decisão D indicada.
+G = indicação geral dos docentes, a verificar/aplicar ao PI4; não equivale a A nem prova ausência de funcionalidade.
 
 Os critérios das 32 Issues são propostas de planeamento: REPORT.md declara que dependem de validação funcional. Não são promovidos automaticamente a A. Os IDs D estão em [OPEN-DECISIONS.md](OPEN-DECISIONS.md); dados e operações em [DOMAIN-MODEL.md](DOMAIN-MODEL.md) e [API-CONTRACT.md](API-CONTRACT.md).
 
@@ -17,13 +18,22 @@ Os critérios das 32 Issues são propostas de planeamento: REPORT.md declara que
 | A01 | Quatro projetos com Web tripartido, Flutter único, API Node.js/Express partilhada e PostgreSQL no DIESTGV. | Pedido atual: arquitetura aprovada. |
 | A02 | Uma encomenda pode conter vários trabalhos. | Pedido atual: modelo. |
 | A03 | Médico e paciente são obrigatórios, podendo ser texto livre. | Pedido atual: modelo. |
-| A04 | Clínica pode ser opcional na criação administrativa; na criação pela clínica é determinada pela sessão. | Pedido atual: modelo. |
+| A04 | Clínica pode ser opcional na criação administrativa; a clínica não cria encomendas diretamente. Um trabalho herda sempre a clínica da encomenda a que pertence. | Modelo anterior e reunião de 16/11/2026. |
 | A05 | Administrador pode criar encomendas para clínicas sem aplicação. Existência de clínica não exige conta digital. | Pedido atual: modelo. |
 | A06 | Administrador gere tipos de trabalho e respetivas etapas. | Pedido atual: modelo. |
 | A07 | Alterações de tipos não modificam retroativamente trabalhos existentes. | Pedido atual: modelo. |
 | A08 | Entrega feita para a morada da clínica, quando aplicável. | Pedido atual: modelo. |
 | A09 | Web e Flutter utilizam o mesmo contrato. | Pedido atual: API. |
-| A10 | Preservar protótipo; esta tarefa produz apenas os cinco documentos, sem código, DDL, migrações ou operações remotas. | Pedido atual: limites. |
+| A10 | Preservar o protótipo durante a revisão documental; não alterar código, DDL, migrações ou recursos remotos. | Pedido atual: limites. |
+| A11 | A clínica pode criar trabalhos, mas não encomendas diretamente. | Reunião de 16/11/2026. |
+| A12 | O administrador configura separadamente, por colaborador, as permissões para criar encomendas e para criar trabalhos. | Reunião de 16/11/2026. |
+| A13 | A clínica não vê atualizações nem histórico interno das etapas dos trabalhos. | Reunião de 16/11/2026. |
+| A14 | O formulário de criação de trabalho pela clínica inclui idade, sexo, cor do dente e odontograma. | Reunião de 16/11/2026. |
+| A15 | Há um único repositório móvel, PI4-Mobile, com os perfis Clínica e Colaborador. Os cinco membros contribuem tecnicamente nos quatro repositórios; os responsáveis principais do Gantt mantêm-se. | Reunião de 16/11/2026. |
+
+## G — Indicações gerais dos docentes sob verificação
+
+G01–G07: a clínica pode enviar ficheiros e notas ao submeter pedido autorizado; não precisa de campo livre para **tipo** de material; paciente é identificado por código/ID em vez de nome; próxima consulta e tipo de trabalho são obrigatórios; concluir etapa exige indicar a próxima; a próxima não exige colaborador atribuído; administrador e colaboradores identificam facilmente trabalho próprio, disponível e pendente de ação. A matriz de evidências e estados está em [GENERAL-GUIDANCE-AUDIT.md](GENERAL-GUIDANCE-AUDIT.md). G03 entra em tensão com A03; só D22 pode reconciliá-los. G01 mantém A11: a clínica submete **trabalho**, não encomenda diretamente. G05/G06 não autorizam saltar etapas nem concluir etapas futuras.
 
 ## B — Referências do protótipo
 
@@ -48,6 +58,7 @@ Os critérios das 32 Issues são propostas de planeamento: REPORT.md declara que
 - Retomar elimina pauseReason atual sem modelo durável de várias pausas.
 - Estado agregado pode ficar incoerente; adicionar trabalho não reabre/recalcula encomenda concluída.
 - Seleção de dentes, notas adicionadas e uploads não estão ligados a entidades persistentes.
+- O portal demonstra atualizações, nomes/estados de etapas e histórico derivados de execuções; não representam a visibilidade clínica aprovada em A13.
 - Links antigos mudam apenas page e podem abrir um ID anteriormente selecionado.
 - “Entregues” existe no menu, mas não no modelo de estados.
 - Dados de demonstração permitem produção antes da aceitação; isso não é autorização de negócio.
@@ -56,13 +67,17 @@ Os critérios das 32 Issues são propostas de planeamento: REPORT.md declara que
 
 ### C01 — Criação, intervenientes e edição (D02, D03, D16)
 
-- Criação atómica de uma encomenda e pelo menos um trabalho; um trabalho inválido rejeita tudo.
+- Na criação administrativa de encomenda, persistir atomicamente a encomenda e pelo menos um trabalho; um trabalho inválido rejeita tudo. A criação clínica de trabalho segue D19 e não autoriza POST direto de encomenda.
 - Nomes livres são aceites sem criar cadastros automaticamente. IDs opcionais exigem pertença/acesso e nomes coerentes.
-- Clínica não envia clinicId; se o enviar, 422 FIELD_NOT_ALLOWED. Administrador pode enviar null ou uma clínica ativa.
+- Esta proposta anterior de nomes livres não resolve G03: código/ID de paciente, nome histórico e apresentação por perfil aguardam D22.
+- Na criação de trabalho, a clínica não escolhe nem envia clinicId; a associação é herdada da encomenda. O administrador pode criar encomenda sem clínica ou com clínica ativa.
+- A clínica cria trabalhos, não encomendas diretamente. A interpretação de que os acrescenta apenas a encomendas existentes é provisória (D19); não a usar para impor um fluxo definitivo.
+- O administrador configura separadamente a capacidade de cada colaborador criar encomendas e trabalhos. A API verifica ambas por operação; alcance, valores iniciais e efeitos de revogação exigem D21.
+- O formulário clínico de trabalho inclui idade, sexo, cor do dente e odontograma; sem tipos, valores, localização persistente ou obrigatoriedade definidos até D20/D09.
 - Clínica só vê os seus cadastros e encomendas; sem acesso ao cadastro global de pacientes.
 - Proposta MVP: após submissão, apenas administrador corrige dados, com motivo e auditoria. Clínica envia correção por nota, não substitui silenciosamente dados.
 - Adicionar trabalho apenas antes da aceitação no MVP. Adição em produção/retrabalho fica bloqueada até D16.
-- origin/source administrativo permite PHONE, EMAIL, IN_PERSON, OTHER. Criação de sessão clínica gera CLINIC_PORTAL ou CLINIC_MOBILE como metadado de canal validado; não autoriza privilégios.
+- origin/source administrativo permite PHONE, EMAIL, IN_PERSON, OTHER. Criação de trabalho em sessão clínica pode registar CLINIC_PORTAL ou CLINIC_MOBILE como metadado de canal validado; o canal não autoriza privilégios.
 
 ### C02 — Aceitação e prazos (D03)
 
@@ -94,6 +109,8 @@ Proposta de workflow estritamente sequencial. Uma única etapa corrente por trab
 Proposta: administrador não executa fingindo ser colaborador. Pode atribuir e cancelar; capacidade de executar diretamente é D04. Reatribuição enquanto IN_PROGRESS/PAUSED não faz parte do MVP. A interface deve impedir, e a API rejeitar, start/complete/forward de outra pessoa. Duas operações do mesmo utilizador em dispositivos diferentes também concorrem.
 
 Iniciar última etapa e concluí-la termina produção; não existe “concluir todas” nem payload com status arbitrário. A próxima etapa não começa automaticamente.
+
+G05 pede que o colaborador indique a próxima etapa ao concluir; G06 dispensa atribuir-lhe já um colaborador. A identificação/validação da sucessora e a declaração do fim do fluxo continuam em D24. O avanço automático por posição descrito acima é proposta a rever, não implementação aprovada.
 
 ### C04 — Estados de etapas e trabalhos (D03, D04, D06)
 
@@ -139,7 +156,7 @@ Entrega não altera esta máquina: delivery.status é independente. Uma encomend
 - Sem trabalhos ativos após cancelamento/rejeição: progresso null, não 100.
 - Trabalho cancelado preserva contagens e progresso alcançado; estado CANCELLED não equivale a conclusão.
 - Nenhum peso por duração/custo no MVP.
-- Clínica recebe percentagem global autorizada, nomes públicos de etapas e estados externos. Se D08 exigir ocultar percentagem por informação interna, definir projeção alternativa antes de publicar contrato.
+- A clínica não recebe atualizações ou histórico interno das etapas. Percentagens, estados agregados e comunicações externas dependem da projeção ainda por validar em D08; não derivar uma vista clínica das execuções internas.
 - Invariantes: avanço sem saltos; 100 só significa conclusão de todas as etapas consideradas, com aviso de trabalhos cancelados quando aplicável.
 
 ### C07 — Entrega (D05)
@@ -164,12 +181,12 @@ Sem clínica: permitir criação com UNDEFINED; aceitação requer PICKUP ou ass
 |---|---|---|---|
 | Clínicas/utilizadores/perfis/configuração | Gestão | Só identidade própria e opções de encaminhamento autorizadas | Perfil da própria clínica, leitura |
 | Cadastros médicos/pacientes | Gestão | Informação técnica necessária dentro do trabalho | Listar referências associadas à própria clínica |
-| Encomendas | Criar/consultar/aceitar/corrigir | Sem gestão; contexto mínimo do trabalho autorizado | Criar e consultar próprias |
-| Trabalhos | Gestão e supervisão | Disponíveis não atribuídos e os próprios; detalhe técnico desses trabalhos | Resumo externo dos próprios |
+| Encomendas | Criar/consultar/aceitar/corrigir | Criar apenas com permissão individual; consulta limitada ao contexto autorizado | Consultar próprias; sem criação direta |
+| Trabalhos | Gestão e supervisão | Criar apenas com permissão individual; execução e consulta conforme autorização do recurso | Criar e consultar próprios, com clínica herdada da encomenda |
 | Execuções | Atribuir/supervisionar | Executar apenas as próprias | Sem ações de produção |
 | Notas | Internas e partilhadas; publicar | Internas técnicas do trabalho autorizado; criar INTERNAL | Ler/criar CLINIC na própria encomenda |
 | Documentos | Gerir visibilidade | Upload/leitura técnica nos trabalhos autorizados, INTERNAL | Upload CLINIC e download CLINIC apenas da própria encomenda |
-| Histórico | Completo | Técnico, sem dados administrativos | Apenas publicSummary de eventos autorizados |
+| Histórico | Completo | Técnico, sem dados administrativos | Sem atualizações nem histórico interno das etapas; eventual comunicação externa depende de D08 |
 | Notificações | Próprias | Próprias | Próprias, com recurso reautorizado |
 
 Não se serializam dados internos para depois os esconder no React/Flutter. download não aceita storageKey fornecido pelo cliente. Reatribuição remove acesso futuro ao trabalho segundo a política; histórico local/cache deve ser invalidado.
@@ -203,3 +220,6 @@ Médicos/pacientes não têm login autónomo proposto. O administrador mantém a
 12. Repetir criação após perda de rede devolve o mesmo ID.
 13. Logout/troca de conta limpa dados de Web/Mobile; API rejeita sessão revogada.
 14. Dentes no detalhe coincidem entre criação, Web e Flutter, sem seleção fixa.
+15. Um trabalho criado no contexto de uma encomenda mantém a clínica dessa encomenda; alterar clinicId no pedido é recusado.
+16. Duas permissões independentes de criação por colaborador são verificadas no servidor; retirar uma não concede nem revoga automaticamente a outra.
+17. A clínica não recebe nomes, transições, eventos ou histórico internos de etapas, mesmo por consulta direta de ID.
