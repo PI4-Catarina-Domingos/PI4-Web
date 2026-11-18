@@ -6,23 +6,44 @@ export type SessionUser = {
   permissions: { canCreateOrders: boolean; canCreateWorks: boolean };
 };
 
-async function parseResponse(response: Response): Promise<SessionUser> {
-  if (response.status === 401) throw new Error("Sessão expirada ou credenciais inválidas.");
-  if (!response.ok) throw new Error("Não foi possível contactar o serviço de autenticação.");
+export class AuthApiError extends Error {
+  constructor(message: string, public readonly kind: "invalid" | "expired" | "unavailable") {
+    super(message);
+  }
+}
+
+async function parseResponse(response: Response, mode: "login" | "session"): Promise<SessionUser> {
+  if (response.status === 401) {
+    throw new AuthApiError(
+      mode === "login" ? "Email ou palavra-passe inválidos." : "Sessão expirada.",
+      mode === "login" ? "invalid" : "expired",
+    );
+  }
+  if (!response.ok) throw new AuthApiError("O servidor de autenticação está indisponível.", "unavailable");
   const body = await response.json() as { data: { user: SessionUser } };
   return body.data.user;
 }
 
 export async function currentSession(): Promise<SessionUser> {
-  return parseResponse(await fetch("/api/v1/auth/session", { credentials: "same-origin", cache: "no-store" }));
+  try {
+    return await parseResponse(await fetch("/api/v1/auth/session", { credentials: "same-origin", cache: "no-store" }), "session");
+  } catch (error) {
+    if (error instanceof AuthApiError) throw error;
+    throw new AuthApiError("Não foi possível contactar o servidor de autenticação.", "unavailable");
+  }
 }
 
 export async function login(email: string, password: string): Promise<SessionUser> {
-  return parseResponse(await fetch("/api/v1/auth/login", {
-    method: "POST", credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  }));
+  try {
+    return await parseResponse(await fetch("/api/v1/auth/login", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    }), "login");
+  } catch (error) {
+    if (error instanceof AuthApiError) throw error;
+    throw new AuthApiError("Não foi possível contactar o servidor de autenticação.", "unavailable");
+  }
 }
 
 export async function logout(): Promise<void> {
