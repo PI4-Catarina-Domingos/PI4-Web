@@ -1,6 +1,6 @@
 # PI4 — Contrato inicial da API v1
 
-Atualização: 2026-11-16 · Proposta documental; caminhos, corpos e projeções não são decisões aprovadas nem API implementada.
+Atualização: 2026-11-18 · Contrato observado na implementação local Sprint 1/2. A extensão Mobile Bearer é experimental; D01/D15 e os restantes contratos propostos continuam pendentes de aprovação.
 
 Este documento suporta API-01 e mocks de Web/Flutter. Não substitui o OpenAPI executável exigido por API-01. As capacidades confirmadas pela reunião estão em A11–A15 de [BUSINESS-RULES.md](BUSINESS-RULES.md); método, caminho, payload, tipos e projeção continuam propostas, sujeitas a [OPEN-DECISIONS.md](OPEN-DECISIONS.md). PI4-Mobile é um único repositório Flutter com perfis Clínica e Colaborador.
 
@@ -26,12 +26,15 @@ Nomes 1–200 caracteres; instruções/notas 1–10000 quando presentes; motivo 
 
 ## 2. Autenticação e sessão (D01, D15)
 
-**Implementado e testado no recorte atual**
+**Implementado e testado localmente**
 
 - Login real de utilizadores persistidos em PostgreSQL.
 - Password verificada com scrypt, salt aleatório e comparação segura.
-- Sessão opaca aleatória: apenas o SHA-256 do token é persistido.
+- Sessão opaca com sufixo aleatório de 32 bytes: apenas o SHA-256 do token é persistido.
 - Cookie Web `pi4_session`, HttpOnly, SameSite=Strict, Secure em produção e limitado ao caminho `/api/v1/auth`.
+- Transporte Mobile experimental com token Bearer devolvido apenas pelo endpoint Mobile.
+- Tokens Web (`w_`) e Mobile (`m_`) têm prefixos de transporte e são rejeitados no transporte oposto. Sessões Web antigas sem prefixo continuam aceites apenas como cookie.
+- A tabela `pi4.auth_sessions` não foi alterada para suportar Mobile.
 - Expiração absoluta provisória de 30 minutos.
 - Revogação por `revoked_at` no logout ou pela expiração.
 - Identidade revalidada em cada pedido autenticado.
@@ -40,7 +43,9 @@ Nomes 1–200 caracteres; instruções/notas 1–10000 quando presentes; motivo 
 - Isolamento disponível para o recurso de clínica, com 404 entre clínicas distintas.
 - Cookies não são expostos ao JavaScript.
 
-Na implementação Web atual, POST exige que `Origin` e `Host` correspondam à mesma origem. O cookie usa `SameSite=Strict`. Estes mecanismos reduzem risco CSRF para o navegador, mas não existe um token CSRF dedicado implementado. Não usar as palavras “CSRF token” para descrever o estado actual.
+No transporte Web, `POST /login` e `POST /logout` exigem que `Origin` e `Host` correspondam à mesma origem. O cookie usa `SameSite=Strict`. Estes mecanismos reduzem risco CSRF para o navegador, mas não existe um token CSRF dedicado implementado. Não usar as palavras “CSRF token” para descrever o estado actual.
+
+O transporte Mobile usa rotas `/mobile/*`, não aceita o cookie `pi4_session` e não usa autenticação por cookie. Os endpoints Web rejeitam o header `Authorization`; as rotas Mobile exigem Bearer para identidade. O login Mobile não exige `Origin`, pois não usa credenciais ambientais de cookie. Isto não remove a validação Origin do Web nem configura CORS. A app móvel deve usar HTTPS fora do ambiente local/debug.
 
 Os pressupostos provisórios são:
 
@@ -59,37 +64,43 @@ D01 e D15 permanecem decisões pendentes e não são aprovadas por esta implemen
 | GET `/api/v1/auth/session` | Cookie `pi4_session` | 200 `{ "data": { "user": Identity } }`; sem sessão válida: 401 `UNAUTHENTICATED`. |
 | POST `/api/v1/auth/logout` | Cookie opcional | 204 e revogação da sessão; limpa o cookie. |
 | GET `/api/v1/auth/clinics/:clinicId` | Cookie e UUID | 200 para ADMIN ou CLINIC própria; 403 para COLLABORATOR; clínica alheia: 404. |
+| POST `/api/v1/auth/mobile/login` | `{ "email": "...", "password": "..." }` | 200 `{ "data": { "token": "m_…", "user": Identity, "expiresAt": "RFC3339" } }`; não define cookie. Credenciais inválidas: 401 `INVALID_CREDENTIALS`. |
+| GET `/api/v1/auth/mobile/session` | `Authorization: Bearer m_…` | 200 `{ "data": { "user": Identity } }`; sessão inválida/expirada/revogada: 401 `UNAUTHENTICATED`. |
+| POST `/api/v1/auth/mobile/logout` | `Authorization: Bearer m_…` | 204; revoga a sessão. |
+| GET `/api/v1/auth/mobile/clinics/:clinicId` | `Authorization: Bearer m_…` e UUID | Mesmas regras de perfil e isolamento do endpoint Web. |
 
-Erros seguem `{ "error": { "code": "...", "requestId": "..." } }`. Password, password_hash e token não são retornados.
+Erros seguem `{ "error": { "code": "...", "requestId": "..." } }`. Password e `password_hash` nunca são retornados. O token só é devolvido na resposta de login Mobile; no Web é enviado exclusivamente como cookie HttpOnly.
+
+Enviar o cookie `pi4_session` a qualquer rota Mobile, ou `Authorization` a qualquer endpoint Web, devolve 400 `AMBIGUOUS_AUTH`. Uma sessão de um transporte não autentica pedidos no outro.
 
 **Proposto, não implementado**
 
-- Access token e refresh token Bearer para Mobile ficam sujeitos a D15.
-- Renovacao/refresh, cookie CSRF dedicado, password reset e activation permanecem fora da implementacao atual.
-- O caminho Mobile Bearer e o seu armazenamento seguro exigem aprovacao separada.
-- Ambiguous cookie/Bearer, refresh families, concorrencia de refresh e tolerância a reinicios nao foram implementados.
+- Refresh/renovação, rotação de refresh, password reset, activation e OpenAPI executável permanecem fora da implementação atual.
+- A extensão Mobile Bearer foi implementada experimentalmente em branch local, mas não é aprovação definitiva de D15 nem um contrato de produção.
+- O mecanismo Mobile de 30 minutos usa expiração absoluta; não há refresh.
 
-Exemplo Mobile:
-
-```json
-{"email":"colaborador@example.test","password":"<credencial>","clientType":"MOBILE"}
-```
+Exemplo de login Mobile:
 
 ```json
 {
   "data": {
-    "user": {"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","displayName":"Colaborador de teste"},
-    "role": "COLLABORATOR",
-    "clinicId": null,
-    "permissions": ["works:read","stages:claim","stages:execute"],
-    "accessToken": "<token-opaco>",
-    "refreshToken": "<token-opaco>",
-    "expiresAt": "2026-11-05T15:15:00Z"
+    "token": "m_<token-opaco>",
+    "user": {
+      "id": "uuid",
+      "displayName": "Nome",
+      "role": "COLLABORATOR",
+      "clinicId": null,
+      "permissions": {
+        "canCreateOrders": false,
+        "canCreateWorks": false
+      }
+    },
+    "expiresAt": "RFC3339"
   }
 }
 ```
 
-Permissões são informativas para UI; o servidor verifica cada operação e recurso. Utilizador inativo, clínica inativa ou associação revogada bloqueia o acesso mesmo com token ainda não expirado. Perfil desconhecido ou associação ambígua falha fechado. Mobile não suporta ADMIN no MVP; não converte perfil automaticamente.
+Permissões são informativas para UI; o servidor verifica cada operação e recurso. Utilizador inativo, clínica inativa ou associação revogada bloqueia o acesso mesmo com token ainda não expirado. Perfil desconhecido ou associação ambígua falha fechado. A interface móvel administrativa não faz parte das quatro interfaces aprovadas; as rotas locais de encomendas autorizam a role ADMIN autenticada sem criar uma interface móvel administrativa.
 
 Confirmado: o administrador configura separadamente, por colaborador, criar encomendas e criar trabalhos. Proposta de representação na sessão: `orders:create` e `works:create`, sem derivar uma da outra. Valores iniciais, âmbito e revogação exigem D21; estes nomes não são ainda contrato aprovado.
 
@@ -470,3 +481,17 @@ Os códigos HTTP seguem as categorias de [RFC 9110 — HTTP Semantics](https://w
 - Prefixo v1 estável; mudança incompatível requer versão/revisão acordada. Não usar endpoints distintos “mobile-orders” e “web-orders”.
 - Website institucional pode servir conteúdo estático, sem endpoint público de pacientes/encomendas.
 - TLS, cookies seguros, validação de entrada e limitação de tentativas devem integrar a implementação Node/Express; referência: [Express — Production security](https://expressjs.com/en/advanced/best-practice-security.html). Não foi escolhido pacote/versão ou configurado alojamento.
+
+## Implementação local de encomendas (2026-11-23)
+
+Recorte montado em PI4-API, ainda local e sujeito às decisões pendentes de D01/D15. Web envia o cookie `pi4_session` (`Path=/api/v1`); Mobile envia Bearer `m_...`. Credenciais simultâneas são rejeitadas. Mutação Web exige `Origin` igual a `Host`; Mobile não usa cookie.
+
+| Método e caminho | Perfis e regra |
+|---|---|
+| GET `/api/v1/orders` | ADMIN global; CLINIC apenas a própria clínica, até 20 resultados. |
+| GET `/api/v1/orders/{id}` | ADMIN global; CLINIC apenas a própria clínica; recurso fora do âmbito devolve 404. |
+| POST `/api/v1/orders` | ADMIN pode indicar `clinicId` ou omiti-lo; CLINIC cria na sua clínica e não pode enviar `clinicId`. Exige médico, paciente e pelo menos um trabalho com `workTypeId`. |
+| GET `/api/v1/work-types` | Lista tipos ativos existentes no catálogo. |
+| GET `/api/v1/clinics` | ADMIN lista clínicas; CLINIC vê apenas a própria. |
+
+COLLABORATOR não acede a estes recursos nesta fase. O schema guarda médico/paciente como nomes livres e não tem catálogos de médicos, pacientes ou materiais. Estados e comandos de etapas não estão implementados; snapshots históricos são imutáveis. Não há paginação cursor, idempotência de criação ou associação de colaboradores a encomendas nesta implementação.
