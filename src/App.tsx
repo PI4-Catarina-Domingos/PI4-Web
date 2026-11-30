@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { currentSession, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
+import TiposTrabalhoBD from "./TiposTrabalho";
+import TrabalhosBD from "./Trabalhos";
 
 type Role = "admin" | "collaborator" | "client" | "mobile" | "docs";
 type Clinic = { id:string; name:string; email:string; phone:string; address:string; active:boolean };
@@ -266,6 +268,8 @@ const nav = [
   { label: "Pedidos", icon: "inbox" as IconName, page: "orders", count: 3, children: ["Todos os pedidos", "Por aceitar"] },
   { label: "Trabalhos", icon: "flask" as IconName, page: "jobs", children: ["Todos", "Disponíveis", "Em processamento", "Em pausa", "Concluídos", "Entregues"] },
   { label: "Tipos de trabalho", icon: "settings" as IconName, page: "work-types" },
+  { label: "Tipos de trabalho (BD)", icon: "settings" as IconName, page: "bd-tipos" },
+  { label: "Trabalhos (BD)", icon: "flask" as IconName, page: "bd-trabalhos" },
   { label: "Clientes / Clínicas", icon: "users" as IconName, page: "clients" },
   { label: "Médicos", icon: "user" as IconName, page: "doctors" },
   { label: "Pacientes", icon: "users" as IconName, page: "patients" },
@@ -1577,7 +1581,7 @@ export default function App() {
   const notify=(message:string)=>{setToast(message);setTimeout(()=>setToast(""),4000)};
   const openOrder=(id:string)=>{setSelectedOrderId(id);setPage("order-detail")}; const openWork=(id:string)=>{const work=allWorks(ordersData).find(item=>item.id===id);if(work)setSelectedOrderId(work.orderId);setSelectedWorkId(id);setPage("job-detail")};
   const updateWork=(nextWork:Work)=>setOrdersData(current=>current.map(order=>{if(order.id!==nextWork.orderId)return order;const works=order.works.map(work=>work.id===nextWork.id?nextWork:work);const status:OrderStatus=works.every(work=>work.status==="Concluído")?"Concluído":works.some(work=>work.status==="Em processamento"||work.status==="Em pausa")?"Em processamento":order.status;return {...order,works,status}}));
-  const restricted=["orders","order-new","order-detail","work-types","clients","client-detail","doctors","doctor-detail","patients","patient-detail","employees","materials","reports","settings"];
+  const restricted=["bd-tipos","bd-trabalhos","orders","order-new","order-detail","work-types","clients","client-detail","doctors","doctor-detail","patients","patient-detail","employees","materials","reports","settings"];
   let content:React.ReactNode;
   if(role==="collaborator"&&restricted.includes(page))content=<AccessDenied setPage={setPage}/>;
   else if(page==="dashboard")content=<Dashboard setPage={setPage} ordersData={ordersData} openOrder={openOrder} openWork={openWork}/>;
@@ -1588,6 +1592,8 @@ export default function App() {
   else if(page==="job-new")content=<CreateJob order={activeOrder||null} ordersData={ordersData} jobTypes={jobTypes} nextWorkId={`TR-${String(200+allWorks(ordersData).length).padStart(4,"0")}`} cancel={()=>setPage(activeOrder?"order-detail":"jobs")} save={work=>{setJobTypes(current=>current.map(type=>type.id===work.typeId?{...type,used:true}:type));setOrdersData(current=>current.map(order=>order.id===work.orderId?{...order,works:[...order.works,work]}:order));setSelectedOrderId(work.orderId);setSelectedWorkId(work.id);setPage("job-detail");notify("Trabalho criado e associado à encomenda com snapshot próprio.")}}/>;
   else if(page==="job-detail")content=<JobDetail setPage={setPage} work={activeWork} order={workOrder} updateWork={updateWork}/>;
   else if(page==="work-types")content=<WorkTypesPage types={jobTypes} setTypes={setJobTypes}/>;
+  else if(page==="bd-tipos")content=<TiposTrabalhoBD/>;
+  else if(page==="bd-trabalhos")content=<TrabalhosBD/>;
   else if(page==="clients"||page==="employees"||page==="materials")content=<DirectoryPage type={page} setPage={setPage}/>;
   else if(page==="client-detail")content=<ClientDetail setPage={setPage} openDoctor={doctor=>{setSelectedDoctor(doctor);setPage("doctor-detail")}}/>;
   else if(page==="doctors")content=<RegistryPage type="doctors" setPage={setPage} openDoctor={doctor=>{setSelectedDoctor(doctor);setPage("doctor-detail")}}/>;
