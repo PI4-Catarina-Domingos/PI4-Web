@@ -25,3 +25,9 @@ npx.cmd tsc --noEmit
 Ao abrir a página, o React chama `GET /api/v1/auth/session` para restaurar uma sessão válida. Login inválido mostra credenciais inválidas; sessão expirada volta ao formulário; falha de rede mostra indisponibilidade do servidor. Logout revoga a sessão e limpa o ecrã.
 
 Os dados demonstrativos existentes não são dados reais da base. O perfil CLINIC reconhece a conta autenticada e a respetiva clínica, sem apresentar dados demonstrativos como se fossem reais.
+
+## Encomendas
+
+O formulário administrativo cria encomendas na API com nomes livres de médico e paciente, sem clínica e sem trabalhos iniciais. Erros de rede e de validação são apresentados no formulário. Após autenticar e ao recarregar, a interface lê até 20 resumos de encomendas; ao abrir uma encomenda, consulta o detalhe por ID. O detalhe pode ser aberto diretamente com `?orderId=<UUID>`.
+
+No detalhe, é possível adicionar um trabalho escolhendo um tipo ativo do catálogo real. A API guarda o tipo e o snapshot das etapas. Estados de produção, prazos, prioridade, notas, documentos e associação de clínica pela interface ainda não são suportados e não devem ser tratados como persistidos. A API e o schema atuais são um incremento local de desenvolvimento, não uma integração aprovada para produção.

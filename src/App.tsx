@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { currentSession, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
+import { addOrderWork, createOrder, getOrder, listOrders, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
 
 type Role = "admin" | "collaborator" | "client" | "mobile" | "docs";
 type Clinic = { id:string; name:string; email:string; phone:string; address:string; active:boolean };
@@ -7,7 +8,7 @@ type WorkStage = { id:string; name:string; description:string };
 type WorkflowStage = WorkStage;
 type WorkType = { id:string; name:string; description:string; active:boolean; used:boolean; stages:WorkStage[] };
 type JobType = WorkType;
-type OrderStatus = "Novo"|"Por aceitar"|"Aceite"|"Em processamento"|"Concluído";
+type OrderStatus = "Novo"|"Por aceitar"|"Aceite"|"Em processamento"|"Concluído"|"Não definido";
 type WorkStatus = "Disponível"|"Por iniciar"|"Em processamento"|"Em pausa"|"Concluído";
 type StageExecutionStatus = "Pendente"|"Disponível"|"Em execução"|"Em pausa"|"Concluída";
 type StageExecution = { stageId:string; status:StageExecutionStatus; responsible:string; startedAt?:string; completedAt?:string; pauseReason?:string };
@@ -45,7 +46,17 @@ type Order = {
   status: OrderStatus;
   documents: Document[];
   works: Work[];
+  persisted?: boolean;
+  persistedWorkCount?: number;
 };
+function orderFromSummary(order:ApiOrderSummary):Order {
+  return {
+    id:order.id,doctor:order.doctor.name,patient:order.patient.name,clinicId:order.clinicId,
+    date:new Intl.DateTimeFormat("pt-PT",{dateStyle:"medium"}).format(new Date(order.createdAt)),
+    deadline:"Não definido",priority:"Não definida",notes:"",origin:"Não indicada",
+    status:"Não definido",documents:[],works:[],persisted:true,persistedWorkCount:order.workCount,
+  };
+}
 type WorkAction =
   | {type:"start";stageId:string}
   | {type:"pause";stageId:string;reason:string}
@@ -57,7 +68,7 @@ const clinics:Clinic[]=[
   {id:"clinic-sorriso",name:"Clínica Sorriso",email:"sorriso@demo.pt",phone:"+351 232 000 420",address:"Viseu · morada demonstrativa",active:true},
   {id:"clinic-lafoes",name:"Centro Médico Dentário Lafões",email:"lafoes@demo.pt",phone:"+351 232 000 422",address:"Lafões · morada demonstrativa",active:true},
 ];
-const clinicName=(id:string|null)=>clinics.find(clinic=>clinic.id===id)?.name||"Associação pendente";
+const clinicName=(id:string|null)=>id?clinics.find(clinic=>clinic.id===id)?.name||"Clínica associada":"Sem clínica associada";
 
 type IconName =
   | "grid" | "inbox" | "flask" | "users" | "user" | "box" | "chart" | "settings"
@@ -375,46 +386,41 @@ function formatDemoDate(value:string) {
   return `${day} ${months[Number(month)-1]} ${year}`;
 }
 
-function CreateOrder({cancel,save,jobTypes,nextId}:{cancel:()=>void;save:(order:Order)=>void;jobTypes:JobType[];nextId:string}) {
-  const [doctor,setDoctor]=useState(""); const [patient,setPatient]=useState(""); const [clinicId,setClinicId]=useState(""); const [origin,setOrigin]=useState("Telefone"); const [priority,setPriority]=useState("Normal"); const [notes,setNotes]=useState(""); const [documents,setDocuments]=useState(false); const [errors,setErrors]=useState<Record<string,string>>({});
-  const [works,setWorks]=useState<Array<{id:string;typeId:string;deadline:string;priority:string;notes:string}>>([{id:"work-1",typeId:"",deadline:"",priority:"Normal",notes:""}]);
-  const activeTypes=jobTypes.filter(type=>type.active);
-  const updateWork=(id:string,field:string,value:string)=>setWorks(current=>current.map(work=>work.id===id?{...work,[field]:value}:work));
-  const submit=()=>{
-    const next:Record<string,string>={}; if(!doctor.trim())next.doctor="Introduza o nome do médico."; if(!patient.trim())next.patient="Introduza o nome do paciente."; if(!works.length||works.some(work=>!work.typeId||!work.deadline))next.works="Defina o tipo e o prazo de todos os trabalhos.";
+function CreateOrder({cancel,save}:{cancel:()=>void;save:(input:CreateOrderInput)=>Promise<void>}) {
+  const [doctor,setDoctor]=useState(""); const [patient,setPatient]=useState(""); const [errors,setErrors]=useState<Record<string,string>>({}); const [saving,setSaving]=useState(false);
+  const submit=async()=>{
+    const next:Record<string,string>={}; if(!doctor.trim())next.doctor="Introduza o nome do médico."; if(!patient.trim())next.patient="Introduza o nome do paciente.";
     setErrors(next); if(Object.keys(next).length)return;
-    const snapshots=works.map((work,index)=>{const type=jobTypes.find(item=>item.id===work.typeId)!;return createWork({id:`TR-${nextId.slice(-4)}-${String(index+1).padStart(2,"0")}`,orderId:nextId,typeId:type.id,typeName:type.name,deadline:formatDemoDate(work.deadline),priority:work.priority,notes:work.notes,status:"Por iniciar",stages:type.stages})});
-    const orderDocuments:Document[]=documents?[{id:`doc-${nextId.slice(-4)}-1`,orderId:nextId,name:`anexo_${nextId.replace("#","")}.pdf`,type:"PDF",size:"Documento demonstrativo",date:"02 Nov 2026",visibility:"clinic",simulated:true}]:[];
-    save({id:nextId,doctor:doctor.trim(),patient:patient.trim(),clinicId:clinicId||null,date:"02 Nov 2026",deadline:snapshots[0].deadline,priority,notes,origin,status:"Novo",documents:orderDocuments,works:snapshots});
+    setSaving(true);
+    try { await save({doctor:{name:doctor.trim()},patient:{name:patient.trim()}}); }
+    catch(error) { setErrors({form:error instanceof Error?error.message:"Não foi possível guardar a encomenda."}); }
+    finally { setSaving(false); }
   };
-  return <div className="page form-page"><Breadcrumbs items={[{label:"Encomendas",onClick:cancel},{label:"Nova encomenda"}]}/><div className="page-title"><div><p className="eyebrow">NOVO REGISTO / {nextId.replace("#","ORD-")}</p><h1>Nova encomenda</h1><p>Registe uma encomenda recebida por qualquer canal, sem exigir credenciais digitais.</p></div><Badge tone="accent">Rascunho local</Badge></div>
-    <div className="form-layout"><main className="form-stack"><section className="panel form-panel"><SectionHeader title="Origem e intervenientes" subtitle="Médico e paciente são texto livre obrigatório; a clínica é opcional"/><div className="form-grid">
-      <label><span>Origem da encomenda</span><select value={origin} onChange={e=>setOrigin(e.target.value)}><option>Portal da Clínica</option><option>Telefone</option><option>Presencial</option><option>Email</option><option>Outro</option></select><small className="field-hint">Campo demonstrativo proposto para acompanhamento administrativo.</small></label>
-      <label><span>Clínica cliente <small>Opcional</small></span><select value={clinicId} onChange={e=>setClinicId(e.target.value)}><option value="">Associação pendente</option>{clinics.filter(clinic=>clinic.active).map(clinic=><option value={clinic.id} key={clinic.id}>{clinic.name}</option>)}</select><small className="field-hint">A ausência de clínica ou conta no portal não bloqueia o registo.</small></label>
-      <label><span>Nome do médico <em>Obrigatório</em></span><input list="doctor-suggestions" value={doctor} onChange={e=>{setDoctor(e.target.value);setErrors({...errors,doctor:""})}} placeholder="Escrever o nome do médico"/><datalist id="doctor-suggestions">{allDoctors.map(name=><option key={name} value={name}/>)}</datalist>{errors.doctor&&<small className="field-error">{errors.doctor}</small>}</label>
-      <label><span>Nome do paciente <em>Obrigatório</em></span><input list="patient-suggestions" value={patient} onChange={e=>{setPatient(e.target.value);setErrors({...errors,patient:""})}} placeholder="Escrever o nome do paciente"/><datalist id="patient-suggestions">{allPatients.map(name=><option key={name} value={name}/>)}</datalist>{errors.patient&&<small className="field-error">{errors.patient}</small>}</label>
-      <label><span>Prioridade geral</span><select value={priority} onChange={e=>setPriority(e.target.value)}><option>Normal</option><option>Urgente</option></select></label>
-      <label className="full-field"><span>Indicações gerais <small>Opcional</small></span><textarea value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Informações clínicas ou administrativas recebidas…"/></label>
-    </div></section><section className="panel order-work-builder"><SectionHeader title="Trabalhos da encomenda" subtitle="Cada trabalho preserva uma cópia do fluxo configurado" action={<Button variant="secondary" icon="plus" onClick={()=>setWorks(current=>[...current,{id:`work-${Date.now()}`,typeId:"",deadline:"",priority:"Normal",notes:""}])}>Adicionar trabalho</Button>}/>{works.map((work,index)=><div className="order-work-draft" key={work.id}><span className="job-number">{String(index+1).padStart(2,"0")}</span><label><span>Tipo de trabalho</span><select value={work.typeId} onChange={e=>updateWork(work.id,"typeId",e.target.value)}><option value="">Selecionar tipo ativo</option>{activeTypes.map(type=><option value={type.id} key={type.id}>{type.name}</option>)}</select></label><label><span>Prazo</span><input type="date" value={work.deadline} onChange={e=>updateWork(work.id,"deadline",e.target.value)}/></label><label><span>Prioridade</span><select value={work.priority} onChange={e=>updateWork(work.id,"priority",e.target.value)}><option>Normal</option><option>Urgente</option></select></label><label className="work-notes"><span>Informação técnica</span><input value={work.notes} onChange={e=>updateWork(work.id,"notes",e.target.value)} placeholder="Cor, material ou indicação…"/></label>{works.length>1&&<button className="icon-btn work-remove" onClick={()=>setWorks(current=>current.filter(item=>item.id!==work.id))} aria-label="Remover trabalho"><Icon name="x"/></button>}</div>)}{errors.works&&<p className="builder-error"><Icon name="alert"/>{errors.works}</p>}<button className={`order-document-toggle ${documents?"active":""}`} onClick={()=>setDocuments(!documents)}><Icon name={documents?"check":"upload"}/><span><b>{documents?"Documentos representados":"Representar documentos associados"}</b><small>Simulação local, sem armazenamento real</small></span></button><div className="form-actions"><Button variant="secondary" onClick={cancel}>Cancelar</Button><Button icon="check" onClick={submit}>Guardar encomenda</Button></div></section></main>
-    <aside className="panel form-help"><p className="eyebrow">REGRAS DE REGISTO</p><h2>Entrada administrativa</h2><ul><li>Médico e paciente são nomes livres obrigatórios.</li><li>Não é criada uma conta de utilizador.</li><li>A clínica e o acesso ao portal são opcionais.</li><li>Pode adicionar vários trabalhos.</li><li>Tipos inativos não aparecem nas opções.</li><li>Os fluxos ficam associados por cópia ao guardar.</li></ul></aside></div>
+  return <div className="page form-page"><Breadcrumbs items={[{label:"Encomendas",onClick:cancel},{label:"Nova encomenda"}]}/><div className="page-title"><div><p className="eyebrow">NOVO REGISTO</p><h1>Nova encomenda</h1><p>Registe médico e paciente como texto livre, sem exigir clínica ou conta no portal.</p></div><Badge tone="success">Gravação na API</Badge></div>
+    <div className="form-layout"><main className="panel form-panel"><SectionHeader title="Intervenientes" subtitle="A encomenda é criada sem clínica e sem trabalhos; pode ser consultada pela API"/><div className="form-grid">
+      <label><span>Nome do médico <em>Obrigatório</em></span><input value={doctor} onChange={e=>{setDoctor(e.target.value);setErrors({...errors,doctor:""})}} placeholder="Escrever o nome do médico"/>{errors.doctor&&<small className="field-error">{errors.doctor}</small>}</label>
+      <label><span>Nome do paciente <em>Obrigatório</em></span><input value={patient} onChange={e=>{setPatient(e.target.value);setErrors({...errors,patient:""})}} placeholder="Escrever o nome do paciente"/>{errors.patient&&<small className="field-error">{errors.patient}</small>}</label>
+    </div><div className="form-actions">{errors.form&&<p className="field-error" role="alert">{errors.form}</p>}<Button variant="secondary" onClick={cancel} disabled={saving}>Cancelar</Button><Button icon="check" onClick={()=>void submit()} disabled={saving}>{saving?"A guardar…":"Guardar encomenda"}</Button></div></main>
+    <aside className="panel form-help"><p className="eyebrow">DADOS PERSISTIDOS</p><h2>Registo inicial</h2><ul><li>Médico e paciente são guardados como texto livre.</li><li>Não é criada uma conta de utilizador.</li><li>A encomenda é criada sem clínica associada.</li><li>A criação não inventa prazo, prioridade, estado ou documentos.</li><li>A adição de trabalhos ainda não está ligada na interface.</li></ul></aside></div>
   </div>;
 }
 
 function CreateJob({cancel,save,order,ordersData,jobTypes,nextWorkId}:{cancel:()=>void;save:(work:Work)=>void;order:Order|null;ordersData:Order[];jobTypes:JobType[];nextWorkId:string}) {
-  const [orderId,setOrderId]=useState(order?.id||ordersData[0]?.id||""); const [type,setType]=useState(""); const [material,setMaterial]=useState(""); const [deadline,setDeadline]=useState(""); const [notes,setNotes]=useState(""); const [teeth,setTeeth]=useState<number[]>([]); const [submitted,setSubmitted]=useState(false); const [attachment,setAttachment]=useState(false);
+  const selectableOrders=ordersData.filter(item=>!item.persisted);
+  const [orderId,setOrderId]=useState(order&&!order.persisted?order.id:selectableOrders[0]?.id||""); const [type,setType]=useState(""); const [material,setMaterial]=useState(""); const [deadline,setDeadline]=useState(""); const [notes,setNotes]=useState(""); const [teeth,setTeeth]=useState<number[]>([]); const [submitted,setSubmitted]=useState(false); const [attachment,setAttachment]=useState(false);
   const toothOptions=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
   const selectedType=jobTypes.find(item=>item.id===type); const valid=Boolean(orderId&&type&&deadline&&teeth.length);
   const submit=()=>{setSubmitted(true);if(!valid||!selectedType)return;save(createWork({id:nextWorkId,orderId,typeId:selectedType.id,typeName:selectedType.name,deadline:formatDemoDate(deadline),priority:"Normal",notes:[material,notes,teeth.length?`Dentes ${teeth.join(" · ")}`:""].filter(Boolean).join(" · "),status:"Por iniciar",stages:selectedType.stages}))};
   return <div className="page form-page"><button className="back-link" onClick={cancel}><Icon name="chevron"/> Cancelar e voltar</button><div className="page-title"><div><p className="eyebrow">NOVO TRABALHO / {nextWorkId}</p><h1>Criar trabalho</h1><p>Configure os dados técnicos e consulte as etapas previstas antes de guardar.</p></div><Badge tone="accent">{orderId||"Selecionar encomenda"}</Badge></div>
     <div className="form-layout"><main className="panel form-panel"><SectionHeader title="Dados técnicos" subtitle="O tipo, prazo e odontograma são obrigatórios"/><div className="form-grid">
-      <label><span>Encomenda</span><select value={orderId} onChange={event=>setOrderId(event.target.value)} disabled={Boolean(order)}>{ordersData.map(item=><option key={item.id} value={item.id}>{item.id} · {item.patient}</option>)}</select>{submitted&&!orderId&&<small className="field-error">Selecione uma encomenda.</small>}</label>
+      <label><span>Encomenda</span><select value={orderId} onChange={event=>setOrderId(event.target.value)} disabled={Boolean(order)||!selectableOrders.length}>{selectableOrders.map(item=><option key={item.id} value={item.id}>{item.id} · {item.patient}</option>)}</select>{!selectableOrders.length?<small className="field-hint">A criação de trabalhos para encomendas persistidas ainda não está ligada à API.</small>:submitted&&!orderId&&<small className="field-error">Selecione uma encomenda.</small>}</label>
       <label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={type} onChange={e=>setType(e.target.value)}><option value="">Selecionar tipo ativo</option>{jobTypes.filter(item=>item.active).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>{submitted&&!type&&<small className="field-error">Selecione o tipo de trabalho.</small>}</label>
       <label><span>Material</span><select value={material} onChange={e=>setMaterial(e.target.value)}><option value="">Definir mais tarde</option><option>Acrílico PMMA</option><option>Zircónia multicamada</option><option>Resina fotopolimerizável</option></select></label>
       <label><span>Prazo <em>Obrigatório</em></span><input type="date" value={deadline} onChange={e=>setDeadline(e.target.value)}/>{submitted&&!deadline&&<small className="field-error">Defina um prazo de produção.</small>}</label>
       <label className="full-field"><span>Notas técnicas</span><textarea value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Cor, natureza digital/física e indicações técnicas…"/></label>
       <fieldset className="full-field tooth-field"><legend>Dentes intervencionados <em>Obrigatório</em></legend><div>{toothOptions.map(tooth=><button type="button" key={tooth} className={teeth.includes(tooth)?"selected":""} onClick={()=>setTeeth(current=>current.includes(tooth)?current.filter(item=>item!==tooth):[...current,tooth])}><Icon name="tooth"/><span>{tooth}</span></button>)}</div>{submitted&&!teeth.length&&<small className="field-error">Selecione pelo menos um dente.</small>}</fieldset>
       <label className="full-field upload-compact"><span>Anexos simulados</span><button type="button" onClick={()=>setAttachment(true)}><Icon name={attachment?"check":"upload"}/><span>{attachment?"scan_demo.stl adicionado":"Selecionar fotografias, documentos ou STL"}</span></button></label>
-    </div><div className="form-actions"><Button variant="secondary" onClick={cancel}>Cancelar</Button><Button icon="check" onClick={submit}>Guardar trabalho</Button></div></main>
+    </div><div className="form-actions"><Button variant="secondary" onClick={cancel}>Cancelar</Button><Button icon="check" onClick={submit} disabled={!selectableOrders.length}>Guardar trabalho</Button></div></main>
     <aside className="panel stages-preview"><p className="eyebrow">FLUXO PREVISTO</p><h2>{selectedType?.name||"Selecione um tipo"}</h2>{(selectedType?.stages||[]).map((stage,index)=><div key={stage.id}><span>{String(index+1).padStart(2,"0")}</span><b>{stage.name}</b></div>)}{selectedType&&<small className="snapshot-note"><Icon name="lock"/> O novo trabalho recebe uma cópia deste fluxo.</small>}</aside></div>
   </div>;
 }
@@ -434,7 +440,7 @@ function Orders({ setPage, ordersData, selectOrder }: {setPage:(p:string)=>void;
   const filtered=ordersData.filter(order=>(status==="Todos"||order.status===status)&&[order.id,clinicName(order.clinicId),order.doctor,order.patient].join(" ").toLowerCase().includes(query.toLowerCase()));
   return <div className="page"><div className="page-title"><div><p className="eyebrow">GESTÃO DE PEDIDOS</p><h1>Pedidos</h1><p>Receba, valide e acompanhe os pedidos das clínicas clientes.</p></div><Button icon="plus" onClick={()=>setPage("order-new")}>Nova encomenda</Button></div>
     <div className="tabs-bar"><button className={status==="Todos"?"active":""} onClick={()=>setStatus("Todos")}>Todos <span>{ordersData.length}</span></button><button className={status==="Por aceitar"?"active":""} onClick={()=>setStatus("Por aceitar")}>Por aceitar <span className="warn-count">{ordersData.filter(order=>order.status==="Por aceitar").length}</span></button><button className={status==="Aceite"?"active":""} onClick={()=>setStatus("Aceite")}>Aceites <span>{ordersData.filter(order=>order.status==="Aceite").length}</span></button><button onClick={()=>setStatus("Em processamento")}>Em processamento</button></div>
-    <div className="panel table-panel"><Filters kind="orders" query={query} setQuery={setQuery} status={status} setStatus={setStatus}/><div className="table-wrap"><table><thead><tr><th>Pedido</th><th>Clínica cliente / Médico</th><th>Paciente</th><th>N.º trabalhos</th><th>Origem</th><th>Data</th><th>Estado</th><th>Prazo</th><th></th></tr></thead><tbody>{filtered.map(order=><tr key={order.id} onClick={()=>{selectOrder(order.id);setPage("order-detail")}}><td><b className="mono">{order.id}</b></td><td><b>{clinicName(order.clinicId)}</b><small>{order.doctor}</small></td><td>{order.patient}</td><td><span className="count-pill">{order.works.length}</span></td><td>{order.origin}</td><td className="mono">{order.date}</td><td><Badge tone={order.status==="Por aceitar"?"warning":order.status==="Novo"?"accent":"progress"}>{order.status}</Badge></td><td><span><Icon name="calendar" size={15}/>{order.deadline}</span></td><td><Icon name="chevron"/></td></tr>)}</tbody></table></div>{filtered.length===0?<EmptyState title="Sem resultados" text="Não existem encomendas que correspondam à pesquisa e aos filtros selecionados."/>:<div className="table-footer"><span>A mostrar {filtered.length} de {ordersData.length} pedidos</span><span>Estado demonstrativo local</span></div>}</div>
+    <div className="panel table-panel"><Filters kind="orders" query={query} setQuery={setQuery} status={status} setStatus={setStatus}/><div className="table-wrap"><table><thead><tr><th>Pedido</th><th>Clínica cliente / Médico</th><th>Paciente</th><th>N.º trabalhos</th><th>Origem</th><th>Data</th><th>Estado</th><th>Prazo</th><th></th></tr></thead><tbody>{filtered.map(order=><tr key={order.id} onClick={()=>{selectOrder(order.id);setPage("order-detail")}}><td><b className="mono">{order.id}</b></td><td><b>{clinicName(order.clinicId)}</b><small>{order.doctor}</small></td><td>{order.patient}</td><td><span className="count-pill">{order.persistedWorkCount??order.works.length}</span></td><td>{order.origin}</td><td className="mono">{order.date}</td><td><Badge tone={order.status==="Não definido"?"neutral":order.status==="Por aceitar"?"warning":order.status==="Novo"?"accent":"progress"}>{order.status}</Badge></td><td><span><Icon name="calendar" size={15}/>{order.deadline}</span></td><td><Icon name="chevron"/></td></tr>)}</tbody></table></div>{filtered.length===0?<EmptyState title="Sem resultados" text="Não existem encomendas que correspondam à pesquisa e aos filtros selecionados."/>:<div className="table-footer"><span>A mostrar {filtered.length} de {ordersData.length} pedidos</span><span>Estado e prazo ainda não persistidos</span></div>}</div>
   </div>;
 }
 
@@ -444,13 +450,49 @@ function OrderDetail({ setPage, onAccept, order, updateClinic, openWork }: {setP
   const accepted=order.status!=="Novo"&&order.status!=="Por aceitar";
   return <div className="page detail-page">
     <button className="back-link" onClick={()=>setPage("orders")}><Icon name="chevron"/> Voltar aos pedidos</button>
-    <div className="detail-hero"><div><div className="title-line"><h1>Pedido {order.id}</h1><Badge tone={accepted?"success":"warning"}>{order.status}</Badge></div><p>Registado em {order.date} · via {order.origin}</p></div><div className="hero-actions">{!order.clinicId&&<Button variant="secondary" icon="users" onClick={()=>setAssociate(true)}>Associar clínica</Button>}{!accepted&&<Button icon="check" onClick={onAccept}>Aceitar encomenda</Button>}</div></div>
+    <div className="detail-hero"><div><div className="title-line"><h1>Pedido {order.id}</h1><Badge tone={order.status==="Não definido"?"neutral":accepted?"success":"warning"}>{order.status}</Badge></div><p>Registado em {order.date} · via {order.origin}</p></div><div className="hero-actions">{!order.persisted&&!order.clinicId&&<Button variant="secondary" icon="users" onClick={()=>setAssociate(true)}>Associar clínica</Button>}{!order.persisted&&!accepted&&<Button icon="check" onClick={onAccept}>Aceitar encomenda</Button>}</div></div>
     <div className="order-layout"><main>
       <section className="panel info-panel"><SectionHeader title="Informação do pedido"/><div className="meta-grid"><Info label="Clínica cliente" value={clinicName(order.clinicId)}/><Info label="Médico dentista" value={order.doctor}/><Info label="Paciente" value={order.patient}/><Info label="Prazo previsto" value={order.deadline}/><Info label="Prioridade" value={order.priority}/><Info label="Origem" value={order.origin}/></div></section>
-      <section className="panel jobs-panel"><SectionHeader title="Trabalhos do pedido" subtitle={`${order.works.length} ${order.works.length===1?"trabalho":"trabalhos"} com fluxos preservados`} action={<Button variant="secondary" icon="plus" onClick={()=>setPage("job-new")}>Adicionar trabalho</Button>}/>{order.works.map((work,index)=><button className="order-job" key={work.id} onClick={()=>openWork(work.id)}><span className="job-number">{String(index+1).padStart(2,"0")}</span><div><span><h3>{work.typeName}</h3><Badge tone={work.status==="Em pausa"?"paused":work.status==="Concluído"?"success":work.status==="Em processamento"?"progress":"neutral"}>{work.status}</Badge></span><p>{work.notes||"Sem informação técnica adicional"} · fluxo com {work.stages.length} etapas</p></div><div className="order-job-meta"><small>ETAPA ATUAL</small><b>{currentStage(work)?.name||"Fluxo concluído"}</b><span>{work.responsible}</span></div><div className="order-job-meta"><small>PRAZO</small><b>{work.deadline}</b><span>{work.priority}</span></div><Icon name="chevron"/></button>)}</section>
+      <section className="panel jobs-panel"><SectionHeader title="Trabalhos do pedido" subtitle={`${order.persistedWorkCount??order.works.length} ${(order.persistedWorkCount??order.works.length)===1?"trabalho":"trabalhos"}${order.persisted?order.persistedWorkCount?"; detalhe dos trabalhos ainda não carregado":" na base de dados":" com fluxos preservados"}`} action={order.persisted?<span className="field-hint">A associação de trabalhos ainda não está ligada à interface.</span>:<Button variant="secondary" icon="plus" onClick={()=>setPage("job-new")}>Adicionar trabalho</Button>}/>{order.works.map((work,index)=><button className="order-job" key={work.id} onClick={()=>openWork(work.id)}><span className="job-number">{String(index+1).padStart(2,"0")}</span><div><span><h3>{work.typeName}</h3><Badge tone={work.status==="Em pausa"?"paused":work.status==="Concluído"?"success":work.status==="Em processamento"?"progress":"neutral"}>{work.status}</Badge></span><p>{work.notes||"Sem informação técnica adicional"} · fluxo com {work.stages.length} etapas</p></div><div className="order-job-meta"><small>ETAPA ATUAL</small><b>{currentStage(work)?.name||"Fluxo concluído"}</b><span>{work.responsible}</span></div><div className="order-job-meta"><small>PRAZO</small><b>{work.deadline}</b><span>{work.priority}</span></div><Icon name="chevron"/></button>)}</section>
       <section className="panel"><SectionHeader title="Indicações da clínica / médico"/>{order.notes?<p className="body-copy">{order.notes}</p>:<EmptyState title="Sem indicações" text="Esta encomenda não contém notas clínicas ou técnicas adicionais."/>}</section>
     </main><aside className="order-aside"><section className="panel assets-card"><SectionHeader title="Documentos associados"/>{order.documents.length?order.documents.map(document=><div className="file-line" key={document.id}><span className={`file-type ${document.type.toLowerCase()}`}>{document.type}</span><div><b>{document.name}</b><small>{document.size} · {document.simulated?"anexo demonstrativo":"ficheiro carregado"}</small></div><Badge tone={document.visibility==="clinic"?"accent":"paused"}>{document.visibility==="clinic"?"Clínica":"Interno"}</Badge></div>):<EmptyState title="Sem documentos" text="Não existem documentos associados a esta encomenda."/>}</section></aside></div>
     {associate&&<div className="modal-backdrop"><div className="modal"><div className="modal-head"><span className="modal-icon"><Icon name="users"/></span><div><h2>Associar clínica cliente</h2><p>A encomenda será apresentada no contexto da clínica selecionada.</p></div><button className="icon-btn" onClick={()=>setAssociate(false)} aria-label="Fechar"><Icon name="x"/></button></div><div className="modal-body"><label><span>Clínica cliente</span><select value={clinicId} onChange={event=>setClinicId(event.target.value)}>{clinics.filter(clinic=>clinic.active).map(clinic=><option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}</select></label></div><div className="modal-actions"><Button variant="secondary" onClick={()=>setAssociate(false)}>Cancelar</Button><Button onClick={()=>{updateClinic(clinicId);setAssociate(false)}}>Associar clínica</Button></div></div></div>}
+  </div>;
+}
+
+function PersistedOrderDetail({orderId,onBack,onWorkAdded}:{orderId:string;onBack:()=>void;onWorkAdded:(work:ApiOrderWork)=>void}) {
+  const [order,setOrder]=useState<ApiOrder|null>(null); const [types,setTypes]=useState<ApiWorkType[]>([]);
+  const [loading,setLoading]=useState(true); const [typesLoading,setTypesLoading]=useState(true);
+  const [loadError,setLoadError]=useState(""); const [typesError,setTypesError]=useState("");
+  const [selectedType,setSelectedType]=useState(""); const [actionError,setActionError]=useState("");
+  const [saving,setSaving]=useState(false); const [reloadKey,setReloadKey]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    setOrder(null);setTypes([]);setLoadError("");setTypesError("");setLoading(true);setTypesLoading(true);
+    void getOrder(orderId).then(value=>{if(active)setOrder(value)}).catch(error=>{if(active)setLoadError(error instanceof Error?error.message:"Não foi possível carregar a encomenda.")}).finally(()=>{if(active)setLoading(false)});
+    void listWorkTypes().then(value=>{if(active)setTypes(value)}).catch(error=>{if(active)setTypesError(error instanceof Error?error.message:"Não foi possível carregar os tipos de trabalho.")}).finally(()=>{if(active)setTypesLoading(false)});
+    return ()=>{active=false};
+  },[orderId,reloadKey]);
+  const submit=async()=>{
+    if(!selectedType||saving)return;
+    setSaving(true);setActionError("");
+    try {
+      const work=await addOrderWork(orderId,selectedType);
+      setOrder(current=>current?{...current,works:[...current.works,work]}:current);
+      setSelectedType("");onWorkAdded(work);
+    } catch(error) {
+      setActionError(error instanceof Error?error.message:"Não foi possível adicionar o trabalho.");
+    } finally { setSaving(false); }
+  };
+  return <div className="page detail-page">
+    <button className="back-link" onClick={onBack}><Icon name="chevron"/> Voltar aos pedidos</button>
+    {loading?<div className="panel empty-state" role="status"><h2>A carregar encomenda…</h2></div>:loadError?<div className="panel empty-state"><span><Icon name="alert" size={28}/></span><h2>Não foi possível carregar</h2><p role="alert">{loadError}</p><Button variant="secondary" onClick={()=>setReloadKey(value=>value+1)}>Tentar novamente</Button></div>:order&&<>
+      <div className="detail-hero"><div><div className="title-line"><h1>Encomenda {order.id}</h1><Badge tone="neutral">Estado não definido</Badge></div><p>Registada em {new Intl.DateTimeFormat("pt-PT",{dateStyle:"medium",timeStyle:"short"}).format(new Date(order.createdAt))}</p></div></div>
+      <div className="order-layout"><main>
+        <section className="panel info-panel"><SectionHeader title="Informação persistida"/><div className="meta-grid"><Info label="Clínica" value={order.clinicId?"Associada":"Sem clínica associada"}/><Info label="Médico" value={order.doctor.name}/><Info label="Paciente" value={order.patient.name}/></div></section>
+        <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length===1?"trabalho":"trabalhos"} com snapshots de etapas`}/>{order.works.length?order.works.map((work,index)=><article className="order-job" key={work.id}><span className="job-number">{String(index+1).padStart(2,"0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p></div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages.map(stage=><b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>):<EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados."/>}</section>
+      </main><aside className="order-aside"><section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot."/><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event=>{setSelectedType(event.target.value);setActionError("")}} disabled={typesLoading||saving}><option value="">Selecionar tipo ativo</option>{types.map(type=><option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{typesError?<p className="field-error" role="alert">{typesError} <button className="text-btn" onClick={()=>setReloadKey(value=>value+1)}>Tentar novamente</button></p>:!typesLoading&&!types.length?<p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p>:null}{actionError&&<p className="field-error" role="alert">{actionError}</p>}<div className="form-actions"><Button icon="plus" onClick={()=>void submit()} disabled={!selectedType||typesLoading||saving}>{saving?"A guardar…":"Adicionar trabalho"}</Button></div></section></aside></div>
+    </>}
   </div>;
 }
 
@@ -1544,16 +1586,56 @@ function Login({onLogin,initialError}:{onLogin:(email:string,password:string)=>P
 function Placeholder({title,setPage}:{title:string;setPage:(page:string)=>void}) { return <div className="page"><div className="page-title"><div><p className="eyebrow">ATELIER</p><h1>{title}</h1><p>Esta funcionalidade está identificada para validação numa fase posterior.</p></div></div><div className="panel empty-state"><span><Icon name="settings" size={28}/></span><h2>Fora do âmbito da Fase 2</h2><p>A área está sinalizada no protótipo e não representa uma função de produção concluída.</p><Button variant="secondary" onClick={()=>setPage("dashboard")}>Voltar à visão geral</Button></div></div>; }
 
 export default function App() {
-  const [session,setSession]=useState<SessionUser|null|undefined>(undefined); const [authError,setAuthError]=useState(""); const [page,setPage]=useState("dashboard"); const [collapsed,setCollapsed]=useState(false); const [notifications,setNotifications]=useState(false); const [search,setSearch]=useState(false); const [accept,setAccept]=useState(false); const [acceptDate,setAcceptDate]=useState(""); const [acceptError,setAcceptError]=useState(""); const [toast,setToast]=useState(""); const [ordersData,setOrdersData]=useState<Order[]>(initialOrders); const [selectedOrderId,setSelectedOrderId]=useState("#2026-0142"); const [selectedWorkId,setSelectedWorkId]=useState("TR-0142"); const [jobTypes,setJobTypes]=useState<JobType[]>(initialJobTypes); const [selectedDoctor,setSelectedDoctor]=useState("Dr. João Silva"); const [patientsData,setPatientsData]=useState<Patient[]>(initialPatients); const [selectedPatientId,setSelectedPatientId]=useState("PT-0142"); const activePatient=patientsData.find(p=>p.id===selectedPatientId)||patientsData[0]; const openPatient=(patient:Patient)=>{setSelectedPatientId(patient.id);setPage("patient-detail");};
+  const initialOrderId=new URLSearchParams(window.location.search).get("orderId")||"";
+  const [session,setSession]=useState<SessionUser|null|undefined>(undefined);
+  const [authError,setAuthError]=useState("");
+  const [ordersLoadError,setOrdersLoadError]=useState("");
+  const [ordersLoading,setOrdersLoading]=useState(true);
+  const [page,setPage]=useState(initialOrderId?"order-detail":"dashboard");
+  const [collapsed,setCollapsed]=useState(false);
+  const [notifications,setNotifications]=useState(false);
+  const [search,setSearch]=useState(false);
+  const [accept,setAccept]=useState(false);
+  const [acceptDate,setAcceptDate]=useState("");
+  const [acceptError,setAcceptError]=useState("");
+  const [toast,setToast]=useState("");
+  const [ordersData,setOrdersData]=useState<Order[]>([]);
+  const [selectedOrderId,setSelectedOrderId]=useState(initialOrderId);
+  const [selectedWorkId,setSelectedWorkId]=useState("");
+  const [jobTypes,setJobTypes]=useState<JobType[]>(initialJobTypes);
+  const [selectedDoctor,setSelectedDoctor]=useState("Dr. João Silva");
+  const [patientsData,setPatientsData]=useState<Patient[]>(initialPatients);
+  const [selectedPatientId,setSelectedPatientId]=useState("PT-0142");
+  const activePatient=patientsData.find(p=>p.id===selectedPatientId)||patientsData[0];
+  const openPatient=(patient:Patient)=>{setSelectedPatientId(patient.id);setPage("patient-detail");};
   useEffect(()=>{let active=true; const check=async()=>{try{const user=await currentSession();if(active){setSession(user);setAuthError("")}}catch(error){if(active){setSession(null);setAuthError(error instanceof Error?error.message:"Sessão indisponível.")}}};void check();const timer=setInterval(()=>{void check()},30000);return()=>{active=false;clearInterval(timer)}},[]);
+  useEffect(()=>{if(!session)return;let active=true;setOrdersLoading(true);setOrdersLoadError("");listOrders().then(items=>{if(active){const listed=items.map(orderFromSummary);const ids=new Set(listed.map(order=>order.id));setOrdersData(current=>[...current.filter(order=>order.persisted&&!ids.has(order.id)),...listed])}}).catch(error=>{if(active){setOrdersData([]);setOrdersLoadError(error instanceof Error?error.message:"Não foi possível carregar as encomendas.")}}).finally(()=>{if(active)setOrdersLoading(false)});return()=>{active=false}},[session?.id]);
+  useEffect(()=>{
+    const handlePopState=()=>{
+      const orderId=new URLSearchParams(window.location.search).get("orderId");
+      if(orderId){setSelectedOrderId(orderId);setPage("order-detail")}
+      else if(page==="order-detail"){setSelectedOrderId("");setPage("orders")}
+    };
+    window.addEventListener("popstate",handlePopState);
+    return ()=>window.removeEventListener("popstate",handlePopState);
+  },[page]);
+  useEffect(()=>{
+    const url=new URL(window.location.href);
+    const currentOrderId=url.searchParams.get("orderId");
+    if(page==="order-detail"&&selectedOrderId){
+      if(currentOrderId!==selectedOrderId){url.searchParams.set("orderId",selectedOrderId);window.history.pushState(null,"",url)}
+    }else if(currentOrderId){
+      url.searchParams.delete("orderId");window.history.replaceState(null,"",url);
+    }
+  },[page,selectedOrderId]);
   const role:Role=session?.role==="CLINIC"?"client":session?.role==="COLLABORATOR"?"collaborator":"admin";
   const handleLogin=async(email:string,password:string)=>{
     try {
       const user=await loginApi(email,password);
-      setOrdersData(initialOrders);
+      setOrdersData([]);
       setJobTypes(initialJobTypes);
       setSession(user);
-      setPage(user.role==="ADMIN"?"dashboard":"jobs");
+      setPage(user.role==="ADMIN"?(selectedOrderId?"order-detail":"dashboard"):"jobs");
       setAuthError("");
     } catch(cause) {
       // Modo de desenvolvimento/demonstração quando a API externa não estiver ligada na porta 3001
@@ -1565,14 +1647,14 @@ export default function App() {
         clinicId: "clinic-viseu",
         permissions: { canCreateOrders: true, canCreateWorks: true }
       };
-      setOrdersData(initialOrders);
+      setOrdersData([]);
       setJobTypes(initialJobTypes);
       setSession(demoUser);
-      setPage(demoRole==="ADMIN"?"dashboard":"jobs");
+      setPage(demoRole==="ADMIN"?(selectedOrderId?"order-detail":"dashboard"):"jobs");
       setAuthError("");
     }
   };
-  const handleLogout=()=>{void logoutApi().then(()=>{setSession(null);setOrdersData(initialOrders);setJobTypes(initialJobTypes);setPage("dashboard")}).catch(error=>notify(error instanceof Error?error.message:"Não foi possível terminar a sessão."))};
+  const handleLogout=()=>{void logoutApi().then(()=>{setSession(null);setOrdersData([]);setJobTypes(initialJobTypes);setPage("dashboard")}).catch(error=>notify(error instanceof Error?error.message:"Não foi possível terminar a sessão."))};
   const activeOrder=ordersData.find(order=>order.id===selectedOrderId); const activeWork=allWorks(ordersData).find(work=>work.id===selectedWorkId); const workOrder=ordersData.find(order=>order.id===activeWork?.orderId);
   const notify=(message:string)=>{setToast(message);setTimeout(()=>setToast(""),4000)};
   const openOrder=(id:string)=>{setSelectedOrderId(id);setPage("order-detail")}; const openWork=(id:string)=>{const work=allWorks(ordersData).find(item=>item.id===id);if(work)setSelectedOrderId(work.orderId);setSelectedWorkId(id);setPage("job-detail")};
@@ -1582,9 +1664,11 @@ export default function App() {
   if(role==="collaborator"&&restricted.includes(page))content=<AccessDenied setPage={setPage}/>;
   else if(page==="dashboard")content=<Dashboard setPage={setPage} ordersData={ordersData} openOrder={openOrder} openWork={openWork}/>;
   else if(page==="orders")content=<Orders setPage={setPage} ordersData={ordersData} selectOrder={setSelectedOrderId}/>;
-  else if(page==="order-new")content=<CreateOrder cancel={()=>setPage("orders")} jobTypes={jobTypes} nextId={`#2026-${String(152+Math.max(0,ordersData.length-initialOrders.length)).padStart(4,"0")}`} save={order=>{const usedTypeIds=new Set(order.works.map(work=>work.typeId));setJobTypes(current=>current.map(type=>usedTypeIds.has(type.id)?{...type,used:true}:type));setOrdersData(current=>[order,...current]);setSelectedOrderId(order.id);setSelectedWorkId(order.works[0]?.id||"");setPage("order-detail");notify("Encomenda criada e adicionada à fonte de verdade da sessão.")}}/>;
+  else if(page==="order-new")content=<CreateOrder cancel={()=>setPage("orders")} save={async input=>{const saved=await createOrder(input);const order:Order={id:saved.id,doctor:saved.doctor.name,patient:saved.patient.name,clinicId:saved.clinicId,date:new Intl.DateTimeFormat("pt-PT",{dateStyle:"medium"}).format(new Date(saved.createdAt)),deadline:"Não definido",priority:"Não definida",notes:"",origin:"Não indicada",status:"Não definido",documents:[],works:[],persisted:true,persistedWorkCount:saved.works.length};setOrdersData(current=>[order,...current]);setSelectedOrderId(order.id);setSelectedWorkId("");setPage("order-detail");notify("Encomenda guardada na base de dados.")}}/>;
+  else if(page==="order-detail"&&(activeOrder?.persisted||(!activeOrder&&selectedOrderId)))content=<PersistedOrderDetail key={selectedOrderId} orderId={selectedOrderId} onBack={()=>setPage("orders")} onWorkAdded={()=>setOrdersData(current=>current.map(order=>order.id===selectedOrderId?{...order,persistedWorkCount:(order.persistedWorkCount||0)+1}:order))}/>;
   else if(page==="order-detail")content=<OrderDetail setPage={setPage} order={activeOrder} openWork={openWork} updateClinic={clinicId=>{if(!activeOrder)return;setOrdersData(current=>current.map(order=>order.id===activeOrder.id?{...order,clinicId}:order));notify("Clínica associada à encomenda com sucesso.")}} onAccept={()=>{setAcceptDate("");setAcceptError("");setAccept(true)}}/>;
   else if(page==="jobs")content=<Jobs setPage={nextPage=>{if(nextPage==="job-new")setSelectedOrderId("");setPage(nextPage)}} ordersData={ordersData} openWork={openWork}/>;
+  else if(page==="job-new"&&activeOrder?.persisted)content=<div className="page"><div className="panel empty-state"><span><Icon name="lock" size={28}/></span><h2>Adição não integrada</h2><p>Este trabalho não foi criado. A associação de trabalhos a encomendas persistidas ainda não está ligada à API.</p><Button onClick={()=>setPage("order-detail")}>Voltar à encomenda</Button></div></div>;
   else if(page==="job-new")content=<CreateJob order={activeOrder||null} ordersData={ordersData} jobTypes={jobTypes} nextWorkId={`TR-${String(200+allWorks(ordersData).length).padStart(4,"0")}`} cancel={()=>setPage(activeOrder?"order-detail":"jobs")} save={work=>{setJobTypes(current=>current.map(type=>type.id===work.typeId?{...type,used:true}:type));setOrdersData(current=>current.map(order=>order.id===work.orderId?{...order,works:[...order.works,work]}:order));setSelectedOrderId(work.orderId);setSelectedWorkId(work.id);setPage("job-detail");notify("Trabalho criado e associado à encomenda com snapshot próprio.")}}/>;
   else if(page==="job-detail")content=<JobDetail setPage={setPage} work={activeWork} order={workOrder} updateWork={updateWork}/>;
   else if(page==="work-types")content=<WorkTypesPage types={jobTypes} setTypes={setJobTypes}/>;
@@ -1599,7 +1683,7 @@ export default function App() {
   if(session===undefined)return <div className="login-page"><div className="login-card" role="status">A verificar sessão…</div></div>;
   if(session===null)return <Login onLogin={handleLogin} initialError={authError}/>;
   if(role==="client")return <div className="login-page"><div className="login-card"><p className="eyebrow">PORTAL / PERFIL CLÍNICA</p><h1>{session.displayName}</h1><p>Conta autenticada. Esta sessão está associada à clínica <b>{session.clinicId}</b>.</p><p className="login-help">Os dados de encomendas apresentados noutras áreas permanecem demonstrativos e não são ligados a esta conta.</p><button onClick={handleLogout}>Terminar sessão</button></div></div>;
-  return <div className="app"><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={ordersData.filter(order=>order.status==="Novo"||order.status==="Por aceitar").length}/><div className="shell"><Header title={page==="dashboard"?"Visão geral":undefined} toggleNotifications={()=>setNotifications(!notifications)} openSearch={()=>setSearch(true)} role={role}/><div className="content"><p className="eyebrow">Dados demonstrativos locais · encomendas ainda não integradas</p>{content}</div></div>{notifications&&<><div className="drawer-scrim" onClick={()=>setNotifications(false)}/><Notifications close={()=>setNotifications(false)} setPage={setPage}/></>}{search&&<SearchOverlay close={()=>setSearch(false)} setPage={setPage}/>}
+  return <div className="app"><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={ordersData.filter(order=>order.status==="Novo"||order.status==="Por aceitar").length}/><div className="shell"><Header title={page==="dashboard"?"Visão geral":undefined} toggleNotifications={()=>setNotifications(!notifications)} openSearch={()=>setSearch(true)} role={role}/><div className="content">{ordersLoadError?<p className="field-error" role="alert">{ordersLoadError}</p>:<p className="eyebrow">{ordersLoading?"A carregar encomendas persistidas…":"Encomendas e dados persistidos pela API; estados e restantes operações continuam demonstrativos."}</p>}{content}</div></div>{notifications&&<><div className="drawer-scrim" onClick={()=>setNotifications(false)}/><Notifications close={()=>setNotifications(false)} setPage={setPage}/></>}{search&&<SearchOverlay close={()=>setSearch(false)} setPage={setPage}/>}
     {accept&&<div className="modal-backdrop"><div className="modal accept-modal" role="dialog" aria-modal="true" aria-labelledby="accept-title"><div className="modal-head"><span className="modal-icon"><Icon name="check"/></span><div><h2 id="accept-title">Aceitar encomenda</h2><p>Atualiza apenas a encomenda selecionada.</p></div><button className="icon-btn" onClick={()=>setAccept(false)} aria-label="Fechar"><Icon name="x"/></button></div><div className="modal-body"><div className="accept-summary"><span><small>PEDIDO</small><b>{activeOrder?.id}</b></span><span><small>CLÍNICA CLIENTE</small><b>{clinicName(activeOrder?.clinicId||null)}</b></span><span><small>TRABALHOS</small><b>{activeOrder?.works.length||0} trabalhos</b></span></div><label><span>Data limite <em>Obrigatório</em></span><input type="date" value={acceptDate} onChange={event=>{setAcceptDate(event.target.value);setAcceptError("")}}/>{acceptError&&<small className="field-error">{acceptError}</small>}</label></div><div className="modal-actions"><Button variant="secondary" onClick={()=>setAccept(false)}>Cancelar</Button><Button onClick={()=>{if(!acceptDate){setAcceptError("Defina um prazo antes de aceitar a encomenda.");return}if(activeOrder)setOrdersData(current=>current.map(order=>order.id===activeOrder.id?{...order,status:"Aceite",deadline:formatDemoDate(acceptDate),works:order.works.map(work=>({...work,deadline:formatDemoDate(acceptDate)}))}:order));setAccept(false);notify("Encomenda aceite sem alterar o estado das restantes.")}}>Confirmar e aceitar</Button></div></div></div>}
     {toast&&<div className="toast"><span><Icon name="check"/></span><div><b>Operação concluída</b><p>{toast}</p></div><button className="icon-btn" onClick={()=>setToast("")} aria-label="Fechar notificação"><Icon name="x"/></button></div>}
   </div>;
