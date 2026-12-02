@@ -1,0 +1,6 @@
+{
+  "status": { "name": "Status", "option": "Todo", "confirmedOptionId": "f75ad846" },
+  "start": { "name": "Start date" },
+  "target": { "name": "Target date" },
+  "priority": null
+}
