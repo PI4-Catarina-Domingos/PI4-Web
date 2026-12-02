@@ -10,6 +10,10 @@ import siteConfiguration from './.figma/make/site.json'
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  const djangoPort = process.env.PI4_DJANGO_PORT || '8000'
+  if (!/^\d{1,5}$/.test(djangoPort) || Number(djangoPort) < 1 || Number(djangoPort) > 65535) {
+    throw new Error('PI4_DJANGO_PORT deve indicar uma porta TCP local válida.')
+  }
 
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
@@ -35,7 +39,7 @@ react(),
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       proxy: {
-        '/api': { target: 'http://127.0.0.1:3001', changeOrigin: false },
+        '/api': { target: 'http://127.0.0.1:' + djangoPort, changeOrigin: false },
       },
       watch: {
         ignored: [

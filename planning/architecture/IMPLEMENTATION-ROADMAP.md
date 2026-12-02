@@ -1,5 +1,14 @@
 # PI4 — Plano de implementação e rastreabilidade PT3
 
+## Atualização operacional — 2026-12-01
+
+- Consolidação administrativa: Utilizadores e Colaboradores estão ligados ao Django/Neon development; Médicos está implementado e testado em base isolada, aguardando as migrations autorizadas.
+- Sprint 4 — Mobile Colaborador: perfil real, trabalhos atribuídos/disponíveis, execução de etapas, assumir/iniciar/pausar/retomar/concluir/encaminhar, histórico autorizado, notificações e documentos. Depende de API persistente de encomendas, trabalhos, atribuições e produção; não iniciar com fixtures na execução normal.
+- Sprint 5 — CMS e website público: páginas/secções, serviços, portefólio, materiais, equipa, contactos, media, rascunho, pré-visualização, publicação e SEO. O site público lê exclusivamente conteúdo publicado; dados clínicos, pacientes, encomendas e ficheiros privados ficam fora deste domínio.
+- Conceito visual candidato da Sprint 5: “Dental Couture / THE ART OF THE BITE / PRECISION HAS A SHAPE”. É direção criativa, não requisito funcional aprovado nem autorização para iniciar o CMS.
+
+Esta atualização não altera datas, owners ou gates do plano histórico abaixo.
+
 Atualização: 2026-11-16 · Rastreabilidade revista após reunião; datas, responsáveis principais e dependências oficiais preservados.
 
 ## Fontes e limites

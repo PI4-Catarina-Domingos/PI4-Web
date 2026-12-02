@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react";
-import { currentSession, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
+import { useEffect, useRef, useState } from "react";
+import { AuthApiError, currentSession, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
+import AdminUsersPage from "./AdminUsersPage";
+import AdminCollaboratorsPage from "./AdminCollaboratorsPage";
+import AdminDoctorsPage from "./AdminDoctorsPage";
+import EnvironmentStatus from "./EnvironmentStatus";
 
 type Role = "admin" | "collaborator" | "client" | "mobile" | "docs";
 type Clinic = { id:string; name:string; email:string; phone:string; address:string; active:boolean };
@@ -37,11 +41,7 @@ type WorkAction =
   | {type:"resume";stageId:string}
   | {type:"complete";stageId:string;next:"next"|"employee"|"pause"|"complete";reason?:string;employee?:string};
 
-const clinics:Clinic[]=[
-  {id:"clinic-viseu",name:"Clínica Dentária Viseu",email:"geral@clinicaviseu.pt",phone:"+351 232 000 418",address:"Av. Alberto Sampaio, 120 · Viseu",active:true},
-  {id:"clinic-sorriso",name:"Clínica Sorriso",email:"sorriso@demo.pt",phone:"+351 232 000 420",address:"Viseu · morada demonstrativa",active:true},
-  {id:"clinic-lafoes",name:"Centro Médico Dentário Lafões",email:"lafoes@demo.pt",phone:"+351 232 000 422",address:"Lafões · morada demonstrativa",active:true},
-];
+const clinics:Clinic[]=[];
 const clinicName=(id:string|null)=>clinics.find(clinic=>clinic.id===id)?.name||"Associação pendente";
 
 type IconName =
@@ -89,15 +89,7 @@ function Badge({ children, tone = "neutral" }: { children: React.ReactNode; tone
 function Avatar({ initials, small = false }: { initials: string; small?: boolean }) { return <span className={`avatar ${small ? "avatar-sm" : ""}`}>{initials}</span>; }
 function Progress({ value }: { value: number }) { return <span className="progress"><span style={{ width: `${value}%` }}/></span>; }
 
-const initialJobTypes:JobType[]=[
-  {id:"coroa",name:"Coroa",description:"Configuração ilustrativa para trabalhos unitários.",active:true,used:false,stages:[{id:"c1",name:"Receção e preparação",description:"Validação e preparação inicial."},{id:"c2",name:"Modelação",description:"Modelação técnica do trabalho."},{id:"c3",name:"Produção",description:"Produção do elemento protético."},{id:"c4",name:"Acabamento",description:"Ajustes e acabamento."},{id:"c5",name:"Controlo de qualidade",description:"Verificação final."}]},
-  {id:"ponte",name:"Ponte",description:"Exemplo demonstrativo de fluxo para ponte dentária.",active:true,used:false,stages:[{id:"p1",name:"Receção",description:"Validação da encomenda."},{id:"p2",name:"Modelação",description:"Estrutura e anatomia."},{id:"p3",name:"Produção",description:"Fabrico do trabalho."},{id:"p4",name:"Acabamento",description:"Acabamento técnico."},{id:"p5",name:"Controlo",description:"Controlo de qualidade."}]},
-  {id:"protese-removivel",name:"Prótese removível",description:"Exemplo configurável para próteses removíveis.",active:true,used:true,stages:[{id:"pr1",name:"Receção",description:"Receção e validação."},{id:"pr2",name:"Gesso",description:"Preparação de modelos."},{id:"pr3",name:"Articulação",description:"Montagem em articulador."},{id:"pr4",name:"Montagem",description:"Montagem de dentes."},{id:"pr5",name:"Prova",description:"Preparação para prova."},{id:"pr6",name:"Finalização",description:"Finalização do trabalho."}]},
-  {id:"protese-fixa",name:"Prótese fixa",description:"Exemplo de fluxo para trabalhos fixos.",active:true,used:true,stages:[{id:"pf1",name:"Receção",description:"Receção dos elementos."},{id:"pf2",name:"Preparação",description:"Preparação técnica."},{id:"pf3",name:"Produção",description:"Produção do trabalho."},{id:"pf4",name:"Acabamento",description:"Acabamento e ajuste."},{id:"pf5",name:"Controlo de qualidade",description:"Verificação final."}]},
-  {id:"reparacao",name:"Reparação",description:"Exemplo ainda inativo e sujeito a validação.",active:false,used:false,stages:[{id:"r1",name:"Receção",description:"Avaliação da reparação."},{id:"r2",name:"Intervenção",description:"Execução da reparação."},{id:"r3",name:"Controlo",description:"Verificação final."}]},
-  {id:"protese-total",name:"Prótese Total",description:"Tipo preservado para compatibilidade com os trabalhos demonstrativos.",active:true,used:true,stages:[{id:"pt1",name:"Receção",description:"Receção."},{id:"pt2",name:"Gesso",description:"Modelos."},{id:"pt3",name:"Articulação",description:"Articulação."},{id:"pt4",name:"Montagem de dentes",description:"Montagem."},{id:"pt5",name:"Prova",description:"Prova."},{id:"pt6",name:"Preparação",description:"Preparação."},{id:"pt7",name:"Finalização",description:"Finalização."},{id:"pt8",name:"Faturação e envio",description:"Encaminhamento."}]},
-  {id:"goteira",name:"Goteira",description:"Tipo preservado para trabalhos digitais existentes.",active:true,used:true,stages:[{id:"g1",name:"Receção",description:"Receção."},{id:"g2",name:"Preparação digital",description:"Preparação."},{id:"g3",name:"Impressão 3D",description:"Impressão."},{id:"g4",name:"Acabamento",description:"Acabamento."},{id:"g5",name:"Controlo",description:"Controlo."},{id:"g6",name:"Envio",description:"Envio."}]},
-];
+const initialJobTypes:JobType[]=[];
 
 function createWork(input:{id:string;orderId:string;typeId:string;typeName:string;deadline:string;priority?:string;notes?:string;status:WorkStatus;responsible?:string;currentStage?:number;stages?:WorkStage[]}):Work {
   const configured=input.stages||initialJobTypes.find(type=>type.id===input.typeId)?.stages||[
@@ -116,32 +108,7 @@ function createWork(input:{id:string;orderId:string;typeId:string;typeName:strin
   return {id:input.id,orderId:input.orderId,typeId:input.typeId,typeName:input.typeName,deadline:input.deadline,priority:input.priority||"Normal",notes:input.notes||"",stages,executions,status:input.status,responsible:input.responsible||"Por atribuir",history:[]};
 }
 
-const initialOrders:Order[]=[
-  {id:"#2026-0142",clinicId:"clinic-viseu",doctor:"Dr. João Silva",patient:"Maria Silva",date:"28 Set 2026",deadline:"12 Nov 2026",priority:"Normal",notes:"Atenção ao corredor bucal e à linha média. Confirmar oclusão antes da prova.",origin:"Portal da Clínica",status:"Em processamento",documents:[
-    {id:"doc-0142-1",orderId:"#2026-0142",name:"relatorio_prova_0142.pdf",type:"PDF",date:"02 Out 2026",size:"1,2 MB",visibility:"clinic",simulated:true},
-    {id:"doc-0142-2",orderId:"#2026-0142",name:"scan_superior.stl",type:"STL",date:"28 Set 2026",size:"18,4 MB",visibility:"internal",simulated:true},
-  ],works:[
-    createWork({id:"TR-0142",orderId:"#2026-0142",typeId:"protese-total",typeName:"Prótese Total",deadline:"12 Nov 2026",notes:"Maxilar superior · Acrílico PMMA · Cor A2",status:"Em processamento",responsible:"Ana Martins",currentStage:3}),
-    createWork({id:"TR-0142-B",orderId:"#2026-0142",typeId:"goteira",typeName:"Goteira",deadline:"14 Nov 2026",notes:"Arcada inferior · Digital",status:"Concluído",responsible:"Daniel Pereira",currentStage:5}),
-  ]},
-  {id:"#2026-0151",clinicId:"clinic-viseu",doctor:"Dra. Leonor Reis",patient:"Rita Lopes",date:"01 Out 2026",deadline:"16 Nov 2026",priority:"Normal",notes:"",origin:"Portal da Clínica",status:"Aceite",documents:[
-    {id:"doc-0151-1",orderId:"#2026-0151",name:"confirmacao_encomenda_0151.pdf",type:"PDF",date:"01 Out 2026",size:"420 KB",visibility:"clinic",simulated:true},
-  ],works:[createWork({id:"TR-0151",orderId:"#2026-0151",typeId:"protese-fixa",typeName:"Aparelho Ortodôntico",deadline:"16 Nov 2026",notes:"Arcada superior · Resina fotopolimerizável",status:"Disponível"})]},
-  {id:"#2026-0145",clinicId:"clinic-sorriso",doctor:"Dra. Marta Almeida",patient:"José Santos",date:"01 Out 2026",deadline:"15 Nov 2026",priority:"Urgente",notes:"",origin:"Portal da Clínica",status:"Por aceitar",documents:[],works:[
-    createWork({id:"TR-0145",orderId:"#2026-0145",typeId:"protese-fixa",typeName:"Prótese Híbrida",deadline:"10 Nov 2026",notes:"Fluxo demonstrativo CAD/CAM",status:"Em pausa",responsible:"Daniel Pereira",currentStage:2}),
-  ]},
-  {id:"#2026-0146",clinicId:"clinic-lafoes",doctor:"Dr. Ricardo Costa",patient:"Ana Ferreira",date:"01 Out 2026",deadline:"18 Nov 2026",priority:"Normal",notes:"",origin:"Telefone",status:"Novo",documents:[],works:[
-    createWork({id:"TR-0146-A",orderId:"#2026-0146",typeId:"coroa",typeName:"Coroa",deadline:"18 Nov 2026",status:"Por iniciar"}),
-    createWork({id:"TR-0146-B",orderId:"#2026-0146",typeId:"ponte",typeName:"Ponte",deadline:"18 Nov 2026",status:"Por iniciar"}),
-    createWork({id:"TR-0146-C",orderId:"#2026-0146",typeId:"goteira",typeName:"Goteira",deadline:"18 Nov 2026",status:"Por iniciar"}),
-  ]},
-  {id:"#2026-0138",clinicId:"clinic-sorriso",doctor:"Dr. Luís Teixeira",patient:"Luís Martins",date:"24 Set 2026",deadline:"08 Nov 2026",priority:"Normal",notes:"",origin:"Email",status:"Aceite",documents:[],works:[
-    createWork({id:"TR-0138",orderId:"#2026-0138",typeId:"protese-removivel",typeName:"Prótese Esquelética",deadline:"08 Nov 2026",status:"Em processamento",responsible:"João Ferreira",currentStage:1}),
-  ]},
-  {id:"#2026-0147",clinicId:"clinic-lafoes",doctor:"Dra. Inês Melo",patient:"Ana Ferreira",date:"02 Out 2026",deadline:"14 Nov 2026",priority:"Normal",notes:"",origin:"Presencial",status:"Aceite",documents:[],works:[
-    createWork({id:"TR-0147",orderId:"#2026-0147",typeId:"goteira",typeName:"Goteira",deadline:"14 Nov 2026",status:"Por iniciar",currentStage:2}),
-  ]},
-];
+const initialOrders:Order[]=[];
 
 const allWorks=(ordersData:Order[])=>ordersData.flatMap(order=>order.works);
 const workProgress=(work:Work)=>work.executions.length?Math.round(work.executions.filter(stage=>stage.status==="Concluída").length/work.executions.length*100):0;
@@ -150,68 +117,56 @@ const currentStage=(work:Work)=>work.stages.find(stage=>stage.id===currentExecut
 const orders=initialOrders.map(order=>({id:order.id,client:clinicName(order.clinicId),doctor:order.doctor,patient:order.patient,count:order.works.length,date:order.date,state:order.status,deadline:order.deadline,origin:order.origin}));
 const jobs=allWorks(initialOrders).map(work=>{const order=initialOrders.find(item=>item.id===work.orderId)!;return {id:work.id,work:work.typeName,client:clinicName(order.clinicId),patient:order.patient,stage:currentStage(work)?.name||"Concluído",person:work.responsible,state:work.status,deadline:work.deadline,days:work.priority,progress:workProgress(work),tone:work.priority==="Urgente"?"danger":"warning"}});
 
-const clinicDoctors: Record<string,string[]> = {
-  "Clínica Dentária Viseu": ["Dr. João Silva","Dra. Leonor Reis"],
-  "Clínica Sorriso": ["Dra. Marta Almeida","Dr. Luís Teixeira"],
-  "Centro Médico Dentário Lafões": ["Dr. Ricardo Costa","Dra. Inês Melo"],
-};
-const doctorPatients: Record<string,string[]> = {
-  "Dr. João Silva": ["Maria Silva","Rita Lopes"],
-  "Dra. Leonor Reis": ["Rita Lopes","Ana Ferreira"],
-  "Dra. Marta Almeida": ["José Santos","Luís Martins"],
-  "Dr. Luís Teixeira": ["Luís Martins","José Santos"],
-  "Dr. Ricardo Costa": ["Ana Ferreira","Maria Silva"],
-  "Dra. Inês Melo": ["Ana Ferreira","Rita Lopes"],
-};
+const clinicDoctors: Record<string,string[]> = {};
+const doctorPatients: Record<string,string[]> = {};
 const allDoctors=[...new Set(Object.values(clinicDoctors).flat())];
 const allPatients=[...new Set(Object.values(doctorPatients).flat())];
 
-const portalNotificationSeed = [
-  { title:"Trabalho atualizado", text:"A Prótese Total da encomenda #2026-0142 avançou para montagem.", time:"Há 18 min", order:"#2026-0142", icon:"spark" as IconName },
-  { title:"Prazo próximo", text:"A encomenda #2026-0142 tem conclusão prevista para 12 Nov.", time:"Há 1 h", order:"#2026-0142", icon:"clock" as IconName },
-  { title:"Novo documento", text:"Foi disponibilizado o relatório de prova da encomenda #2026-0142.", time:"Hoje · 09:42", order:"#2026-0142", icon:"file" as IconName },
-  { title:"Encomenda aceite", text:"A encomenda #2026-0151 foi aceite pelo laboratório.", time:"Ontem · 16:20", order:"#2026-0151", icon:"check" as IconName },
-];
+const portalNotificationSeed: Array<{title:string;text:string;time:string;order:string;icon:IconName}> = [];
 const nav = [
   { label: "Visão geral", icon: "grid" as IconName, page: "dashboard" },
-  { label: "Pedidos", icon: "inbox" as IconName, page: "orders", count: 3, children: ["Todos os pedidos", "Por aceitar"] },
+  { label: "Pedidos", icon: "inbox" as IconName, page: "orders", children: ["Todos os pedidos", "Por aceitar"] },
   { label: "Trabalhos", icon: "flask" as IconName, page: "jobs", children: ["Todos", "Disponíveis", "Em processamento", "Em pausa", "Concluídos", "Entregues"] },
   { label: "Tipos de trabalho", icon: "settings" as IconName, page: "work-types" },
   { label: "Clientes / Clínicas", icon: "users" as IconName, page: "clients" },
   { label: "Médicos", icon: "user" as IconName, page: "doctors" },
   { label: "Pacientes", icon: "users" as IconName, page: "patients" },
   { label: "Colaboradores", icon: "user" as IconName, page: "employees" },
+  { label: "Utilizadores", icon: "users" as IconName, page: "users" },
   { label: "Relatórios", icon: "chart" as IconName, page: "reports" },
   { label: "Definições", icon: "settings" as IconName, page: "settings" },
 ];
 
-function Sidebar({ page, setPage, collapsed, setCollapsed, logout, role, displayName, pendingCount=3 }: { page: string; setPage: (p:string)=>void; collapsed:boolean; setCollapsed:(v:boolean)=>void; logout:()=>void; role:Role;displayName:string;pendingCount?:number }) {
+const userInitials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()).join("")||"—";
+
+function Sidebar({ page, setPage, collapsed, setCollapsed, logout, role, displayName, pendingCount=0 }: { page: string; setPage: (p:string)=>void; collapsed:boolean; setCollapsed:(v:boolean)=>void; logout:()=>void; role:Role;displayName:string;pendingCount?:number }) {
   const visibleNav=role==="admin"?nav:nav.filter(item=>["dashboard","jobs"].includes(item.page));
   return <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
     <div className="brand"><span className="brand-mark"><Icon name="tooth" size={21}/></span>{!collapsed && <span><b>Atelier</b><small>Laboratório dentário</small></span>}<button className="icon-btn collapse-btn" onClick={()=>setCollapsed(!collapsed)} aria-label="Recolher menu"><Icon name="menu"/></button></div>
     <nav className="nav-list">
       {visibleNav.map(item => <div key={item.page}>
         <button className={`nav-item ${page === item.page || page.startsWith(item.page+"-") ? "active" : ""}`} onClick={()=>setPage(item.page)}>
-          <Icon name={item.icon}/>{!collapsed && <><span>{item.label}</span>{item.count!==undefined && <em>{item.page==="orders"?pendingCount:item.count}</em>}</>}
+          <Icon name={item.icon}/>{!collapsed && <><span>{item.label}</span>{item.page==="orders"&&pendingCount>0&&<em>{pendingCount}</em>}</>}
         </button>
         {!collapsed && item.children && (page === item.page || page.startsWith(item.page+"-")) && <div className="subnav">{item.children.map((child,i)=><button key={child} className={i===0?"selected":""} onClick={()=>setPage(item.page)}>{child}{child==="Por aceitar"&&<span>{pendingCount}</span>}</button>)}</div>}
       </div>)}
     </nav>
     <div className="user-card">
-      <Avatar initials="CD" small/>
+      <Avatar initials={userInitials(displayName)} small/>
       {!collapsed && <div><b>{displayName}</b><small>{role==="admin"?"Administrador":"Colaborador"}</small></div>}
       {!collapsed && <button className="icon-btn" onClick={logout} aria-label="Terminar sessão"><Icon name="logout"/></button>}
     </div>
   </aside>
 }
 
-function Header({ title, toggleNotifications, openSearch, role }: { title?:string; toggleNotifications:()=>void; openSearch:()=>void;role:Role }) {
+function Header({ title, role, displayName }: { title?:string;role:Role;displayName:string }) {
   return <header className="topbar">
     <div className="topbar-context">{title && <span>{title}</span>}</div>
-    <button className="global-search" onClick={openSearch}><Icon name="search"/><span>Pesquisar encomendas, trabalhos, clínicas...</span><kbd>⌘ K</kbd></button>
+    <button className="global-search" disabled title="Pesquisa global ainda não integrada"><Icon name="search"/><span>Pesquisa global ainda não integrada</span></button>
+    <EnvironmentStatus/>
     <span className="role-switch"><span>Perfil</span><b>{role==="admin"?"Administrador":"Colaborador"}</b></span>
-    <button className="icon-btn has-dot" onClick={toggleNotifications} aria-label="Notificações"><Icon name="bell"/></button>
-    <Avatar initials={role==="admin"?"CD":"AM"} small/>
+    <button className="icon-btn" disabled aria-label="Notificações ainda não integradas"><Icon name="bell"/></button>
+    <Avatar initials={userInitials(displayName)} small/>
   </header>
 }
 
@@ -225,54 +180,14 @@ function Breadcrumbs({items}:{items:Array<{label:string;onClick?:()=>void}>}) {
   return <nav className="breadcrumbs" aria-label="Navegação contextual">{items.map((item,index)=><span key={item.label}>{index>0&&<Icon name="chevron" size={12}/>} {item.onClick?<button onClick={item.onClick}>{item.label}</button>:<b>{item.label}</b>}</span>)}</nav>;
 }
 
-function Dashboard({ setPage, ordersData, openOrder, openWork }: {setPage:(p:string)=>void;ordersData:Order[];openOrder:(id:string)=>void;openWork:(id:string)=>void}) {
-  const works=allWorks(ordersData); const activeWorks=works.filter(work=>work.status!=="Concluído"); const paused=works.filter(work=>work.status==="Em pausa"); const completed=works.filter(work=>work.status==="Concluído");
-  const kpis = [
-    ["Trabalhos ativos",String(activeWorks.length),"Coleção da sessão","flask"],
-    ["Por aceitar",String(ordersData.filter(order=>order.status==="Por aceitar"||order.status==="Novo").length),"Requer atenção","inbox"],
-    ["Encomendas",String(ordersData.length),"Registos demonstrativos","clock"],
-    ["Prioritários",String(works.filter(work=>work.priority==="Urgente").length),"Prioridade urgente","alert"],
-    ["Em pausa",String(paused.length),"Justificação registada","pause"],
-    ["Concluídos",String(completed.length),"Trabalhos concluídos","check"],
-  ];
-  return <div className="page">
-    <div className="page-title dashboard-title"><div><p className="eyebrow">SEGUNDA-FEIRA · 02 / 11 / 2026 · TURNO ATIVO</p><h1>Bom dia, Catarina.</h1><p>Administradora · ponto de situação operacional do laboratório.</p></div><div className="dashboard-title-aside"><Button variant="secondary" icon="calendar" onClick={()=>setPage("jobs")}>Agenda de produção</Button><Button icon="plus" onClick={()=>setPage("order-new")}>Nova encomenda</Button></div></div>
-    <div className="kpi-grid">{kpis.map((k,i)=><div className={`kpi-card ${i===3?"urgent":""}`} key={k[0]}><div><span>{k[0]}</span><strong>{k[1]}</strong><small>{k[2]}</small></div><span className="kpi-icon"><Icon name={k[3] as IconName}/></span></div>)}</div>
-    <div className="dashboard-grid">
-      <section className="panel priority-panel">
-        <SectionHeader title="Prioridade de hoje" subtitle="Trabalhos que requerem ação imediata" action={<button className="text-btn" onClick={()=>setPage("jobs")}>Ver todos <Icon name="chevron"/></button>}/>
-        <div className="priority-list">
-          {activeWorks.slice(0,3).map(work=>{const order=ordersData.find(item=>item.id===work.orderId);return <button className="priority-row" key={work.id} onClick={()=>openWork(work.id)}>
-            <span className={`urgency-line ${work.priority==="Urgente"?"danger":"warning"}`}/>
-            <span className="priority-main"><span><b>{work.id}</b><Badge tone={work.status==="Em pausa"?"paused":"progress"}>{work.status}</Badge></span><strong>{work.typeName}</strong><small>{clinicName(order?.clinicId||null)} · {order?.patient}</small></span>
-            <span className="priority-stage"><small>ETAPA ATUAL</small><b>{currentStage(work)?.name||"Fluxo concluído"}</b><span>{work.responsible}</span></span>
-            <span className="deadline warning"><small><Icon name="calendar" size={14}/> PRAZO</small><b>{work.deadline}</b><span>{workProgress(work)}%</span></span>
-            <Icon name="chevron"/>
-          </button>})}
-        </div>
-      </section>
-      <section className="panel activity-panel">
-        <SectionHeader title="Atividade recente" action={<Badge tone="neutral">Hoje</Badge>}/>
-        <div className="activity-list">
-          {[
-            ["14:32","Ana terminou “Montagem de dentes”","AM","success"],
-            ["14:18","Novo pedido da Clínica Sorriso","CS","accent"],
-            ["13:51","Daniel colocou TR-0145 em pausa","DP","warning"],
-            ["13:32","Fotografia adicionada ao TR-0142","JF","neutral"],
-            ["12:47","Etapa CAD/CAM iniciada","MC","accent"],
-          ].map(a=><div className="activity" key={a[0]}><span className={`activity-icon ${a[3]}`}><Avatar initials={a[2]}/></span><div><p>{a[1]}</p><small>{a[0]} · hoje</small></div></div>)}
-        </div>
-      </section>
-      <section className="panel production-panel">
-        <SectionHeader title="Trabalhos em produção" subtitle="Progresso dos trabalhos ativos" action={<button className="text-btn" onClick={()=>setPage("jobs")}>Abrir planeamento <Icon name="chevron"/></button>}/>
-        <div className="production-list">{activeWorks.slice(0,4).map(work=>{const order=ordersData.find(item=>item.id===work.orderId);return <button key={work.id} onClick={()=>openWork(work.id)} className="production-row"><div><span><b>{work.typeName}</b><small>{work.id}</small></span><small>{order?.patient} · {work.responsible}</small></div><div className="production-progress"><span><small>{currentStage(work)?.name||"Concluído"}</small><b>{workProgress(work)}%</b></span><Progress value={workProgress(work)}/></div><div className="mini-date warning"><small>Prazo</small><b>{work.deadline.replace(" 2026","")}</b></div></button>})}</div>
-      </section>
-      <section className="panel recent-panel">
-        <SectionHeader title="Pedidos recentes" action={<button className="text-btn" onClick={()=>setPage("orders")}>Ver pedidos <Icon name="chevron"/></button>}/>
-        {ordersData.slice(0,3).map(order=><button className="recent-order" key={order.id} onClick={()=>openOrder(order.id)}><span className="doc-icon"><Icon name="inbox"/></span><span><b>{order.id}</b><small>{clinicName(order.clinicId)}</small></span><Badge tone={order.status==="Por aceitar"||order.status==="Novo"?"warning":"progress"}>{order.status}</Badge></button>)}
-      </section>
-    </div>
-  </div>
+function Dashboard({ session, setPage }: {session:SessionUser;setPage:(p:string)=>void}) {
+  const date=new Intl.DateTimeFormat("pt-PT",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}).format(new Date());
+  const kpis=[["Trabalhos ativos","—"],["Por aceitar","—"],["Encomendas","—"],["Prioritários","—"],["Em pausa","—"],["Concluídos","—"]];
+  return <div className="page honest-dashboard">
+    <div className="page-title dashboard-title"><div><p className="eyebrow">{date.toUpperCase()}</p><h1>Olá, {session.displayName}.</h1><p>{session.email} · {session.role==="ADMIN"?"Administrador":"Colaborador"}</p></div>{session.role==="ADMIN"&&<button className="admin-button" onClick={()=>setPage("users")}>Gerir utilizadores</button>}</div>
+    <div className="kpi-grid">{kpis.map(([label,value])=><div className="kpi-card" key={label}><div><span>{label}</span><strong>{value}</strong><small>Endpoint operacional ainda não disponível</small></div></div>)}</div>
+    <div className="honest-dashboard-grid"><section className="panel"><SectionHeader title="Produção" subtitle="Esta secção ainda não está ligada à API."/><EmptyState title="Funcionalidade ainda não integrada" text="Os indicadores e registos serão apresentados quando existirem endpoints persistentes de encomendas e trabalhos."/></section><section className="panel environment-panel"><p className="eyebrow">INFRAESTRUTURA</p><h2>Ligação validada pelo backend</h2><EnvironmentStatus/><p>O estado não é inferido pelo frontend e não expõe credenciais ou endereços internos.</p></section></div>
+  </div>;
 }
 
 function Filters({ kind, query, setQuery, status, setStatus }: {kind:"orders"|"jobs";query:string;setQuery:(v:string)=>void;status:string;setStatus:(v:string)=>void}) {
@@ -600,13 +515,13 @@ function DocumentationToolbar({title,back,exit}:{title:string;back:()=>void;exit
 
 function DocumentationBackoffice({screen}:{screen:DocumentationScreen}) {
   const page=screen==="bo-dashboard"?"dashboard":screen==="bo-orders"?"orders":screen==="bo-order-detail"?"order-detail":screen==="bo-job-new"?"job-new":"job-detail"; const order=initialOrders[0]; const work=order.works[0];
-  let content:React.ReactNode=<Dashboard setPage={()=>{}} ordersData={initialOrders} openOrder={()=>{}} openWork={()=>{}}/>;
+  let content:React.ReactNode=<Dashboard setPage={()=>{}} session={{id:"documentation",email:"documentacao@example.test",displayName:"Documentação",role:"ADMIN",clinicId:null,permissions:{canCreateOrders:true,canCreateWorks:true}}}/>;
   if(screen==="bo-orders")content=<Orders setPage={()=>{}} ordersData={initialOrders} selectOrder={()=>{}}/>;
   if(screen==="bo-order-detail")content=<OrderDetail setPage={()=>{}} onAccept={()=>{}} order={order} updateClinic={()=>{}} openWork={()=>{}}/>;
   if(screen==="bo-job-new")content=<CreateJob cancel={()=>{}} save={()=>{}} order={order} ordersData={initialOrders} jobTypes={initialJobTypes} nextWorkId="TR-0200"/>;
   if(screen==="bo-job-odontogram")content=<JobDetail setPage={()=>{}} work={work} order={order} updateWork={()=>{}} initialTab="Odontograma"/>;
   if(screen==="bo-job-production")content=<JobDetail setPage={()=>{}} work={work} order={order} updateWork={()=>{}} initialTab="Produção"/>;
-  return <div className="documentation-backoffice app"><Sidebar page={page} setPage={()=>{}} collapsed={false} setCollapsed={()=>{}} logout={()=>{}} role="admin" displayName="Documentação"/><div className="shell"><Header title={page==="dashboard"?"Visão geral":undefined} toggleNotifications={()=>{}} openSearch={()=>{}} role="admin"/><div className="content">{content}</div></div></div>;
+  return <div className="documentation-backoffice app"><Sidebar page={page} setPage={()=>{}} collapsed={false} setCollapsed={()=>{}} logout={()=>{}} role="admin" displayName="Documentação"/><div className="shell"><Header title={page==="dashboard"?"Visão geral":undefined} role="admin" displayName="Documentação"/><div className="content">{content}</div></div></div>;
 }
 function DocumentationPortal({screen}:{screen:DocumentationScreen}) {
   const page:PortalPage=screen==="portal-dashboard"?"home":screen==="portal-orders"?"orders":screen==="portal-order-detail"?"order-detail":screen==="portal-documents"?"documents":"notifications"; const [read,setRead]=useState<number[]>([3]); const clinicOrders=initialOrders.filter(order=>order.clinicId==="clinic-viseu"); const ordersList=clinicOrders.map(order=>({id:order.id,date:order.date,doctor:order.doctor,patient:order.patient,count:order.works.length,state:order.status==="Em processamento"?"Em produção":order.status,deadline:order.deadline,update:"Demonstração",progress:order.works.length?Math.round(order.works.reduce((sum,work)=>sum+workProgress(work),0)/order.works.length):0}));
@@ -641,40 +556,48 @@ function Login({onLogin,initialError}:{onLogin:(email:string,password:string)=>P
   return <div className="login-page"><div className="login-brand"><span className="brand-mark"><Icon name="tooth" size={24}/></span><span><b>Atelier</b><small>Laboratório dentário</small></span></div><div className="login-panel"><div className="login-copy"><div className="login-system"><span>SYSTEM / 01</span><span>VISEU / PT</span><span>GESTÃO INTEGRADA</span></div><p className="eyebrow">ACESSO AUTENTICADO</p><h1>Prótese<br/>dentária.</h1><p>Precisão digital e mestria manual, coordenadas num único sistema de produção.</p></div><form className="login-card" onSubmit={event=>{event.preventDefault();void submit()}}><div><p className="eyebrow">ACESSO / PI4</p><h2>Entrar</h2><p>O perfil é determinado pela conta autenticada.</p></div><label><span>Email</span><input value={email} onChange={event=>setEmail(event.target.value)} type="email" autoComplete="username" disabled={pending}/></label><label><span>Palavra-passe</span><input value={password} onChange={event=>setPassword(event.target.value)} type="password" autoComplete="current-password" disabled={pending}/></label>{error&&<p className="login-error" role="alert">{error}</p>}<button type="submit" disabled={pending}>{pending?"A entrar…":"Entrar →"}</button><p className="login-help">O acesso externo pertence à clínica; médicos não têm credenciais autónomas.</p></form></div><p className="login-footer">© 2026 Atelier · Sistema de Gestão de Laboratório</p></div>;
 }
 
-function Placeholder({title,setPage}:{title:string;setPage:(page:string)=>void}) { return <div className="page"><div className="page-title"><div><p className="eyebrow">ATELIER</p><h1>{title}</h1><p>Esta funcionalidade está identificada para validação numa fase posterior.</p></div></div><div className="panel empty-state"><span><Icon name="settings" size={28}/></span><h2>Fora do âmbito da Fase 2</h2><p>A área está sinalizada no protótipo e não representa uma função de produção concluída.</p><Button variant="secondary" onClick={()=>setPage("dashboard")}>Voltar à visão geral</Button></div></div>; }
+function Placeholder({title,setPage}:{title:string;setPage:(page:string)=>void}) { return <div className="page"><div className="page-title"><div><p className="eyebrow">ATELIER / ESTADO REAL</p><h1>{title}</h1><p>Funcionalidade ainda não integrada.</p></div></div><div className="panel empty-state"><span><Icon name="settings" size={28}/></span><h2>Esta secção ainda não está ligada à API.</h2><p>Nenhuma operação é simulada e nenhum registo fictício é apresentado.</p><Button variant="secondary" onClick={()=>setPage("dashboard")}>Voltar à visão geral</Button></div></div>; }
 
 export default function App() {
-  const [session,setSession]=useState<SessionUser|null|undefined>(undefined); const [authError,setAuthError]=useState(""); const [page,setPage]=useState("dashboard"); const [collapsed,setCollapsed]=useState(false); const [notifications,setNotifications]=useState(false); const [search,setSearch]=useState(false); const [accept,setAccept]=useState(false); const [acceptDate,setAcceptDate]=useState(""); const [acceptError,setAcceptError]=useState(""); const [toast,setToast]=useState(""); const [ordersData,setOrdersData]=useState<Order[]>(initialOrders); const [selectedOrderId,setSelectedOrderId]=useState("#2026-0142"); const [selectedWorkId,setSelectedWorkId]=useState("TR-0142"); const [jobTypes,setJobTypes]=useState<JobType[]>(initialJobTypes); const [selectedDoctor,setSelectedDoctor]=useState("Dr. João Silva");
-  useEffect(()=>{let active=true; const check=async()=>{try{const user=await currentSession();if(active){setSession(user);setAuthError("")}}catch(error){if(active){setSession(null);setAuthError(error instanceof Error?error.message:"Sessão indisponível.")}}};void check();const timer=setInterval(()=>{void check()},30000);return()=>{active=false;clearInterval(timer)}},[]);
+  const [session,setSession]=useState<SessionUser|null|undefined>(undefined); const [authError,setAuthError]=useState(""); const [page,setPage]=useState("dashboard"); const [collapsed,setCollapsed]=useState(false); const [toast,setToast]=useState("");
+  const sessionRevision = useRef(0);
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      const revision = ++sessionRevision.current;
+      try {
+        const user = await currentSession();
+        if (active && revision === sessionRevision.current) {
+          setSession(user);
+          setAuthError("");
+        }
+      } catch (error) {
+        if (active && revision === sessionRevision.current) {
+          setSession(null);
+          const anonymous = error instanceof AuthApiError && error.kind === "expired";
+          setAuthError(anonymous ? "" : error instanceof Error ? error.message : "Sessão indisponível.");
+        }
+      }
+    };
+    void check();
+    const timer = setInterval(() => { void check(); }, 30000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
   const role:Role=session?.role==="CLINIC"?"client":session?.role==="COLLABORATOR"?"collaborator":"admin";
-  const handleLogin=async(email:string,password:string)=>{const user=await loginApi(email,password);setOrdersData(initialOrders);setJobTypes(initialJobTypes);setSession(user);setPage(user.role==="ADMIN"?"dashboard":"jobs");setAuthError("")};
-  const handleLogout=()=>{void logoutApi().then(()=>{setSession(null);setOrdersData(initialOrders);setJobTypes(initialJobTypes);setPage("dashboard")}).catch(error=>notify(error instanceof Error?error.message:"Não foi possível terminar a sessão."))};
-  const activeOrder=ordersData.find(order=>order.id===selectedOrderId); const activeWork=allWorks(ordersData).find(work=>work.id===selectedWorkId); const workOrder=ordersData.find(order=>order.id===activeWork?.orderId);
+  const handleLogin=async(email:string,password:string)=>{const user=await loginApi(email,password);sessionRevision.current++;setSession(user);setPage(user.role==="ADMIN"?"users":"dashboard");setAuthError("")};
+  const handleLogout=()=>{void logoutApi().then(()=>{sessionRevision.current++;setSession(null);setPage("dashboard")}).catch(error=>notify(error instanceof Error?error.message:"Não foi possível terminar a sessão."))};
   const notify=(message:string)=>{setToast(message);setTimeout(()=>setToast(""),4000)};
-  const openOrder=(id:string)=>{setSelectedOrderId(id);setPage("order-detail")}; const openWork=(id:string)=>{const work=allWorks(ordersData).find(item=>item.id===id);if(work)setSelectedOrderId(work.orderId);setSelectedWorkId(id);setPage("job-detail")};
-  const updateWork=(nextWork:Work)=>setOrdersData(current=>current.map(order=>{if(order.id!==nextWork.orderId)return order;const works=order.works.map(work=>work.id===nextWork.id?nextWork:work);const status:OrderStatus=works.every(work=>work.status==="Concluído")?"Concluído":works.some(work=>work.status==="Em processamento"||work.status==="Em pausa")?"Em processamento":order.status;return {...order,works,status}}));
-  const restricted=["orders","order-new","order-detail","work-types","clients","client-detail","doctors","doctor-detail","patients","employees","materials","reports","settings"];
   let content:React.ReactNode;
-  if(role==="collaborator"&&restricted.includes(page))content=<AccessDenied setPage={setPage}/>;
-  else if(page==="dashboard")content=<Dashboard setPage={setPage} ordersData={ordersData} openOrder={openOrder} openWork={openWork}/>;
-  else if(page==="orders")content=<Orders setPage={setPage} ordersData={ordersData} selectOrder={setSelectedOrderId}/>;
-  else if(page==="order-new")content=<CreateOrder cancel={()=>setPage("orders")} jobTypes={jobTypes} nextId={`#2026-${String(152+Math.max(0,ordersData.length-initialOrders.length)).padStart(4,"0")}`} save={order=>{const usedTypeIds=new Set(order.works.map(work=>work.typeId));setJobTypes(current=>current.map(type=>usedTypeIds.has(type.id)?{...type,used:true}:type));setOrdersData(current=>[order,...current]);setSelectedOrderId(order.id);setSelectedWorkId(order.works[0]?.id||"");setPage("order-detail");notify("Encomenda criada e adicionada à fonte de verdade da sessão.")}}/>;
-  else if(page==="order-detail")content=<OrderDetail setPage={setPage} order={activeOrder} openWork={openWork} updateClinic={clinicId=>{if(!activeOrder)return;setOrdersData(current=>current.map(order=>order.id===activeOrder.id?{...order,clinicId}:order));notify("Clínica associada à encomenda com sucesso.")}} onAccept={()=>{setAcceptDate("");setAcceptError("");setAccept(true)}}/>;
-  else if(page==="jobs")content=<Jobs setPage={nextPage=>{if(nextPage==="job-new")setSelectedOrderId("");setPage(nextPage)}} ordersData={ordersData} openWork={openWork}/>;
-  else if(page==="job-new")content=<CreateJob order={activeOrder||null} ordersData={ordersData} jobTypes={jobTypes} nextWorkId={`TR-${String(200+allWorks(ordersData).length).padStart(4,"0")}`} cancel={()=>setPage(activeOrder?"order-detail":"jobs")} save={work=>{setJobTypes(current=>current.map(type=>type.id===work.typeId?{...type,used:true}:type));setOrdersData(current=>current.map(order=>order.id===work.orderId?{...order,works:[...order.works,work]}:order));setSelectedOrderId(work.orderId);setSelectedWorkId(work.id);setPage("job-detail");notify("Trabalho criado e associado à encomenda com snapshot próprio.")}}/>;
-  else if(page==="job-detail")content=<JobDetail setPage={setPage} work={activeWork} order={workOrder} updateWork={updateWork}/>;
-  else if(page==="work-types")content=<WorkTypesPage types={jobTypes} setTypes={setJobTypes}/>;
-  else if(page==="clients"||page==="employees"||page==="materials")content=<DirectoryPage type={page} setPage={setPage}/>;
-  else if(page==="client-detail")content=<ClientDetail setPage={setPage} openDoctor={doctor=>{setSelectedDoctor(doctor);setPage("doctor-detail")}}/>;
-  else if(page==="doctors"||page==="patients")content=<RegistryPage type={page} setPage={setPage} openDoctor={doctor=>{setSelectedDoctor(doctor);setPage("doctor-detail")}}/>;
-  else if(page==="doctor-detail")content=<DoctorDetail setPage={setPage} role={role} doctor={selectedDoctor}/>;
-  else if(page==="settings")content=<SettingsPage role={role}/>;
-  else content=<Placeholder title="Relatórios" setPage={setPage}/>;
   if(session===undefined)return <div className="login-page"><div className="login-card" role="status">A verificar sessão…</div></div>;
   if(session===null)return <Login onLogin={handleLogin} initialError={authError}/>;
-  if(role==="client")return <div className="login-page"><div className="login-card"><p className="eyebrow">PORTAL / PERFIL CLÍNICA</p><h1>{session.displayName}</h1><p>Conta autenticada. Esta sessão está associada à clínica <b>{session.clinicId}</b>.</p><p className="login-help">Os dados de encomendas apresentados noutras áreas permanecem demonstrativos e não são ligados a esta conta.</p><button onClick={handleLogout}>Terminar sessão</button></div></div>;
-  return <div className="app"><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={ordersData.filter(order=>order.status==="Novo"||order.status==="Por aceitar").length}/><div className="shell"><Header title={page==="dashboard"?"Visão geral":undefined} toggleNotifications={()=>setNotifications(!notifications)} openSearch={()=>setSearch(true)} role={role}/><div className="content"><p className="eyebrow">Dados demonstrativos locais · encomendas ainda não integradas</p>{content}</div></div>{notifications&&<><div className="drawer-scrim" onClick={()=>setNotifications(false)}/><Notifications close={()=>setNotifications(false)} setPage={setPage}/></>}{search&&<SearchOverlay close={()=>setSearch(false)} setPage={setPage}/>}
-    {accept&&<div className="modal-backdrop"><div className="modal accept-modal" role="dialog" aria-modal="true" aria-labelledby="accept-title"><div className="modal-head"><span className="modal-icon"><Icon name="check"/></span><div><h2 id="accept-title">Aceitar encomenda</h2><p>Atualiza apenas a encomenda selecionada.</p></div><button className="icon-btn" onClick={()=>setAccept(false)} aria-label="Fechar"><Icon name="x"/></button></div><div className="modal-body"><div className="accept-summary"><span><small>PEDIDO</small><b>{activeOrder?.id}</b></span><span><small>CLÍNICA CLIENTE</small><b>{clinicName(activeOrder?.clinicId||null)}</b></span><span><small>TRABALHOS</small><b>{activeOrder?.works.length||0} trabalhos</b></span></div><label><span>Data limite <em>Obrigatório</em></span><input type="date" value={acceptDate} onChange={event=>{setAcceptDate(event.target.value);setAcceptError("")}}/>{acceptError&&<small className="field-error">{acceptError}</small>}</label></div><div className="modal-actions"><Button variant="secondary" onClick={()=>setAccept(false)}>Cancelar</Button><Button onClick={()=>{if(!acceptDate){setAcceptError("Defina um prazo antes de aceitar a encomenda.");return}if(activeOrder)setOrdersData(current=>current.map(order=>order.id===activeOrder.id?{...order,status:"Aceite",deadline:formatDemoDate(acceptDate),works:order.works.map(work=>({...work,deadline:formatDemoDate(acceptDate)}))}:order));setAccept(false);notify("Encomenda aceite sem alterar o estado das restantes.")}}>Confirmar e aceitar</Button></div></div></div>}
+  if(role==="client")return <div className="login-page"><div className="login-card"><p className="eyebrow">PORTAL / PERFIL CLÍNICA</p><h1>{session.displayName}</h1><p>{session.email}</p><p>Conta autenticada e associada à clínica <b>{session.clinicId||"Sem informação"}</b>.</p><EnvironmentStatus/><p className="login-help">Esta secção ainda não está ligada à API de encomendas. Não são apresentados dados simulados.</p><button onClick={handleLogout}>Terminar sessão</button></div></div>;
+  if(page==="users"&&role==="admin")content=<AdminUsersPage/>;
+  else if(page==="employees"&&role==="admin")content=<AdminCollaboratorsPage/>;
+  else if(page==="doctors"&&role==="admin")content=<AdminDoctorsPage/>;
+  else if(page==="dashboard")content=<Dashboard session={session} setPage={setPage}/>;
+  else if(page==="users"||page==="employees"||page==="doctors")content=<AccessDenied setPage={setPage}/>;
+  else content=<Placeholder title={nav.find(item=>item.page===page)?.label||"Funcionalidade"} setPage={setPage}/>;
+  return <div className="app"><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0}/><div className="shell"><Header title={page==="dashboard"?"Visão geral":page==="users"?"Utilizadores":page==="employees"?"Colaboradores":page==="doctors"?"Médicos":undefined} role={role} displayName={session.displayName}/><div className="content">{content}</div></div>
     {toast&&<div className="toast"><span><Icon name="check"/></span><div><b>Operação concluída</b><p>{toast}</p></div><button className="icon-btn" onClick={()=>setToast("")} aria-label="Fechar notificação"><Icon name="x"/></button></div>}
   </div>;
 }

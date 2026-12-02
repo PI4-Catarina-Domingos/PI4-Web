@@ -1,52 +1,130 @@
+
 export type SessionUser = {
   id: string;
+  email: string;
   displayName: string;
   role: "ADMIN" | "COLLABORATOR" | "CLINIC";
   clinicId: string | null;
-  permissions: { canCreateOrders: boolean; canCreateWorks: boolean };
+  permissions: {
+    canCreateOrders: boolean;
+    canCreateWorks: boolean;
+  };
 };
 
 export class AuthApiError extends Error {
-  constructor(message: string, public readonly kind: "invalid" | "expired" | "unavailable") {
+  constructor(
+    message: string,
+    public readonly kind: "invalid" | "expired" | "unavailable",
+  ) {
     super(message);
   }
 }
 
-async function parseResponse(response: Response, mode: "login" | "session"): Promise<SessionUser> {
+export async function getCsrfToken(): Promise<string> {
+  const response = await fetch("/api/v1/auth/csrf", {
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new AuthApiError(
+      "Não foi possível preparar a autenticação.",
+      "unavailable",
+    );
+  }
+
+  const body = await response.json() as { csrfToken: string };
+  return body.csrfToken;
+}
+
+async function parseResponse(
+  response: Response,
+  mode: "login" | "session",
+): Promise<SessionUser> {
   if (response.status === 401) {
     throw new AuthApiError(
-      mode === "login" ? "Email ou palavra-passe inválidos." : "Sessão expirada.",
+      mode === "login"
+        ? "Email ou palavra-passe inválidos."
+        : "Sessão expirada.",
       mode === "login" ? "invalid" : "expired",
     );
   }
-  if (!response.ok) throw new AuthApiError("O servidor de autenticação está indisponível.", "unavailable");
-  const body = await response.json() as { data: { user: SessionUser } };
+
+  if (!response.ok) {
+    throw new AuthApiError(
+      "O servidor de autenticação está indisponível.",
+      "unavailable",
+    );
+  }
+
+  const body = await response.json() as {
+    data: { user: SessionUser };
+  };
+
   return body.data.user;
 }
 
 export async function currentSession(): Promise<SessionUser> {
   try {
-    return await parseResponse(await fetch("/api/v1/auth/session", { credentials: "same-origin", cache: "no-store" }), "session");
+    return await parseResponse(
+      await fetch("/api/v1/auth/session", {
+        credentials: "same-origin",
+        cache: "no-store",
+      }),
+      "session",
+    );
   } catch (error) {
     if (error instanceof AuthApiError) throw error;
-    throw new AuthApiError("Não foi possível contactar o servidor de autenticação.", "unavailable");
+
+    throw new AuthApiError(
+      "Não foi possível contactar o servidor de autenticação.",
+      "unavailable",
+    );
   }
 }
 
-export async function login(email: string, password: string): Promise<SessionUser> {
+export async function login(
+  email: string,
+  password: string,
+): Promise<SessionUser> {
   try {
-    return await parseResponse(await fetch("/api/v1/auth/login", {
-      method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
+    const csrfToken = await getCsrfToken();
+
+    const response = await fetch("/api/v1/auth/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrfToken,
+      },
       body: JSON.stringify({ email, password }),
-    }), "login");
+    });
+
+    return await parseResponse(response, "login");
   } catch (error) {
     if (error instanceof AuthApiError) throw error;
-    throw new AuthApiError("Não foi possível contactar o servidor de autenticação.", "unavailable");
+
+    throw new AuthApiError(
+      "Não foi possível contactar o servidor de autenticação.",
+      "unavailable",
+    );
   }
 }
 
 export async function logout(): Promise<void> {
-  const response = await fetch("/api/v1/auth/logout", { method: "POST", credentials: "same-origin" });
-  if (!response.ok) throw new Error("Não foi possível terminar a sessão. Tente novamente.");
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch("/api/v1/auth/logout", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      "X-CSRFToken": csrfToken,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      "Não foi possível terminar a sessão. Tente novamente.",
+    );
+  }
 }
