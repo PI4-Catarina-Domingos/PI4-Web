@@ -21,6 +21,23 @@ type Work = {
   id:string; orderId:string; typeId:string; typeName:string; deadline:string; priority:string; notes:string;
   stages:WorkStage[]; executions:StageExecution[]; status:WorkStatus; responsible:string; history:WorkHistoryEvent[];
 };
+// PROTÓTIPO PRESERVADO DO COMMIT df677d1: estes tipos, fixtures e componentes
+// de pacientes não são roteados pelo App até existir uma API persistente própria.
+type Patient = {
+  id: string;
+  name: string;
+  gender: "Feminino" | "Masculino" | "Outro";
+  age: number;
+  birthDate: string;
+  phone: string;
+  email: string;
+  nif: string;
+  notes: string;
+  teeth: number[];
+  primaryClinic: string;
+  doctors: string[];
+};
+
 type Order = {
   id: string;
   doctor: string;
@@ -122,6 +139,80 @@ const doctorPatients: Record<string,string[]> = {};
 const allDoctors=[...new Set(Object.values(clinicDoctors).flat())];
 const allPatients=[...new Set(Object.values(doctorPatients).flat())];
 
+const prototypePatientFixtures: Patient[] = [
+  {
+    id: "PT-0142",
+    name: "Maria Silva",
+    gender: "Feminino",
+    age: 58,
+    birthDate: "14/05/1968",
+    phone: "+351 912 345 678",
+    email: "maria.silva@exemplo.pt",
+    nif: "234 567 891",
+    notes: "Paciente com sensibilidade gengival no quadrante superior direito. Histórico de bruxismo noturno moderado.",
+    teeth: [11, 12, 21, 14, 15],
+    primaryClinic: "Clínica Dentária Viseu",
+    doctors: ["Dr. João Silva", "Dr. Ricardo Costa"],
+  },
+  {
+    id: "PT-0145",
+    name: "José Santos",
+    gender: "Masculino",
+    age: 64,
+    birthDate: "22/11/1962",
+    phone: "+351 923 456 789",
+    email: "jose.santos@exemplo.pt",
+    nif: "198 765 432",
+    notes: "Reabilitação total com prótese híbrida. Oclusão classe II.",
+    teeth: [13, 12, 11, 21, 22, 23],
+    primaryClinic: "Clínica Sorriso",
+    doctors: ["Dra. Marta Almeida", "Dr. Luís Teixeira"],
+  },
+  {
+    id: "PT-0146",
+    name: "Ana Ferreira",
+    gender: "Feminino",
+    age: 42,
+    birthDate: "03/09/1984",
+    phone: "+351 934 567 890",
+    email: "ana.ferreira@exemplo.pt",
+    nif: "245 890 123",
+    notes: "Múltiplos trabalhos em curso (coroa, ponte e goteira de proteção). Atenção à linha de sorriso.",
+    teeth: [24, 25, 26, 36, 46],
+    primaryClinic: "Centro Médico Dentário Lafões",
+    doctors: ["Dr. Ricardo Costa", "Dra. Inês Melo", "Dra. Leonor Reis"],
+  },
+  {
+    id: "PT-0151",
+    name: "Rita Lopes",
+    gender: "Feminino",
+    age: 27,
+    birthDate: "18/02/1999",
+    phone: "+351 965 123 456",
+    email: "rita.lopes@exemplo.pt",
+    nif: "267 891 234",
+    notes: "Tratamento ortodôntico em finalização. Goteira de contenção transparente prescrita.",
+    teeth: [11, 21, 31, 41],
+    primaryClinic: "Clínica Dentária Viseu",
+    doctors: ["Dra. Leonor Reis", "Dr. João Silva"],
+  },
+  {
+    id: "PT-0138",
+    name: "Luís Martins",
+    gender: "Masculino",
+    age: 51,
+    birthDate: "30/07/1975",
+    phone: "+351 918 765 432",
+    email: "luis.martins@exemplo.pt",
+    nif: "213 456 789",
+    notes: "Prótese esquelética inferior com ganchos estéticos. Apoio oclusal em 34 e 44.",
+    teeth: [34, 35, 36, 44, 45, 46],
+    primaryClinic: "Clínica Sorriso",
+    doctors: ["Dr. Luís Teixeira", "Dra. Marta Almeida"],
+  },
+];
+
+void prototypePatientFixtures;
 const portalNotificationSeed: Array<{title:string;text:string;time:string;order:string;icon:IconName}> = [];
 const nav = [
   { label: "Visão geral", icon: "grid" as IconName, page: "dashboard" },
@@ -386,10 +477,821 @@ function AccessDenied({setPage}:{setPage:(p:string)=>void}) { return <div classN
 
 function ClientDetail({setPage,openDoctor}:{setPage:(p:string)=>void;openDoctor:(name:string)=>void}) { return <div className="page detail-page"><Breadcrumbs items={[{label:"Clientes / Clínicas",onClick:()=>setPage("clients")},{label:"Clínica Dentária Viseu"}]}/><div className="client-hero"><Avatar initials="CV"/><div><Badge tone="accent">Clínica cliente</Badge><h1>Clínica Dentária Viseu</h1><p>Cliente do laboratório desde março de 2024</p></div><Badge tone="neutral">Consulta</Badge></div><div className="directory-stats"><div><small>TRABALHOS ATIVOS</small><strong>8</strong></div><div><small>CONCLUÍDOS</small><strong>42</strong></div><div><small>MÉDICOS ASSOCIADOS</small><strong>2</strong></div></div><div className="client-grid"><main><section className="panel"><SectionHeader title="Trabalhos ativos" action={<button className="text-btn" onClick={()=>setPage("jobs")}>Ver todos <Icon name="chevron"/></button>}/>{jobs.slice(0,3).map(j=><button className="client-job" key={j.id} onClick={()=>setPage("job-detail")}><span><b>{j.work}</b><small>{j.id} · {j.patient}</small></span><Badge tone="progress">{j.state}</Badge><span><small>Prazo</small><b>{j.deadline}</b></span><Icon name="chevron"/></button>)}</section></main><aside><section className="panel"><SectionHeader title="Dados da clínica"/><div className="stacked-info"><Info label="NIF" value="509 482 173"/><Info label="Email" value="geral@clinicaviseu.pt"/><Info label="Telefone" value="+351 232 000 418"/><Info label="Morada" value="Av. Alberto Sampaio, 120 · Viseu"/></div></section><section className="panel"><SectionHeader title="Médicos associados"/>{["Dr. João Silva","Dra. Leonor Reis"].map(n=><button className="doctor doctor-link" key={n} onClick={()=>openDoctor(n)}><Avatar initials={n.split(" ").slice(1).map(x=>x[0]).join("")} small/><span><b>{n}</b><small>Consultar pacientes associados</small></span><Icon name="chevron"/></button>)}</section></aside></div></div>; }
 
-function DoctorDetail({setPage,role,doctor}:{setPage:(page:string)=>void;role:Role;doctor:string}) {
+function DoctorDetail({setPage,role,doctor,patientsData,openPatient}:{setPage:(page:string)=>void;role:Role;doctor:string;patientsData?:Patient[];openPatient?:(patient:Patient)=>void}) {
   const clinics=Object.entries(clinicDoctors).filter(([,doctors])=>doctors.includes(doctor)).map(([clinic])=>clinic);
   const patients=doctorPatients[doctor]||[];
-  return <div className="page detail-page"><Breadcrumbs items={[{label:"Médicos",onClick:()=>setPage("doctors")},{label:doctor}]}/><div className="client-hero"><Avatar initials={doctor.split(" ").filter(part=>!part.includes(".")).map(part=>part[0]).join("")}/><div><Badge tone="accent">Médico dentista</Badge><h1>{doctor}</h1><p>Associado a {clinics.join(" · ")} · dados fictícios</p></div><Badge tone={role==="admin"?"success":"neutral"}>{role==="admin"?"Acesso administrativo":"Consulta técnica"}</Badge></div><div className="client-grid"><main><section className="panel"><SectionHeader title="Pacientes associados" subtitle="Relações demonstrativas não exclusivas" action={<button className="text-btn" onClick={()=>setPage("patients")}>Pesquisar pacientes <Icon name="chevron"/></button>}/>{patients.map((patient,index)=><div className="related-patient" key={patient}><span className="mono">PT-{index?"0151":"0142"}</span><div><b>{patient}</b><small>Pode estar associado a outros médicos</small></div><Badge tone="neutral">{index?"1 trabalho":"2 trabalhos"}</Badge></div>)}</section><section className="panel"><SectionHeader title="Encomendas associadas"/>{orders.filter(order=>order.doctor===doctor).map(order=><button className="client-job" key={order.id} onClick={()=>setPage("order-detail")}><span><b>{order.id}</b><small>{order.patient} · {order.client}</small></span><Badge tone="progress">{order.state}</Badge><span><small>Prazo</small><b>{order.deadline}</b></span><Icon name="chevron"/></button>)}</section></main><aside><section className="panel"><SectionHeader title="Contexto profissional"/><div className="stacked-info"><Info label="Clínicas demonstradas" value={clinics.join(" · ")||"Por associar"}/><Info label="Contacto" value={`${doctor.toLowerCase().replace(/dr(a)?\\. /,"").replace(" ",".")}@demo.pt`}/><Info label="Permissão" value={role==="admin"?"Consulta global":"Informação técnica necessária"}/></div></section><section className="panel permission-note"><Icon name="lock"/><p>As associações são demonstrativas e não definem exclusividade entre médicos, clínicas e pacientes.</p></section></aside></div></div>;
+  return <div className="page detail-page"><Breadcrumbs items={[{label:"Médicos",onClick:()=>setPage("doctors")},{label:doctor}]}/><div className="client-hero"><Avatar initials={doctor.split(" ").filter(part=>!part.includes(".")).map(part=>part[0]).join("")}/><div><Badge tone="accent">Médico dentista</Badge><h1>{doctor}</h1><p>Associado a {clinics.join(" · ")} · dados fictícios</p></div><Badge tone={role==="admin"?"success":"neutral"}>{role==="admin"?"Acesso administrativo":"Consulta técnica"}</Badge></div><div className="client-grid"><main><section className="panel"><SectionHeader title="Pacientes associados" subtitle="Relações demonstrativas não exclusivas" action={<button className="text-btn" onClick={()=>setPage("patients")}>Pesquisar pacientes <Icon name="chevron"/></button>}/>{patients.map((patient,index)=><button className="related-patient" key={patient} onClick={()=>{const found=patientsData?.find(p=>p.name===patient);if(found&&openPatient){openPatient(found)}else{setPage("patients")}}} style={{border:"none",background:"transparent",cursor:"pointer",textAlign:"left",width:"100%",padding:"8px 0"}}><span className="mono">PT-{index?"0151":"0142"}</span><div><b>{patient}</b><small>Pode estar associado a outros médicos</small></div><Badge tone="neutral">{index?"1 trabalho":"2 trabalhos"}</Badge></button>)}</section><section className="panel"><SectionHeader title="Encomendas associadas"/>{orders.filter(order=>order.doctor===doctor).map(order=><button className="client-job" key={order.id} onClick={()=>setPage("order-detail")}><span><b>{order.id}</b><small>{order.patient} · {order.client}</small></span><Badge tone="progress">{order.state}</Badge><span><small>Prazo</small><b>{order.deadline}</b></span><Icon name="chevron"/></button>)}</section></main><aside><section className="panel"><SectionHeader title="Contexto profissional"/><div className="stacked-info"><Info label="Clínicas demonstradas" value={clinics.join(" · ")||"Por associar"}/><Info label="Contacto" value={`${doctor.toLowerCase().replace(/dr(a)?\\. /,"").replace(" ",".")}@demo.pt`}/><Info label="Permissão" value={role==="admin"?"Consulta global":"Informação técnica necessária"}/></div></section><section className="panel permission-note"><Icon name="lock"/><p>As associações são demonstrativas e não definem exclusividade entre médicos, clínicas e pacientes.</p></section></aside></div></div>;
+}
+
+
+function PatientsPage({
+  patients,
+  openPatient,
+  onNewPatient,
+  ordersData,
+  openOrder,
+  openDoctor,
+}: {
+  patients: Patient[];
+  openPatient: (patient: Patient) => void;
+  onNewPatient: (patient: Patient) => void;
+  ordersData: Order[];
+  openOrder: (id: string) => void;
+  openDoctor: (name: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [genderFilter, setGenderFilter] = useState("Todos");
+  const [clinicFilter, setClinicFilter] = useState("Todas");
+  const [modal, setModal] = useState(false);
+
+  // Form modal
+  const [newName, setNewName] = useState("");
+  const [newGender, setNewGender] = useState<"Feminino" | "Masculino" | "Outro">("Feminino");
+  const [newAge, setNewAge] = useState("35");
+  const [newClinic, setNewClinic] = useState("Clínica Dentária Viseu");
+  const [newDoctor, setNewDoctor] = useState("Dr. João Silva");
+  const [newPhone, setNewPhone] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newNif, setNewNif] = useState("");
+  const [newNotes, setNewNotes] = useState("");
+  const [formError, setFormError] = useState("");
+
+  const clinicsList = Array.from(new Set(patients.map(p => p.primaryClinic)));
+
+  const filtered = patients.filter(p => {
+    const q = query.toLowerCase();
+    const matchesQuery =
+      p.name.toLowerCase().includes(q) ||
+      p.id.toLowerCase().includes(q) ||
+      p.primaryClinic.toLowerCase().includes(q) ||
+      p.nif.toLowerCase().includes(q) ||
+      p.doctors.some(d => d.toLowerCase().includes(q));
+    const matchesGender = genderFilter === "Todos" || p.gender === genderFilter;
+    const matchesClinic = clinicFilter === "Todas" || p.primaryClinic === clinicFilter;
+    return matchesQuery && matchesGender && matchesClinic;
+  });
+
+  const allActiveWorksCount = ordersData
+    .filter(o => o.status !== "Concluído")
+    .reduce((acc, o) => acc + o.works.filter(w => w.status !== "Concluído").length, 0);
+
+  const totalIntervenedTeeth = Array.from(new Set(patients.flatMap(p => p.teeth))).length;
+
+  const handleCreate = () => {
+    if (!newName.trim()) {
+      setFormError("O nome do paciente é obrigatório.");
+      return;
+    }
+    const ageNum = parseInt(newAge, 10);
+    if (isNaN(ageNum) || ageNum <= 0) {
+      setFormError("Introduza uma idade válida.");
+      return;
+    }
+    const nextId = `PT-${String(160 + patients.length).padStart(4, "0")}`;
+    const newPat: Patient = {
+      id: nextId,
+      name: newName.trim(),
+      gender: newGender,
+      age: ageNum,
+      birthDate: `${new Date().getFullYear() - ageNum}`,
+      phone: newPhone.trim() || "+351 900 000 000",
+      email: newEmail.trim() || `${newName.toLowerCase().replace(/\s+/g, ".")}@exemplo.pt`,
+      nif: newNif.trim() || "999 999 999",
+      notes: newNotes.trim() || "Novo paciente registado no sistema.",
+      teeth: [11, 21],
+      primaryClinic: newClinic,
+      doctors: [newDoctor],
+    };
+    onNewPatient(newPat);
+    setModal(false);
+    setNewName("");
+    setNewNotes("");
+    setFormError("");
+  };
+
+  return (
+    <div className="page">
+      <div className="page-title">
+        <div>
+          <p className="eyebrow">GESTÃO CLÍNICA</p>
+          <h1>Pacientes</h1>
+          <p>Fichas individuais de pacientes, histórico de reabilitações e odontogramas associados.</p>
+        </div>
+        <Button icon="plus" onClick={() => { setFormError(""); setModal(true); }}>
+          Novo paciente
+        </Button>
+      </div>
+
+      <div className="directory-stats">
+        <div>
+          <small>TOTAL PACIENTES</small>
+          <strong>{patients.length}</strong>
+        </div>
+        <div>
+          <small>TRABALHOS ATIVOS</small>
+          <strong>{allActiveWorksCount}</strong>
+        </div>
+        <div>
+          <small>DENTES COM INTERVENÇÃO</small>
+          <strong>{totalIntervenedTeeth}</strong>
+        </div>
+        <div>
+          <small>CLÍNICAS COM PACIENTES</small>
+          <strong>{clinicsList.length}</strong>
+        </div>
+      </div>
+
+      <div className="panel table-panel">
+        <div className="filters" style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+          <label className="filter-search" style={{ flex: 1, minWidth: "220px" }}>
+            <Icon name="search" />
+            <input
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Pesquisar por nome, identificador, clínica ou médico..."
+            />
+          </label>
+          <select
+            value={genderFilter}
+            onChange={e => setGenderFilter(e.target.value)}
+            style={{ width: "auto", minWidth: "140px" }}
+          >
+            <option value="Todos">Todos os géneros</option>
+            <option value="Feminino">Feminino</option>
+            <option value="Masculino">Masculino</option>
+            <option value="Outro">Outro</option>
+          </select>
+          <select
+            value={clinicFilter}
+            onChange={e => setClinicFilter(e.target.value)}
+            style={{ width: "auto", minWidth: "160px" }}
+          >
+            <option value="Todas">Todas as clínicas</option>
+            {clinicsList.map(c => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <Badge tone="neutral">{filtered.length} {filtered.length === 1 ? "paciente" : "pacientes"}</Badge>
+        </div>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Paciente</th>
+                <th>Demografia</th>
+                <th>Clínica Principal</th>
+                <th>Médicos Associados</th>
+                <th>Trabalhos</th>
+                <th>Odontograma</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(p => {
+                const patientOrders = ordersData.filter(o => o.patient.toLowerCase() === p.name.toLowerCase());
+                const patientWorksCount = patientOrders.reduce((sum, o) => sum + o.works.length, 0);
+                const hasActiveWorks = patientOrders.some(o => o.works.some(w => w.status !== "Concluído"));
+
+                return (
+                  <tr
+                    key={p.id}
+                    onClick={() => openPatient(p)}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <td>
+                      <span className="person">
+                        <Avatar initials={p.name.split(" ").map(x => x[0]).slice(0, 2).join("")} />
+                        <span>
+                          <b>{p.name}</b>
+                          <small className="mono" style={{ color: "var(--accent)", fontSize: "9px" }}>{p.id}</small>
+                        </span>
+                      </span>
+                    </td>
+                    <td>
+                      <span style={{ fontSize: "11px" }}>{p.age} anos · {p.gender}</span>
+                    </td>
+                    <td>
+                      <span style={{ fontSize: "11px", fontWeight: 500 }}>{p.primaryClinic}</span>
+                    </td>
+                    <td>
+                      <span style={{ fontSize: "11px", color: "var(--muted)" }}>{p.doctors.join(" · ")}</span>
+                    </td>
+                    <td>
+                      <Badge tone={hasActiveWorks ? "progress" : "success"}>
+                        {patientWorksCount} {patientWorksCount === 1 ? "trabalho" : "trabalhos"}
+                      </Badge>
+                    </td>
+                    <td>
+                      <span style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+                        <Icon name="tooth" size={14} />
+                        <span style={{ fontSize: "11px", fontWeight: 600 }}>{p.teeth.length} dentes</span>
+                      </span>
+                    </td>
+                    <td>
+                      <span className="icon-btn" title="Ver ficha clínica"><Icon name="chevron" /></span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {filtered.length === 0 && (
+          <EmptyState title="Sem pacientes encontrados" text="Não foi encontrado nenhum registo com os filtros selecionados." />
+        )}
+      </div>
+
+      {modal && (
+        <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(false); }}>
+          <div className="modal" style={{ maxWidth: "560px" }}>
+            <div className="modal-head">
+              <span className="modal-icon"><Icon name="plus" /></span>
+              <div>
+                <h2>Novo Paciente</h2>
+                <p>Registo clínico e dados demográficos essenciais para novas encomendas.</p>
+              </div>
+              <button className="icon-btn" onClick={() => setModal(false)}><Icon name="x" /></button>
+            </div>
+            <div className="modal-body">
+              {formError && (
+                <div className="inline-feedback" style={{ color: "var(--danger)", borderLeftColor: "var(--danger)" }}>
+                  <Icon name="alert" />
+                  <span>{formError}</span>
+                </div>
+              )}
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "12px" }}>
+                <label>
+                  <span>Nome do paciente <em>Obrigatório</em></span>
+                  <input
+                    autoFocus
+                    value={newName}
+                    onChange={e => setNewName(e.target.value)}
+                    placeholder="Ex.: Carolina Mendonça"
+                  />
+                </label>
+                <label>
+                  <span>Idade <em>Obrigatório</em></span>
+                  <input
+                    type="number"
+                    value={newAge}
+                    onChange={e => setNewAge(e.target.value)}
+                    min={1}
+                    max={120}
+                  />
+                </label>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <label>
+                  <span>Sexo <em>Obrigatório</em></span>
+                  <select value={newGender} onChange={e => setNewGender(e.target.value as any)}>
+                    <option value="Feminino">Feminino</option>
+                    <option value="Masculino">Masculino</option>
+                    <option value="Outro">Outro</option>
+                  </select>
+                </label>
+                <label>
+                  <span>NIF</span>
+                  <input
+                    value={newNif}
+                    onChange={e => setNewNif(e.target.value)}
+                    placeholder="Ex.: 254 123 987"
+                  />
+                </label>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <label>
+                  <span>Clínica habitual</span>
+                  <select value={newClinic} onChange={e => setNewClinic(e.target.value)}>
+                    {clinics.map(c => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Médico dentista responsável</span>
+                  <select value={newDoctor} onChange={e => setNewDoctor(e.target.value)}>
+                    <option value="Dr. João Silva">Dr. João Silva</option>
+                    <option value="Dra. Leonor Reis">Dra. Leonor Reis</option>
+                    <option value="Dra. Marta Almeida">Dra. Marta Almeida</option>
+                    <option value="Dr. Luís Teixeira">Dr. Luís Teixeira</option>
+                    <option value="Dr. Ricardo Costa">Dr. Ricardo Costa</option>
+                    <option value="Dra. Inês Melo">Dra. Inês Melo</option>
+                  </select>
+                </label>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <label>
+                  <span>Contacto telefónico</span>
+                  <input
+                    value={newPhone}
+                    onChange={e => setNewPhone(e.target.value)}
+                    placeholder="+351 9xx xxx xxx"
+                  />
+                </label>
+                <label>
+                  <span>Email de contacto</span>
+                  <input
+                    value={newEmail}
+                    onChange={e => setNewEmail(e.target.value)}
+                    placeholder="paciente@exemplo.pt"
+                  />
+                </label>
+              </div>
+
+              <label>
+                <span>Notas clínicas iniciais</span>
+                <textarea
+                  value={newNotes}
+                  onChange={e => setNewNotes(e.target.value)}
+                  placeholder="Informação relevante sobre oclusão, alergias a materiais ou histórico protético..."
+                />
+              </label>
+            </div>
+            <div className="modal-actions">
+              <Button variant="secondary" onClick={() => setModal(false)}>Cancelar</Button>
+              <Button onClick={handleCreate}>Guardar paciente</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PatientDetail({
+  patient,
+  setPage,
+  ordersData,
+  openOrder,
+  openWork,
+  openDoctor,
+  updatePatient,
+  notify,
+}: {
+  patient: Patient;
+  setPage: (p: string) => void;
+  ordersData: Order[];
+  openOrder: (id: string) => void;
+  openWork: (id: string) => void;
+  openDoctor: (name: string) => void;
+  updatePatient: (p: Patient) => void;
+  notify: (msg: string) => void;
+}) {
+  const [activeTab, setActiveTab] = useState<"odontograma" | "trabalhos" | "notas" | "ficheiros">("odontograma");
+  const [selectedTeeth, setSelectedTeeth] = useState<number[]>(patient.teeth);
+  const [newNoteText, setNewNoteText] = useState("");
+  const [newNoteVisible, setNewNoteVisible] = useState(false);
+  const [notesList, setNotesList] = useState<{ id: string; author: string; time: string; text: string; internal: boolean }[]>([
+    { id: "pn-1", author: "Dr. João Silva", time: "28 Set 2026", text: "Paciente com boa densidade óssea. Confirmar mordida na próxima consulta.", internal: false },
+    { id: "pn-2", author: "Catarina Domingos", time: "02 Out 2026", text: "Atenção: utilizar compósito translúcido para melhor mimetismo estético com os dentes adjacentes.", internal: true },
+  ]);
+  const [fileFilter, setFileFilter] = useState("Todos");
+  const [uploadedFiles, setUploadedFiles] = useState<{ name: string; type: "STL" | "JPG" | "PDF"; size: string; date: string; internal: boolean }[]>([
+    { name: `scan_maxilar_${patient.id.toLowerCase()}.stl`, type: "STL", size: "18,4 MB", date: "28 Set 2026", internal: false },
+    { name: `foto_oclusal_${patient.id.toLowerCase()}.jpg`, type: "JPG", size: "4,1 MB", date: "28 Set 2026", internal: true },
+    { name: `ficha_clinica_${patient.id.toLowerCase()}.pdf`, type: "PDF", size: "850 KB", date: "28 Set 2026", internal: true },
+  ]);
+
+  const upper = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
+  const lower = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+
+  const toggleTooth = (n: number) => {
+    setSelectedTeeth(curr => curr.includes(n) ? curr.filter(x => x !== n) : [...curr, n]);
+  };
+
+  const saveOdontogram = () => {
+    updatePatient({ ...patient, teeth: selectedTeeth });
+    notify("Odontograma do paciente atualizado com sucesso.");
+  };
+
+  const handleAddNote = () => {
+    if (!newNoteText.trim()) return;
+    setNotesList([
+      {
+        id: `pn-${Date.now()}`,
+        author: "Catarina Domingos",
+        time: "Hoje · Agora",
+        text: newNoteText.trim(),
+        internal: !newNoteVisible,
+      },
+      ...notesList,
+    ]);
+    setNewNoteText("");
+    notify("Nota clínica registada com sucesso.");
+  };
+
+  const handleSimulateUpload = () => {
+    const newFile = {
+      name: `scan_adicional_${Date.now().toString().slice(-4)}.stl`,
+      type: "STL" as const,
+      size: "14,8 MB",
+      date: "Hoje",
+      internal: false,
+    };
+    setUploadedFiles([newFile, ...uploadedFiles]);
+    notify("Ficheiro STL carregado e associado ao paciente.");
+  };
+
+  // Find all orders and works for this patient
+  const patientOrders = ordersData.filter(o => o.patient.toLowerCase() === patient.name.toLowerCase());
+  const patientWorks = patientOrders.flatMap(o => o.works.map(w => ({ ...w, orderDate: o.date, clinicName: clinicName(o.clinicId), doctor: o.doctor })));
+
+  return (
+    <div className="page detail-page">
+      <Breadcrumbs
+        items={[
+          { label: "Pacientes", onClick: () => setPage("patients") },
+          { label: patient.name },
+        ]}
+      />
+
+      <div className="client-hero">
+        <Avatar initials={patient.name.split(" ").map(x => x[0]).slice(0, 2).join("")} />
+        <div>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "4px" }}>
+            <Badge tone="accent">Paciente · {patient.id}</Badge>
+            <Badge tone="neutral">{patient.gender}</Badge>
+            <Badge tone="success">Ativo</Badge>
+          </div>
+          <h1>{patient.name}</h1>
+          <p>{patient.age} anos · NIF: {patient.nif} · {patient.primaryClinic}</p>
+        </div>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <Button variant="secondary" icon="arrow" onClick={() => setPage("order-new")}>
+            Nova encomenda
+          </Button>
+        </div>
+      </div>
+
+      <div className="file-tabs" style={{ marginBottom: "18px" }}>
+        {[
+          { id: "odontograma", label: "Odontograma & Resumo" },
+          { id: "trabalhos", label: `Trabalhos & Encomendas (${patientWorks.length})` },
+          { id: "notas", label: `Notas Clínicas (${notesList.length})` },
+          { id: "ficheiros", label: `Ficheiros & STL (${uploadedFiles.length})` },
+        ].map(t => (
+          <button
+            key={t.id}
+            className={activeTab === t.id ? "active" : ""}
+            onClick={() => setActiveTab(t.id as any)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "odontograma" && (
+        <div className="client-grid">
+          <main>
+            {/* Interactive Patient Odontogram */}
+            <section className="panel odontogram-panel">
+              <SectionHeader
+                title="Odontograma Clínico do Paciente"
+                subtitle="Mapa dentário anatómico com dentes sob tratamento ou intervencionados"
+                action={
+                  <Button variant="secondary" icon="check" onClick={saveOdontogram}>
+                    Guardar odontograma
+                  </Button>
+                }
+              />
+              <div className="arch-label">ARCADA SUPERIOR (MAXILAR)</div>
+              <div className="teeth-row upper">
+                {upper.map(n => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => toggleTooth(n)}
+                    className={selectedTeeth.includes(n) ? "selected" : ""}
+                    title={`Dente ${n}`}
+                  >
+                    <Icon name="tooth" size={28} />
+                    <span>{n}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="mouth-divider">
+                <span>DIREITA</span>
+                <i />
+                <span>ESQUERDA</span>
+              </div>
+              <div className="teeth-row lower">
+                {lower.map(n => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => toggleTooth(n)}
+                    className={selectedTeeth.includes(n) ? "selected" : ""}
+                    title={`Dente ${n}`}
+                  >
+                    <Icon name="tooth" size={28} />
+                    <span>{n}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="arch-label">ARCADA INFERIOR (MANDÍBULA)</div>
+
+              <div className="odontogram-summary">
+                <div>
+                  <small>DENTES SELECIONADOS</small>
+                  <strong>{selectedTeeth.length}</strong>
+                </div>
+                <div className="selected-list">
+                  {selectedTeeth.slice().sort((a, b) => a - b).map(n => (
+                    <span key={n}>
+                      {n}
+                      <button type="button" onClick={() => toggleTooth(n)}>
+                        <Icon name="x" size={12} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Active works for patient */}
+            <section className="panel">
+              <SectionHeader
+                title="Trabalhos Atuais em Produção"
+                subtitle="Trabalhos protéticos em curso no laboratório para este paciente"
+              />
+              {patientWorks.length > 0 ? (
+                patientWorks.map(w => (
+                  <button
+                    type="button"
+                    className="client-job"
+                    key={w.id}
+                    onClick={() => openWork(w.id)}
+                  >
+                    <span>
+                      <b>{w.typeName}</b>
+                      <small className="mono">{w.id} · {w.notes || "Sem notas adicionais"}</small>
+                    </span>
+                    <Badge tone={w.status === "Concluído" ? "success" : w.status === "Em pausa" ? "paused" : "progress"}>
+                      {w.status}
+                    </Badge>
+                    <span>
+                      <small>Responsável</small>
+                      <b>{w.responsible || "A aguardar atribuição"}</b>
+                    </span>
+                    <span>
+                      <small>Prazo</small>
+                      <b className="mono">{w.deadline}</b>
+                    </span>
+                    <Icon name="chevron" />
+                  </button>
+                ))
+              ) : (
+                <div style={{ padding: "20px", textAlign: "center", color: "var(--muted)", fontSize: "11px" }}>
+                  Nenhum trabalho registado para este paciente até ao momento.
+                </div>
+              )}
+            </section>
+          </main>
+
+          <aside>
+            <section className="panel">
+              <SectionHeader title="Dados Pessoais & Clínicos" />
+              <div className="stacked-info">
+                <Info label="Identificador" value={patient.id} />
+                <Info label="Nome Completo" value={patient.name} />
+                <Info label="Idade / Sexo" value={`${patient.age} anos · ${patient.gender}`} />
+                <Info label="Data de Nascimento" value={patient.birthDate} />
+                <Info label="NIF" value={patient.nif} />
+                <Info label="Contacto" value={patient.phone} />
+                <Info label="Email" value={patient.email} />
+              </div>
+            </section>
+
+            <section className="panel">
+              <SectionHeader title="Médicos Associados" />
+              {patient.doctors.map(doc => (
+                <button
+                  type="button"
+                  className="doctor doctor-link"
+                  key={doc}
+                  onClick={() => openDoctor(doc)}
+                >
+                  <Avatar initials={doc.split(" ").slice(1).map(x => x[0]).join("")} small />
+                  <span>
+                    <b>{doc}</b>
+                    <small>Consultar ficha do médico</small>
+                  </span>
+                  <Icon name="chevron" />
+                </button>
+              ))}
+            </section>
+
+            <section className="panel">
+              <SectionHeader title="Clínica Principal" />
+              <div className="stacked-info">
+                <Info label="Entidade" value={patient.primaryClinic} />
+                <Info label="Origem habitual" value="Portal da Clínica" />
+              </div>
+            </section>
+
+            <section className="panel">
+              <SectionHeader title="Observações Gerais" />
+              <p style={{ fontSize: "11px", color: "var(--muted)", margin: "0", lineHeight: "1.6" }}>
+                {patient.notes}
+              </p>
+            </section>
+          </aside>
+        </div>
+      )}
+
+      {activeTab === "trabalhos" && (
+        <section className="panel table-panel">
+          <SectionHeader
+            title="Histórico de Encomendas & Trabalhos"
+            subtitle="Todas as encomendas e trabalhos protéticos associados a este paciente"
+            action={
+              <Button icon="plus" onClick={() => setPage("order-new")}>
+                Criar encomenda para este paciente
+              </Button>
+            }
+          />
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Encomenda</th>
+                  <th>Trabalho</th>
+                  <th>Tipo</th>
+                  <th>Clínica</th>
+                  <th>Médico</th>
+                  <th>Responsável</th>
+                  <th>Prazo</th>
+                  <th>Estado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {patientWorks.map(w => (
+                  <tr key={w.id} onClick={() => openWork(w.id)} style={{ cursor: "pointer" }}>
+                    <td><b className="mono">{w.orderId}</b></td>
+                    <td><b>{w.id}</b></td>
+                    <td>{w.typeName}</td>
+                    <td>{w.clinicName}</td>
+                    <td>{w.doctor}</td>
+                    <td>{w.responsible || "Por atribuir"}</td>
+                    <td><span className="mono">{w.deadline}</span></td>
+                    <td>
+                      <Badge tone={w.status === "Concluído" ? "success" : w.status === "Em pausa" ? "paused" : "progress"}>
+                        {w.status}
+                      </Badge>
+                    </td>
+                    <td><Icon name="chevron" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {activeTab === "notas" && (
+        <div className="notes-layout">
+          <main className="panel">
+            <SectionHeader
+              title="Notas Clínicas e Laboratoriais"
+              subtitle="Comunicação interna do laboratório e instruções partilhadas com a clínica"
+            />
+            {notesList.map(n => (
+              <div key={n.id} className={`note ${n.internal ? "internal" : "client"}`}>
+                <div className="note-top">
+                  <Badge tone={n.internal ? "paused" : "accent"}>
+                    <Icon name={n.internal ? "lock" : "eye"} size={12} />
+                    {n.internal ? "Nota Interna (Apenas Laboratório)" : "Nota Partilhada com o Cliente"}
+                  </Badge>
+                  <span className="mono muted">{n.time}</span>
+                </div>
+                <p>{n.text}</p>
+                <div>
+                  <Avatar initials={n.author.split(" ").map(x => x[0]).join("")} small />
+                  <span>
+                    <b>{n.author}</b>
+                    <small>{n.time}</small>
+                  </span>
+                </div>
+                {n.internal && (
+                  <small className="privacy">
+                    <Icon name="lock" size={12} /> O cliente/clínica não tem acesso a esta nota interna
+                  </small>
+                )}
+              </div>
+            ))}
+          </main>
+
+          <aside className="panel add-note">
+            <SectionHeader title="Adicionar Nota Clínica" />
+            <label>
+              <span>Conteúdo da nota</span>
+              <textarea
+                value={newNoteText}
+                onChange={e => setNewNoteText(e.target.value)}
+                placeholder="Indique observações sobre a anatomia, cor, oclusão ou ajustes técnicos..."
+              />
+            </label>
+            <div className="visibility-choice">
+              <button
+                type="button"
+                className={!newNoteVisible ? "active" : ""}
+                onClick={() => setNewNoteVisible(false)}
+              >
+                <Icon name="lock" />
+                <span>
+                  <b>Interna</b>
+                  <small>Apenas visível à equipa do laboratório</small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={newNoteVisible ? "active" : ""}
+                onClick={() => setNewNoteVisible(true)}
+              >
+                <Icon name="eye" />
+                <span>
+                  <b>Visível ao cliente</b>
+                  <small>Partilhada no portal com o médico/clínica</small>
+                </span>
+              </button>
+            </div>
+            <Button onClick={handleAddNote} disabled={!newNoteText.trim()}>
+              Adicionar nota
+            </Button>
+          </aside>
+        </div>
+      )}
+
+      {activeTab === "ficheiros" && (
+        <div className="files-layout">
+          <main className="panel">
+            <SectionHeader
+              title="Ficheiros Clínicos & Scans 3D"
+              subtitle={`${uploadedFiles.length} ficheiros associados a ${patient.name}`}
+              action={<Button icon="upload" onClick={handleSimulateUpload}>Carregar ficheiro</Button>}
+            />
+            <div className="file-tabs">
+              {["Todos", "STL", "Fotografias", "Documentos"].map(f => (
+                <button
+                  key={f}
+                  className={fileFilter === f ? "active" : ""}
+                  onClick={() => setFileFilter(f)}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+
+            {uploadedFiles
+              .filter(f => {
+                if (fileFilter === "STL") return f.type === "STL";
+                if (fileFilter === "Fotografias") return f.type === "JPG";
+                if (fileFilter === "Documentos") return f.type === "PDF";
+                return true;
+              })
+              .map(f => (
+                <div key={f.name} className="file-row">
+                  <span className={`file-type ${f.type.toLowerCase()}`}>{f.type}</span>
+                  <div>
+                    <b>{f.name}</b>
+                    <small>{f.size} · {f.date} · {patient.name}</small>
+                  </div>
+                  <Badge tone={f.internal ? "paused" : "accent"}>
+                    <Icon name={f.internal ? "lock" : "eye"} size={12} />
+                    {f.internal ? "Interno" : "Cliente"}
+                  </Badge>
+                  <span className="icon-btn"><Icon name="file" /></span>
+                </div>
+              ))}
+          </main>
+
+          <aside>
+            <section className="upload-zone panel" onClick={handleSimulateUpload}>
+              <span><Icon name="upload" size={24} /></span>
+              <b>Arraste ficheiros do paciente para aqui</b>
+              <p>ou clique para selecionar</p>
+              <small>Scans STL, fotos intraorais (JPG/PNG) ou PDF · máx 100 MB</small>
+            </section>
+
+            <section className="panel stl-preview">
+              <p className="eyebrow">PRÉ-VISUALIZAÇÃO 3D</p>
+              <div>
+                <Icon name="tooth" size={56} />
+                <span>{uploadedFiles.find(f => f.type === "STL")?.name || "Nenhum STL selecionado"}</span>
+              </div>
+              <small>Visualizador 3D do scan digital do paciente ativo.</small>
+            </section>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Notifications({close,setPage}:{close:()=>void;setPage:(p:string)=>void}) {
