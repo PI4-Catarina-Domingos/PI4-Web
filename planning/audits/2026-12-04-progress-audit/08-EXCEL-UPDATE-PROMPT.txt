@@ -1,0 +1,70 @@
+PROMPT AUTÓNOMO — ATUALIZAÇÃO DO EXCEL PI4
+
+Data de referência: 04/12/2026, Europe/Lisbon.
+
+Objetivo: atualizar o ficheiro PI4_ControloProgressoProjecto_design_melhorado.xlsx com base numa auditoria técnica integral, preservando histórico, identidade visual e fórmulas válidas. Trabalha sempre sobre uma cópia e nunca sobre o original sem confirmação.
+
+FICHEIRO E ESTRUTURA CONFIRMADOS
+- Folha “Tracking Projecto”: A1:I68, cabeçalho na linha 4, legenda nas linhas 64:68.
+- Folha “Notas de Atualização”: A1:B34.
+- Existem 44 tarefas-folha usadas pela fórmula global, 12 sem percentagem na versão de 26/11/2026.
+- Não existem tabelas, gráficos, dashboard ou Gantt real; há 99 shapes, uma regra de formatação condicional e três nomes definidos.
+- A fórmula em “Notas de Atualização”!B5 calcula uma média simples apenas quando as 44 tarefas têm valor. Preserva-a até criares uma alternativa validada.
+- IDs inconsistentes: T2.8 duplicado nas linhas 22/23; MP2.1 duplicado nas linhas 11/24; 3.3.3..5 na linha 46. Não corrigir silenciosamente.
+
+RESULTADOS DA AUDITORIA
+- Prontidão global estimada: 31,3% sobre 32 tarefas oficiais únicas.
+- Proxy histórico Excel depois de preencher as 44 linhas propostas: 53,5% = 2354,3/4400. Rotular explicitamente como proxy não ponderado; não o confundir com prontidão de entrega.
+- Implementação: 33,8%; integração: 23,0%; validação: 35,3%; disponibilidade partilhada: 33,8%.
+- Fórmula proposta por tarefa: 50% implementação + 25% integração + 15% validação + 10% disponibilidade.
+- Fases: fundações 58,5%; API core 40,4%; canais 28,6%; integração 12,9%; fecho 16,2%.
+- Famílias oficiais: WEB 37,2%; DB 35,7%; API 33,6%; Mobile colaborador 31,2%; Mobile clínica 12,0%.
+- Responsáveis/workstreams: Ana Costa 26,0% de 21 tarefas; Ana Caló 28,5% de 24; Daniel Pereira 26,7% de 27; Dinis Alves 27,5% de 27; João Silva 23,6% de 22. Estes valores não são notas nem quotas de autoria.
+- Requisitos funcionais estritamente concluídos: 3/40 = 7,5%; não funcionais: 2/12 = 16,7%.
+
+EVIDÊNCIA TÉCNICA CHAVE
+- Django é a API corrente consumida por Web/Mobile. Auth, utilizadores e colaboradores estão integrados; médicos funcionam localmente mas a migration não está na Neon auditada.
+- Node contém encomendas e clínicas, mas é backend anterior/referência; clinicsRouter é criado e não montado em server.ts.
+- Neon development: migrations 001/002, 12 tabelas, 0 views, 0 procedures, 4 funções, 7 triggers da aplicação, 40 triggers internos de FK.
+- PostgreSQL local: 14 tabelas e 48 triggers FK internos; propostas ABD com 7 views/procedure não estão aplicadas.
+- Há colisão 003 entre doctors/clinics e colisão 005 entre migration/proposta.
+- Web main integra login/users/collaborators/doctors; restantes módulos são placeholders/protótipos.
+- Mobile colaborador tem auth/perfil reais, mas a produção está indisponível; Mobile clínica é protótipo separado.
+- Site institucional está em origin/feature/public-website, fora de main, sem deploy/QA comprovados.
+- Testes: Database 10/10; Django 81/81; API 12/12 + clinics 3/3; Flutter 22/22 e analyze limpo; TypeScript Web/API aprovado; ABD 6/6; operacional 8/8.
+
+ATUALIZAÇÃO LINHA A LINHA
+Usa o ficheiro excel-updates.csv fornecido junto deste prompt. Tem exatamente 44 linhas e estas colunas: sheet, row, task_id, task, current_owner, confirmed_owner, previous_pct, new_pct, previous_status, new_status, forecast_date, dependencies, evidence, justification.
+
+1. Verifica primeiro se cada número de linha, ID e descrição ainda coincide com o workbook. Se não coincidir, para e reporta a divergência; não escrever na linha errada.
+2. Atualiza Percentagem Execução Actual, Estado e Observações com new_pct, new_status, evidence e justification.
+3. Atualiza owner e prazo apenas quando confirmed_owner/forecast_date estejam confirmados. Quando houver conflito entre Excel e roadmap, escreve “POR CONFIRMAR” e preserva o owner histórico numa nota.
+4. Não substituas percentagens por zero quando a evidência seja insuficiente.
+5. Mantém o progresso técnico de tarefas bloqueadas e regista BLOQUEADO separadamente.
+
+TAREFAS NOVAS
+Importa remaining-work.csv para uma única tabela de backlog, sem duplicar tarefas existentes. Se for necessário criar uma folha, usa o nome “Backlog Audit 2026-12-04” e cria-a apenas uma vez. Preserva todas as folhas existentes. As prioridades são P0 desbloqueio, P1 obrigatório, P2 melhoria, P3 extra.
+
+METODOLOGIA E DASHBOARD
+- Não apagues nem substituas a fórmula histórica B5 por valor estático.
+- Depois de preencher as 44 linhas, confirma que B5 ou a fórmula histórica equivalente produz 53,5% (admitindo apenas diferença normal de arredondamento). Se não produzir, valida o intervalo antes de alterar qualquer fórmula.
+- Cria uma nova área claramente intitulada “Prontidão auditada 04/12/2026” com as quatro dimensões e a fórmula 50/25/15/10.
+- Calcula a prontidão apenas sobre IDs oficiais únicos de progress-tasks.csv; não incluir cabeçalhos PT, marcos MP nem duplicar tarefas por módulo.
+- Mostra global, fases, famílias e responsáveis, sempre com denominador e indicação “estimativa auditada”.
+- Dashboard mínimo: cartões global/implementação/integração/validação/disponibilidade; barras por família; contagem P0/P1 e bloqueadas; próximos marcos.
+- Gantt: usar start/deadline de progress-tasks.csv, dependências e estado; destacar atrasado, em risco, bloqueado e concluído. Não inventar datas históricas.
+
+PRESERVAÇÃO
+- Preserva folhas, ordem, identidade visual, cores, fontes, larguras, alturas, shapes, nomes definidos, fórmulas, dados históricos e comentários.
+- Não criar folhas redundantes, não apagar linhas históricas e não converter fórmulas válidas em valores.
+- Antes de guardar, valida referências, nomes, fórmulas, intervalos dos gráficos, filtros, datas e percentagens entre 0 e 100.
+- Confirma que o dashboard e o Gantt não contam IDs duplicados.
+- Renderiza/inspeciona todas as páginas ou áreas críticas após a alteração.
+
+SAÍDA OBRIGATÓRIA
+1. Guardar como nova versão, sem sobrescrever o original.
+2. Listar células/linhas alteradas, linhas adicionadas e fórmulas criadas/ajustadas.
+3. Reportar divergências, operações não executadas e limitações da extensão.
+4. Resumir a alteração do progresso e os itens POR CONFIRMAR/BLOQUEADOS.
+5. Se não conseguires criar dashboard, Gantt, validações ou fórmulas com segurança, não simules sucesso: identifica exatamente o que ficou por fazer.
+
