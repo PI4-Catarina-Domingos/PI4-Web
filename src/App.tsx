@@ -6,6 +6,9 @@ import AdminDoctorsPage from "./AdminDoctorsPage";
 import EnvironmentStatus from "./EnvironmentStatus";
 import { addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
 
+import AdminClinicsPage from "./clinicas/AdminClinicsPage";
+import ClinicPortal from "./clinicas/ClinicPortal";
+
 type Role = "admin" | "collaborator" | "client" | "mobile" | "docs";
 type Clinic = { id:string; name:string; email:string; phone:string; address:string; active:boolean };
 type WorkStage = { id:string; name:string; description:string };
@@ -1534,12 +1537,13 @@ export default function App() {
   let content:React.ReactNode;
   if(session===undefined)return <div className="login-page"><div className="login-card" role="status">A verificar sessão…</div></div>;
   if(session===null)return <Login onLogin={handleLogin} initialError={authError}/>;
-  if(role==="client")return <div className="login-page"><div className="login-card"><p className="eyebrow">PORTAL / PERFIL CLÍNICA</p><h1>{session.displayName}</h1><p>{session.email}</p><p>Conta autenticada e associada à clínica <b>{session.clinicId||"Sem informação"}</b>.</p><EnvironmentStatus/><p className="login-help">Esta secção ainda não está ligada à API de encomendas. Não são apresentados dados simulados.</p><button onClick={handleLogout}>Terminar sessão</button></div></div>;
+  if (role === "client") return <ClinicPortal session={session} onLogout={handleLogout} />;
   if(page==="users"&&role==="admin")content=<AdminUsersPage/>;
   else if(page==="employees"&&role==="admin")content=<AdminCollaboratorsPage/>;
   else if(page==="doctors"&&role==="admin")content=<AdminDoctorsPage/>;
   else if(page==="dashboard")content=<Dashboard session={session} setPage={setPage}/>;
   else if(page==="users"||page==="employees"||page==="doctors")content=<AccessDenied setPage={setPage}/>;
+  else if (page === "clients" && role === "admin") content = <AdminClinicsPage />;
   else content=<Placeholder title={nav.find(item=>item.page===page)?.label||"Funcionalidade"} setPage={setPage}/>;
   return <div className="app"><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0}/><div className="shell"><Header title={page==="dashboard"?"Visão geral":page==="users"?"Utilizadores":page==="employees"?"Colaboradores":page==="doctors"?"Médicos":undefined} role={role} displayName={session.displayName}/><div className="content">{content}</div></div>
     {toast&&<div className="toast"><span><Icon name="check"/></span><div><b>Operação concluída</b><p>{toast}</p></div><button className="icon-btn" onClick={()=>setToast("")} aria-label="Fechar notificação"><Icon name="x"/></button></div>}
