@@ -1,8 +1,8 @@
+import LaboratoryLogo from "../LaboratoryLogo";
 import { useCallback, useEffect, useState } from "react";
 import type { SessionUser } from "../auth";
 import type { ApiOrderSummary } from "../ordersApi";
 import {
-  AdminApiError,
   type ClinicRecord,
   type ClinicReportsPayload,
   getClinic,
@@ -30,9 +30,8 @@ export default function ClinicPortal({
   const clinicId = session.clinicId;
   const [clinic, setClinic] = useState<ClinicRecord | null>(null);
   const [reports, setReports] = useState<ClinicReportsPayload | null>(null);
-  const [orders, setOrders] = useState<ApiOrderSummary[]>([]);
+  const [orders, setOrders] = useState<ApiOrderSummary[] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     if (!clinicId) {
@@ -40,25 +39,15 @@ export default function ClinicPortal({
       return;
     }
     setLoading(true);
-    setError("");
-    try {
-      const [clinicData, reportsData, clinicOrders] = await Promise.all([
-        getClinic(clinicId),
-        getClinicReports({ clinicId }).catch(() => null),
-        listClinicOrders(clinicId).catch(() => []),
-      ]);
-      setClinic(clinicData);
-      setReports(reportsData);
-      setOrders(clinicOrders);
-    } catch (cause) {
-      setError(
-        cause instanceof AdminApiError
-          ? cause.message
-          : "Não foi possível carregar os dados da clínica.",
-      );
-    } finally {
-      setLoading(false);
-    }
+    const [clinicData, reportsData, clinicOrders] = await Promise.all([
+      getClinic(clinicId).catch(() => null),
+      getClinicReports({ clinicId }).catch(() => null),
+      listClinicOrders(clinicId).catch(() => null),
+    ]);
+    setClinic(clinicData);
+    setReports(reportsData);
+    setOrders(clinicOrders);
+    setLoading(false);
   }, [clinicId]);
 
   useEffect(() => {
@@ -69,6 +58,7 @@ export default function ClinicPortal({
     return (
       <div className="login-page">
         <div className="login-card">
+          <LaboratoryLogo />
           <p className="eyebrow">PORTAL / PERFIL CLÍNICA</p>
           <h1>{session.displayName}</h1>
           <p>{session.email}</p>
@@ -86,11 +76,12 @@ export default function ClinicPortal({
   const summary = reports?.summary[0];
 
   return (
-    <div className="page admin-users-page">
+    <main className="page admin-users-page clinic-portal">
+      <LaboratoryLogo />
       <div className="page-title">
         <div>
           <p className="eyebrow">PORTAL DA CLÍNICA · {session.displayName}</p>
-          <h1>{clinic?.name || "A carregar clínica…"}</h1>
+          <h1>{clinic?.name || (loading ? "A carregar clínica…" : "Portal da Clínica")}</h1>
           <p>
             {session.email} · Consulta da entidade clínica e encomendas associadas.
           </p>
@@ -110,16 +101,10 @@ export default function ClinicPortal({
         </div>
       </div>
 
-      {error && (
-        <div className="admin-feedback error" role="alert">
-          {error}
-        </div>
-      )}
-
       <div className="admin-user-kpis">
         <div>
           <small>Encomendas</small>
-          <strong>{summary ? summary.totalOrders : orders.length}</strong>
+          <strong>{summary?.totalOrders ?? orders?.length ?? "—"}</strong>
         </div>
         <div>
           <small>Trabalhos</small>
@@ -167,7 +152,7 @@ export default function ClinicPortal({
               <span>{formatDatePt(clinic.createdAt)}</span>
             </div>
           </div>
-        ) : null}
+        ) : <p className="admin-state" role="status">A ficha da clínica está indisponível.</p>}
       </section>
 
       <section className="panel admin-users-panel">
@@ -180,6 +165,8 @@ export default function ClinicPortal({
 
         {loading ? (
           <div className="admin-state">A carregar encomendas…</div>
+        ) : orders === null ? (
+          <p className="admin-state" role="status">A consulta de encomendas está indisponível.</p>
         ) : orders.length === 0 ? (
           <div className="admin-state">
             <b>Sem encomendas associadas.</b>
@@ -210,6 +197,6 @@ export default function ClinicPortal({
           </div>
         )}
       </section>
-    </div>
+    </main>
   );
 }

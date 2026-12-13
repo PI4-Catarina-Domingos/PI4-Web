@@ -1,0 +1,8 @@
+{
+  "routes": [
+    { "src": "/api(?:/.*)?", "dest": "/api-unavailable.json", "status": 503, "headers": { "Cache-Control": "no-store" } },
+    { "handle": "filesystem" },
+    { "src": "/(?:website|admin|clinic)/?", "dest": "/index.html" },
+    { "src": "/.*", "dest": "/index.html", "status": 404 }
+  ]
+}

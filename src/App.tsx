@@ -1,3 +1,4 @@
+import LaboratoryLogo from "./LaboratoryLogo";
 import { useEffect, useRef, useState } from "react";
 import { AuthApiError, currentSession, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
 import AdminUsersPage from "./AdminUsersPage";
@@ -247,10 +248,10 @@ const userInitials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0
 function Sidebar({ page, setPage, collapsed, setCollapsed, logout, role, displayName, pendingCount = 0 }: { page: string; setPage: (p: string) => void; collapsed: boolean; setCollapsed: (v: boolean) => void; logout: () => void; role: Role; displayName: string; pendingCount?: number }) {
   const visibleNav = role === "admin" ? nav : nav.filter(item => ["dashboard", "jobs"].includes(item.page));
   return <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-    <div className="brand"><span className="brand-mark"><Icon name="tooth" size={21} /></span>{!collapsed && <span><b>Atelier</b><small>Laboratório dentário</small></span>}<button className="icon-btn collapse-btn" onClick={() => setCollapsed(!collapsed)} aria-label="Recolher menu"><Icon name="menu" /></button></div>
+    <div className="brand"><LaboratoryLogo />{!collapsed && <span><b>Backoffice</b><small>Laboratório dentário</small></span>}<button className="icon-btn collapse-btn" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expandir menu" : "Recolher menu"} aria-expanded={!collapsed}><Icon name="menu" /></button></div>
     <nav className="nav-list">
       {visibleNav.map(item => <div key={item.page}>
-        <button className={`nav-item ${page === item.page || page.startsWith(item.page + "-") ? "active" : ""}`} onClick={() => setPage(item.page)}>
+        <button aria-label={item.label} title={item.label} className={`nav-item ${page === item.page || page.startsWith(item.page + "-") ? "active" : ""}`} onClick={() => setPage(item.page)}>
           <Icon name={item.icon} />{!collapsed && <><span>{item.label}</span>{item.page === "orders" && pendingCount > 0 && <em>{pendingCount}</em>}</>}
         </button>
         {!collapsed && item.children && (page === item.page || page.startsWith(item.page + "-")) && <div className="subnav">{item.children.map((child, i) => <button key={child} className={i === 0 ? "selected" : ""} onClick={() => setPage(item.page)}>{child}{child === "Por aceitar" && <span>{pendingCount}</span>}</button>)}</div>}
@@ -259,7 +260,7 @@ function Sidebar({ page, setPage, collapsed, setCollapsed, logout, role, display
     <div className="user-card">
       <Avatar initials={userInitials(displayName)} small />
       {!collapsed && <div><b>{displayName}</b><small>{role === "admin" ? "Administrador" : "Colaborador"}</small></div>}
-      {!collapsed && <button className="icon-btn" onClick={logout} aria-label="Terminar sessão"><Icon name="logout" /></button>}
+      <button className="icon-btn" onClick={logout} aria-label="Terminar sessão"><Icon name="logout" /></button>
     </div>
   </aside>
 }
@@ -1352,7 +1353,7 @@ type PortalOrderSummary = { id: string; date: string; doctor: string; patient: s
 type PortalDocumentView = { name: string; order: string; type: string; date: string; size: string };
 function PortalHeader({ page, setPage, logout, unread }: { page: PortalPage; setPage: (page: PortalPage) => void; logout: () => void; unread: number }) {
   const items: [PortalPage, string, IconName][] = [["home", "Visão geral", "grid"], ["orders", "As minhas encomendas", "inbox"], ["notifications", "Notificações", "bell"], ["documents", "Documentos", "file"], ["profile", "Perfil da clínica", "user"]];
-  return <><header className="portal-header"><button className="portal-brand" onClick={() => setPage("home")}><span className="brand-mark"><Icon name="tooth" size={20} /></span><span><b>Atelier</b><small>Portal da clínica</small></span></button><nav>{items.map(item => <button key={item[0]} className={(page === item[0] || (page === "order-detail" && item[0] === "orders")) ? "active" : ""} onClick={() => setPage(item[0])}><Icon name={item[2]} /><span>{item[1]}</span>{item[0] === "notifications" && unread > 0 && <i>{unread}</i>}</button>)}</nav><div className="portal-user"><Avatar initials="CV" small /><span><b>Clínica Dentária Viseu</b><small>Acesso demonstrativo</small></span><button className="icon-btn" onClick={logout} aria-label="Terminar sessão"><Icon name="logout" /></button></div></header><nav className="portal-mobile-nav">{items.slice(0, 5).map(item => <button key={item[0]} className={(page === item[0] || (page === "order-detail" && item[0] === "orders")) ? "active" : ""} onClick={() => setPage(item[0])}><Icon name={item[2]} /><span>{item[0] === "orders" ? "Encomendas" : item[1].replace(" da clínica", "")}</span>{item[0] === "notifications" && unread > 0 && <i>{unread}</i>}</button>)}</nav></>;
+  return <><header className="portal-header"><button className="portal-brand" onClick={() => setPage("home")}><LaboratoryLogo /><span><b>Catarina Domingos</b><small>Portal da clínica</small></span></button><nav>{items.map(item => <button key={item[0]} className={(page === item[0] || (page === "order-detail" && item[0] === "orders")) ? "active" : ""} onClick={() => setPage(item[0])}><Icon name={item[2]} /><span>{item[1]}</span>{item[0] === "notifications" && unread > 0 && <i>{unread}</i>}</button>)}</nav><div className="portal-user"><Avatar initials="CV" small /><span><b>Clínica Dentária Viseu</b><small>Acesso demonstrativo</small></span><button className="icon-btn" onClick={logout} aria-label="Terminar sessão"><Icon name="logout" /></button></div></header><nav className="portal-mobile-nav">{items.slice(0, 5).map(item => <button key={item[0]} className={(page === item[0] || (page === "order-detail" && item[0] === "orders")) ? "active" : ""} onClick={() => setPage(item[0])}><Icon name={item[2]} /><span>{item[0] === "orders" ? "Encomendas" : item[1].replace(" da clínica", "")}</span>{item[0] === "notifications" && unread > 0 && <i>{unread}</i>}</button>)}</nav></>;
 }
 
 function PortalTitle({ eyebrow, title, text, action }: { eyebrow: string; title: string; text: string; action?: React.ReactNode }) {
@@ -1371,7 +1372,7 @@ function PortalOrders({ openOrder, ordersList }: { openOrder: (id: string) => vo
 }
 
 function PortalDocumentPreview({ document, close }: { document: PortalDocumentView; close: () => void }) {
-  return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) close() }}><div className="modal portal-preview"><div className="modal-head"><span className="modal-icon"><Icon name="file" /></span><div><h2>{document.name}</h2><p>{document.order} · disponibilizado em {document.date}</p></div><button className="icon-btn" onClick={close}><Icon name="x" /></button></div><div className="document-sheet"><span>ATELIER / DOCUMENTO PARTILHADO</span><Icon name="tooth" size={48} /><h3>Pré-visualização demonstrativa</h3><p>Este documento foi explicitamente disponibilizado à Clínica Dentária Viseu pelo laboratório.</p><small>Não contém ficheiros internos, fotografias clínicas reservadas ou dados STL.</small></div><div className="modal-actions"><Button variant="secondary" onClick={close}>Fechar</Button></div></div></div>;
+  return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) close() }}><div className="modal portal-preview"><div className="modal-head"><span className="modal-icon"><Icon name="file" /></span><div><h2>{document.name}</h2><p>{document.order} · disponibilizado em {document.date}</p></div><button className="icon-btn" onClick={close}><Icon name="x" /></button></div><div className="document-sheet"><span>CATARINA DOMINGOS / DOCUMENTO PARTILHADO</span><Icon name="tooth" size={48} /><h3>Pré-visualização demonstrativa</h3><p>Este documento foi explicitamente disponibilizado à Clínica Dentária Viseu pelo laboratório.</p><small>Não contém ficheiros internos, fotografias clínicas reservadas ou dados STL.</small></div><div className="modal-actions"><Button variant="secondary" onClick={close}>Fechar</Button></div></div></div>;
 }
 
 function PortalOrderDetail({ setPage, order }: { setPage: (page: PortalPage) => void; order: Order | undefined }) {
@@ -1493,10 +1494,10 @@ function DocumentationCapture({ screen, back, exit }: { screen: DocumentationScr
 function DocumentationPT2({ exit }: { exit: () => void }) {
   const [screen, setScreen] = useState<DocumentationScreen | null>(null);
   if (screen) return <DocumentationCapture screen={screen} back={() => setScreen(null)} exit={exit} />;
-  return <div className="documentation-page"><header><span className="brand-mark"><Icon name="tooth" /></span><div><p className="eyebrow">PI4 / PROJETO INTEGRADO IV</p><h1>Documentação PT2</h1><p>Galeria temporária para preparação das capturas do relatório académico.</p></div><div><Button variant="secondary" icon="file" onClick={() => window.print()}>Imprimir galeria / PDF</Button><button className="icon-btn" onClick={exit} aria-label="Sair"><Icon name="logout" /></button></div></header><main>{documentationSections.map(section => <section key={section.title}><div className="documentation-section-title"><span>{section.code}</span><div><h2>{section.title}</h2><p>{section.items.length} ecrãs preparados para captura manual</p></div></div><div className="documentation-gallery">{section.items.map(item => <button key={item.id} onClick={() => setScreen(item.id)}><DocumentationThumbnail screen={item.id} /><span><small>{item.id.toUpperCase()}</small><b>{item.title}</b><p>{item.caption}</p></span><i><Icon name="chevron" /></i></button>)}</div></section>)}</main><footer><Icon name="alert" /><p>As miniaturas identificam os ecrãs. Abra cada cartão para renderizar o componente real no estado preparado para captura.</p></footer></div>;
+  return <div className="documentation-page"><header><LaboratoryLogo /><div><p className="eyebrow">CATARINA DOMINGOS / DOCUMENTAÇÃO</p><h1>Documentação de interfaces</h1><p>Galeria interna de ecrãs para revisão.</p></div><div><Button variant="secondary" icon="file" onClick={() => window.print()}>Imprimir galeria / PDF</Button><button className="icon-btn" onClick={exit} aria-label="Sair"><Icon name="logout" /></button></div></header><main>{documentationSections.map(section => <section key={section.title}><div className="documentation-section-title"><span>{section.code}</span><div><h2>{section.title}</h2><p>{section.items.length} ecrãs preparados para captura manual</p></div></div><div className="documentation-gallery">{section.items.map(item => <button key={item.id} onClick={() => setScreen(item.id)}><DocumentationThumbnail screen={item.id} /><span><small>{item.id.toUpperCase()}</small><b>{item.title}</b><p>{item.caption}</p></span><i><Icon name="chevron" /></i></button>)}</div></section>)}</main><footer><Icon name="alert" /><p>As miniaturas identificam os ecrãs. Abra cada cartão para renderizar o componente real no estado preparado para captura.</p></footer></div>;
 }
 
-function Login({ onLogin, initialError }: { onLogin: (email: string, password: string) => Promise<void>; initialError?: string }) {
+function Login({ onLogin, initialError, area }: { onLogin: (email: string, password: string) => Promise<void>; initialError?: string; area: "admin" | "clinic" }) {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [error, setError] = useState(initialError || ""); const [pending, setPending] = useState(false);
   const submit = async () => {
@@ -1506,12 +1507,25 @@ function Login({ onLogin, initialError }: { onLogin: (email: string, password: s
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar sessão."); }
     finally { setPending(false); }
   };
-  return <div className="login-page"><div className="login-brand"><span className="brand-mark"><Icon name="tooth" size={24} /></span><span><b>Atelier</b><small>Laboratório dentário</small></span></div><div className="login-panel"><div className="login-copy"><div className="login-system"><span>SYSTEM / 01</span><span>VISEU / PT</span><span>GESTÃO INTEGRADA</span></div><p className="eyebrow">ACESSO AUTENTICADO</p><h1>Prótese<br />dentária.</h1><p>Precisão digital e mestria manual, coordenadas num único sistema de produção.</p></div><form className="login-card" onSubmit={event => { event.preventDefault(); void submit() }}><div><p className="eyebrow">ACESSO / PI4</p><h2>Entrar</h2><p>O perfil é determinado pela conta autenticada.</p></div><label><span>Email</span><input value={email} onChange={event => setEmail(event.target.value)} type="email" autoComplete="username" disabled={pending} /></label><label><span>Palavra-passe</span><input value={password} onChange={event => setPassword(event.target.value)} type="password" autoComplete="current-password" disabled={pending} /></label>{error && <p className="login-error" role="alert">{error}</p>}<button type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar →"}</button><p className="login-help">O acesso externo pertence à clínica; médicos não têm credenciais autónomas.</p></form></div><p className="login-footer">© 2026 Atelier · Sistema de Gestão de Laboratório</p></div>;
+  return <div className="login-page"><div className="login-brand"><a href="/" aria-label="Voltar ao website"><LaboratoryLogo decorative /></a><span><b>Catarina Domingos</b><small>{area === "clinic" ? "Portal da Clínica" : "Backoffice administrativo"}</small></span></div><div className="login-panel"><div className="login-copy"><div className="login-system"><span>SISTEMA / 01</span><span>VISEU / PT</span><span>GESTÃO INTEGRADA</span></div><p className="eyebrow">ACESSO AUTENTICADO</p><h1>Prótese<br />dentária.</h1><p>Precisão digital e mestria manual, coordenadas num único sistema de produção.</p></div><form className="login-card" onSubmit={event => { event.preventDefault(); void submit() }}><div><p className="eyebrow">ÁREA RESERVADA</p><h2>Entrar</h2><p>O perfil é determinado pela conta autenticada.</p></div><label><span>Email</span><input value={email} onChange={event => setEmail(event.target.value)} type="email" autoComplete="username" disabled={pending} /></label><label><span>Palavra-passe</span><input value={password} onChange={event => setPassword(event.target.value)} type="password" autoComplete="current-password" disabled={pending} /></label>{error && <p className="login-error" role="alert">{error}</p>}<button className="btn btn-primary" type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar →"}</button><p className="login-help">O acesso externo pertence à clínica; médicos não têm credenciais autónomas.</p></form></div><p className="login-footer">© 2026 Catarina Domingos · Laboratório de Prótese Dentária</p></div>;
 }
 
-function Placeholder({ title, setPage }: { title: string; setPage: (page: string) => void }) { return <div className="page"><div className="page-title"><div><p className="eyebrow">ATELIER / ESTADO REAL</p><h1>{title}</h1><p>Funcionalidade ainda não integrada.</p></div></div><div className="panel empty-state"><span><Icon name="settings" size={28} /></span><h2>Esta secção ainda não está ligada à API.</h2><p>Nenhuma operação é simulada e nenhum registo fictício é apresentado.</p><Button variant="secondary" onClick={() => setPage("dashboard")}>Voltar à visão geral</Button></div></div>; }
+function Placeholder({ title, setPage }: { title: string; setPage: (page: string) => void }) { return <div className="page"><div className="page-title"><div><p className="eyebrow">ESTADO DA FUNCIONALIDADE</p><h1>{title}</h1><p>Funcionalidade ainda não integrada.</p></div></div><div className="panel empty-state"><span><Icon name="settings" size={28} /></span><h2>Esta secção ainda não está ligada à API.</h2><p>Nenhuma operação é simulada e nenhum registo fictício é apresentado.</p><Button variant="secondary" onClick={() => setPage("dashboard")}>Voltar à visão geral</Button></div></div>; }
 
-export default function App() {
+function RouteAccessDenied({ area, onLogout }: { area: "admin" | "clinic"; onLogout: () => void }) {
+  const isClinic = area === "clinic";
+  return <main className="route-message" aria-labelledby="route-message-title">
+    <div>
+      <p className="eyebrow">CATARINA DOMINGOS</p>
+      <h1 id="route-message-title">Acesso não autorizado</h1>
+      <p>Esta conta não tem permissões para aceder {isClinic ? "ao portal da clínica" : "ao backoffice"}.</p>
+      <a className="btn btn-secondary" href={isClinic ? "/admin" : "/clinic"}>Ir para {isClinic ? "o backoffice" : "o portal da clínica"}</a>
+      <button className="btn btn-ghost" type="button" onClick={onLogout}>Terminar sessão</button>
+    </div>
+  </main>;
+}
+
+export default function App({ area }: { area: "admin" | "clinic" }) {
   const [session, setSession] = useState<SessionUser | null | undefined>(undefined); const [authError, setAuthError] = useState(""); const [page, setPage] = useState("dashboard"); const [collapsed, setCollapsed] = useState(false); const [toast, setToast] = useState("");
   const sessionRevision = useRef(0);
   useEffect(() => {
@@ -1542,8 +1556,9 @@ export default function App() {
   const notify = (message: string) => { setToast(message); setTimeout(() => setToast(""), 4000) };
   let content: React.ReactNode;
   if (session === undefined) return <div className="login-page"><div className="login-card" role="status">A verificar sessão…</div></div>;
-  if (session === null) return <Login onLogin={handleLogin} initialError={authError} />;
-  if (role === "client") return <ClinicPortal session={session} onLogout={handleLogout} />;
+  if (session === null) return <Login onLogin={handleLogin} initialError={authError} area={area} />;
+  if (!(area === "clinic" ? session.role === "CLINIC" : session.role === "ADMIN" || session.role === "COLLABORATOR")) return <RouteAccessDenied area={area} onLogout={handleLogout} />;
+  if (role === "client") return <ClinicPortal key={session.id + ":" + session.clinicId} session={session} onLogout={handleLogout} />;
   if (page === "users" && role === "admin") content = <AdminUsersPage />;
   else if (page === "employees" && role === "admin") content = <AdminCollaboratorsPage />;
   else if (page === "doctors" && role === "admin") content = <AdminDoctorsPage />;
@@ -1551,7 +1566,7 @@ export default function App() {
   else if (page === "users" || page === "employees" || page === "doctors") content = <AccessDenied setPage={setPage} />;
   else if (page === "clients" && role === "admin") content = <AdminClinicsPage />;
   else content = <Placeholder title={nav.find(item => item.page === page)?.label || "Funcionalidade"} setPage={setPage} />;
-  return <div className="app"><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0} /><div className="shell"><Header title={page === "dashboard" ? "Visão geral" : page === "users" ? "Utilizadores" : page === "employees" ? "Colaboradores" : page === "doctors" ? "Médicos" : undefined} role={role} displayName={session.displayName} /><div className="content">{content}</div></div>
+  return <div className="app"><a className="app-skip-link" href="#app-content">Saltar para o conteúdo</a><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0} /><div className="shell"><Header title={page === "dashboard" ? "Visão geral" : page === "users" ? "Utilizadores" : page === "employees" ? "Colaboradores" : page === "doctors" ? "Médicos" : undefined} role={role} displayName={session.displayName} /><main id="app-content" className="content" tabIndex={-1}>{content}</main></div>
     {toast && <div className="toast"><span><Icon name="check" /></span><div><b>Operação concluída</b><p>{toast}</p></div><button className="icon-btn" onClick={() => setToast("")} aria-label="Fechar notificação"><Icon name="x" /></button></div>}
   </div>;
 }
