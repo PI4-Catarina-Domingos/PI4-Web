@@ -27,13 +27,13 @@ Ao abrir uma área reservada, o React chama `GET /api/v1/auth/session` para rest
 
 Os dados demonstrativos existentes não são dados reais da base. O perfil CLINIC reconhece a conta autenticada e a respetiva clínica, sem apresentar dados demonstrativos como se fossem reais.
 
-## Encomendas
+## Backoffice e portal
 
-Estes componentes foram preservados para integração futura. O Backoffice administrativo usa o Django, que ainda não oferece estas rotas, e apresenta o estado de funcionalidade indisponível nesta configuração.
+O Django fornece os indicadores do Dashboard, a gestão de clínicas e as encomendas. O administrador pode registar médico e paciente por nome, escolher uma clínica ou associá-la depois, e adicionar trabalhos com os tipos ativos. Ao consultar um trabalho, as etapas são as capturadas na criação. A edição e a desativação do tipo preservam esse histórico. Pacientes são referências por encomenda.
 
-O formulário administrativo cria encomendas na API com nomes livres de médico e paciente, sem clínica e sem trabalhos iniciais. Erros de rede e de validação são apresentados no formulário. Após autenticar e ao recarregar, a interface lê até 20 resumos de encomendas; ao abrir uma encomenda, consulta o detalhe por ID. O detalhe pode ser aberto diretamente com `?orderId=<UUID>`.
+O portal apresenta a ficha, os indicadores e as encomendas da clínica autenticada. Os comandos de execução e as transições operacionais permanecem indisponíveis na Neon.
 
-No detalhe, é possível adicionar um trabalho escolhendo um tipo ativo do catálogo real. A API guarda o tipo e o snapshot das etapas. Estados de produção, prazos, prioridade, notas, documentos e associação de clínica pela interface ainda não são suportados e não devem ser tratados como persistidos. A API e o schema atuais são um incremento local de desenvolvimento, não uma integração aprovada para produção.
+Para validar o contrato HTTP e a navegação React em jsdom, instalar as dependências neste projeto e executar `python scripts/test-core-postgres.py --web` no ambiente virtual de PI4-Django. O teste utiliza Django e PostgreSQL isolados.
 
 ## Identidade visual e conteúdos
 
