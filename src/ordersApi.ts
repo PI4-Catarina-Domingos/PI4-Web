@@ -1,4 +1,7 @@
+import { adminRequest, collectPages } from "./adminUsers.ts";
+
 export type CreateOrderInput = {
+  clinicId?: string | null;
   doctor: { name: string };
   patient: { name: string };
 };
@@ -6,6 +9,8 @@ export type CreateOrderInput = {
 export type ApiOrder = {
   id: string;
   clinicId: string | null;
+  clinicName: string | null;
+  status: "Novo" | "Por aceitar" | "Aceite" | "Em processamento" | "Concluído";
   doctor: { name: string };
   patient: { name: string };
   createdAt: string;
@@ -16,55 +21,45 @@ export type ApiOrderWork = {
   id: string;
   workTypeId: string;
   typeName: string;
-  stages: Array<{ id: string; position: number; name: string }>;
+  stages?: Array<{ id: string; position: number; name: string }>;
 };
-export type ApiWorkType = { id: string; name: string };
+export type ApiWorkType = {
+  id: string; name: string; active: boolean; used: boolean;
+  stages: { id: string; name: string; position: number }[];
+};
 export type ApiOrderSummary = Omit<ApiOrder, "works"> & { workCount: number };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, { ...init, credentials: "same-origin" });
-  } catch {
-    throw new Error("Não foi possível contactar a API de encomendas.");
-  }
-
-  const body = await response.json() as { data?: T; error?: { code?: string } };
-  if (!response.ok) {
-    throw new Error(body.error?.code
-      ? `A API rejeitou a operação (${body.error.code}).`
-      : `A API devolveu um erro (HTTP ${response.status}).`);
-  }
-  if (body.data === undefined) throw new Error("A API devolveu uma resposta inválida.");
+  const body = await adminRequest<{ data: T }>(`/api/v1/${path}`, init);
+  if (!body?.data) throw new Error("A API devolveu uma resposta inválida.");
   return body.data;
 }
 
-export async function createOrder(input: CreateOrderInput): Promise<ApiOrder> {
-  const order = await request<ApiOrder>("/api/v1/orders", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...input, works: [] }),
+export const createOrder = (input: CreateOrderInput) =>
+  request<ApiOrder>("orders", { method: "POST", body: JSON.stringify({ ...input, works: [] }) });
+
+export const listOrders = (clinicId?: string) =>
+  collectPages<ApiOrderSummary>("/api/v1/orders" + (clinicId ? "?clinicId=" + encodeURIComponent(clinicId) : ""));
+
+export const getOrder = (id: string) => request<ApiOrder>(`orders/${encodeURIComponent(id)}`);
+
+export const associateClinic = (id: string, clinicId: string) =>
+  request<ApiOrder>(`orders/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ clinicId }) });
+
+export const listWorkTypes = (all = false) =>
+  collectPages<ApiWorkType>("/api/v1/work-types" + (all ? "" : "?active=true"));
+
+export const saveType = (id: string, input: { name?: string; active: boolean; stages?: string[] }) =>
+  request<ApiWorkType>("work-types" + (id ? "/" + encodeURIComponent(id) : ""), {
+    method: id ? "PATCH" : "POST", body: JSON.stringify(input),
   });
-  if (!order.id) throw new Error("A API devolveu uma resposta inválida ao criar a encomenda.");
-  return order;
-}
 
-export async function listOrders(): Promise<ApiOrderSummary[]> {
-  return request<ApiOrderSummary[]>("/api/v1/orders");
-}
-
-export async function getOrder(id: string): Promise<ApiOrder> {
-  return request<ApiOrder>(`/api/v1/orders/${encodeURIComponent(id)}`);
-}
-
-export async function listWorkTypes(): Promise<ApiWorkType[]> {
-  return request<ApiWorkType[]>("/api/v1/work-types");
-}
-
-export async function addOrderWork(orderId: string, workTypeId: string): Promise<ApiOrderWork> {
-  return request<ApiOrderWork>(`/api/v1/orders/${encodeURIComponent(orderId)}/works`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ workTypeId }),
+export const addOrderWork = (orderId: string, workTypeId: string) =>
+  request<ApiOrderWork>(`orders/${encodeURIComponent(orderId)}/works`, {
+    method: "POST", body: JSON.stringify({ workTypeId }),
   });
-}
+
+export type Statistics = {
+  orders: number; works: number; stages: number; pendingOrders: number; activeCollaborators: number;
+};
+export const statistics = () => request<Statistics>("dashboard");

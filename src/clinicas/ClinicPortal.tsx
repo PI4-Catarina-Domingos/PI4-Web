@@ -191,7 +191,7 @@ export default function ClinicPortal({
                 <span>{order.patient.name}</span>
                 <span>{order.workCount}</span>
                 <span>{formatDatePt(order.createdAt)}</span>
-                <span>Registada</span>
+                <span>{order.status}</span>
               </div>
             ))}
           </div>

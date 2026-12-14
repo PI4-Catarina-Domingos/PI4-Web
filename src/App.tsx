@@ -5,7 +5,12 @@ import AdminUsersPage from "./AdminUsersPage";
 import AdminCollaboratorsPage from "./AdminCollaboratorsPage";
 import AdminDoctorsPage from "./AdminDoctorsPage";
 import EnvironmentStatus from "./EnvironmentStatus";
-import { addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
+import { listClinics, type ClinicRecord } from "./clinicas/clinicsApi";
+import { collectPages } from "./adminUsers";
+import Trabalhos from "./Trabalhos";
+import TiposTrabalho from "./TiposTrabalho";
+import { api } from "./api";
+import { listOrders, createOrder, associateClinic, statistics, type Statistics, addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
 
 import AdminClinicsPage from "./clinicas/AdminClinicsPage";
 import ClinicPortal from "./clinicas/ClinicPortal";
@@ -48,6 +53,7 @@ type Order = {
   doctor: string;
   patient: string;
   clinicId: string | null;
+  clinicName?: string | null;
   date: string;
   deadline: string;
   priority: string;
@@ -61,10 +67,10 @@ type Order = {
 };
 function orderFromSummary(order: ApiOrderSummary): Order {
   return {
-    id: order.id, doctor: order.doctor.name, patient: order.patient.name, clinicId: order.clinicId,
+    id: order.id, doctor: order.doctor.name, patient: order.patient.name, clinicId: order.clinicId, clinicName: order.clinicName,
     date: new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(order.createdAt)),
     deadline: "Não definido", priority: "Não definida", notes: "", origin: "Não indicada",
-    status: "Não definido", documents: [], works: [], persisted: true, persistedWorkCount: order.workCount,
+    status: order.status, documents: [], works: [], persisted: true, persistedWorkCount: order.workCount,
   };
 }
 type WorkAction =
@@ -229,10 +235,10 @@ const prototypePatientFixtures: Patient[] = [
 
 void prototypePatientFixtures;
 const portalNotificationSeed: Array<{ title: string; text: string; time: string; order: string; icon: IconName }> = [];
-const nav = [
+const nav: { label: string; icon: IconName; page: string; children?: string[] }[] = [
   { label: "Visão geral", icon: "grid" as IconName, page: "dashboard" },
-  { label: "Pedidos", icon: "inbox" as IconName, page: "orders", children: ["Todos os pedidos", "Por aceitar"] },
-  { label: "Trabalhos", icon: "flask" as IconName, page: "jobs", children: ["Todos", "Disponíveis", "Em processamento", "Em pausa", "Concluídos", "Entregues"] },
+  { label: "Pedidos", icon: "inbox" as IconName, page: "orders" },
+  { label: "Trabalhos", icon: "flask" as IconName, page: "jobs" },
   { label: "Tipos de trabalho", icon: "settings" as IconName, page: "work-types" },
   { label: "Clientes / Clínicas", icon: "users" as IconName, page: "clients" },
   { label: "Médicos", icon: "user" as IconName, page: "doctors" },
@@ -288,16 +294,27 @@ function Breadcrumbs({ items }: { items: Array<{ label: string; onClick?: () => 
 
 function Dashboard({ session, setPage }: { session: SessionUser; setPage: (p: string) => void }) {
   const date = new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).format(new Date());
-  const kpis = [["Trabalhos ativos", "—"], ["Por aceitar", "—"], ["Encomendas", "—"], ["Prioritários", "—"], ["Em pausa", "—"], ["Concluídos", "—"]];
+  const [values, setValues] = useState<Statistics>();
+  const [failure, setFailure] = useState("");
+  useEffect(() => {
+    let current = true;
+    if (session.role === "ADMIN") void statistics().then(data => {
+      if (current) setValues(data);
+    }).catch(error => { if (current) setFailure(error.message) });
+    return () => { current = false };
+  }, [session.id, session.role]);
+  const kpis = [["Encomendas", values?.orders], ["Por aceitar", values?.pendingOrders],
+    ["Trabalhos", values?.works], ["Etapas registadas", values?.stages], ["Colaboradores ativos", values?.activeCollaborators]];
   return <div className="page honest-dashboard">
     <div className="page-title dashboard-title"><div><p className="eyebrow">{date.toUpperCase()}</p><h1>Olá, {session.displayName}.</h1><p>{session.email} · {session.role === "ADMIN" ? "Administrador" : "Colaborador"}</p></div>{session.role === "ADMIN" && <button className="admin-button" onClick={() => setPage("users")}>Gerir utilizadores</button>}</div>
-    <div className="kpi-grid">{kpis.map(([label, value]) => <div className="kpi-card" key={label}><div><span>{label}</span><strong>{value}</strong><small>Endpoint operacional ainda não disponível</small></div></div>)}</div>
-    <div className="honest-dashboard-grid"><section className="panel"><SectionHeader title="Produção" subtitle="Esta secção ainda não está ligada à API." /><EmptyState title="Funcionalidade ainda não integrada" text="Os indicadores e registos serão apresentados quando existirem endpoints persistentes de encomendas e trabalhos." /></section><section className="panel environment-panel"><p className="eyebrow">INFRAESTRUTURA</p><h2>Ligação validada pelo backend</h2><EnvironmentStatus /><p>O estado não é inferido pelo frontend e não expõe credenciais ou endereços internos.</p></section></div>
+    {failure && <p role="alert">{failure}</p>}
+    {values && <div className="kpi-grid">{kpis.map(([label, value]) => <div className="kpi-card" key={label}><div><span>{label}</span><strong>{value}</strong></div></div>)}</div>}
+    <div className="honest-dashboard-grid"><section className="panel"><SectionHeader title="Produção" subtitle="As execuções e filas operacionais aguardam ativação." /></section><section className="panel environment-panel"><p className="eyebrow">INFRAESTRUTURA</p><h2>Ligação validada pelo backend</h2><EnvironmentStatus /><p>O estado não é inferido pelo frontend e não expõe credenciais ou endereços internos.</p></section></div>
   </div>;
 }
 
 function Filters({ kind, query, setQuery, status, setStatus }: { kind: "orders" | "jobs"; query: string; setQuery: (v: string) => void; status: string; setStatus: (v: string) => void }) {
-  const states = kind === "orders" ? ["Todos", "Novo", "Por aceitar", "Aceite", "Em processamento"] : ["Todos", "Disponível", "Por iniciar", "Em processamento", "Em pausa"];
+  const states = kind === "orders" ? ["Todos", "Novo", "Por aceitar", "Aceite", "Em processamento", "Concluído"] : ["Todos", "Disponível", "Por iniciar", "Em processamento", "Em pausa"];
   return <div className="filters"><label className="filter-search"><Icon name="search" /><input aria-label="Pesquisar" value={query} onChange={e => setQuery(e.target.value)} placeholder={kind === "orders" ? "Pesquisar por pedido, clínica, médico ou paciente..." : "Pesquisar ID, trabalho, clínica ou paciente..."} /></label><label className="filter-control"><span>Estado</span><select value={status} onChange={e => setStatus(e.target.value)}>{states.map(s => <option key={s}>{s}</option>)}</select></label>{(query || status !== "Todos") && <Button variant="ghost" onClick={() => { setQuery(""); setStatus("Todos") }}>Limpar filtros</Button>}</div>;
 }
 
@@ -307,22 +324,39 @@ function formatDemoDate(value: string) {
   return `${day} ${months[Number(month) - 1]} ${year}`;
 }
 
+function ClinicChoice({ value, select }: { value: string; select: (id: string) => void }) {
+  const [options, setOptions] = useState<ClinicRecord[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let current = true;
+    void listClinics().then(rows => { if (current) setOptions(rows.filter(c => c.active)) })
+      .catch(e => { if (current) setError(e.message) });
+    return () => { current = false };
+  }, []);
+  return <label><span>Clínica</span><select value={value} onChange={event => select(event.target.value)}>
+    <option value="">Sem clínica associada</option>
+    {options.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+  </select>{error && <small role="alert">{error}</small>}</label>;
+}
+
 function CreateOrder({ cancel, save }: { cancel: () => void; save: (input: CreateOrderInput) => Promise<void> }) {
+  const [clinicId, setClinicId] = useState("");
   const [doctor, setDoctor] = useState(""); const [patient, setPatient] = useState(""); const [errors, setErrors] = useState<Record<string, string>>({}); const [saving, setSaving] = useState(false);
   const submit = async () => {
     const next: Record<string, string> = {}; if (!doctor.trim()) next.doctor = "Introduza o nome do médico."; if (!patient.trim()) next.patient = "Introduza o nome do paciente.";
     setErrors(next); if (Object.keys(next).length) return;
     setSaving(true);
-    try { await save({ doctor: { name: doctor.trim() }, patient: { name: patient.trim() } }); }
+    try { await save({ clinicId: clinicId || null, doctor: { name: doctor.trim() }, patient: { name: patient.trim() } }); }
     catch (error) { setErrors({ form: error instanceof Error ? error.message : "Não foi possível guardar a encomenda." }); }
     finally { setSaving(false); }
   };
   return <div className="page form-page"><Breadcrumbs items={[{ label: "Encomendas", onClick: cancel }, { label: "Nova encomenda" }]} /><div className="page-title"><div><p className="eyebrow">NOVO REGISTO</p><h1>Nova encomenda</h1><p>Registe médico e paciente como texto livre, sem exigir clínica ou conta no portal.</p></div><Badge tone="success">Gravação na API</Badge></div>
-    <div className="form-layout"><main className="panel form-panel"><SectionHeader title="Intervenientes" subtitle="A encomenda é criada sem clínica e sem trabalhos; pode ser consultada pela API" /><div className="form-grid">
+    <div className="form-layout"><main className="panel form-panel"><SectionHeader title="Intervenientes" subtitle="A clínica é opcional. Adicione trabalhos depois de guardar." /><div className="form-grid">
+      <ClinicChoice value={clinicId} select={setClinicId} />
       <label><span>Nome do médico <em>Obrigatório</em></span><input value={doctor} onChange={e => { setDoctor(e.target.value); setErrors({ ...errors, doctor: "" }) }} placeholder="Escrever o nome do médico" />{errors.doctor && <small className="field-error">{errors.doctor}</small>}</label>
       <label><span>Nome do paciente <em>Obrigatório</em></span><input value={patient} onChange={e => { setPatient(e.target.value); setErrors({ ...errors, patient: "" }) }} placeholder="Escrever o nome do paciente" />{errors.patient && <small className="field-error">{errors.patient}</small>}</label>
     </div><div className="form-actions">{errors.form && <p className="field-error" role="alert">{errors.form}</p>}<Button variant="secondary" onClick={cancel} disabled={saving}>Cancelar</Button><Button icon="check" onClick={() => void submit()} disabled={saving}>{saving ? "A guardar…" : "Guardar encomenda"}</Button></div></main>
-      <aside className="panel form-help"><p className="eyebrow">DADOS PERSISTIDOS</p><h2>Registo inicial</h2><ul><li>Médico e paciente são guardados como texto livre.</li><li>Não é criada uma conta de utilizador.</li><li>A encomenda é criada sem clínica associada.</li><li>A criação não inventa prazo, prioridade, estado ou documentos.</li><li>A adição de trabalhos ainda não está ligada na interface.</li></ul></aside></div>
+      <aside className="panel form-help"><p className="eyebrow">DADOS PERSISTIDOS</p><h2>Registo inicial</h2><ul><li>Médico e paciente são guardados como texto livre.</li><li>Não é criada uma conta de utilizador.</li><li>A morada de envio pertence à clínica.</li><li>O estado inicial é Novo.</li></ul></aside></div>
   </div>;
 }
 
@@ -346,22 +380,48 @@ function CreateJob({ cancel, save, order, ordersData, jobTypes, nextWorkId }: { 
   </div>;
 }
 
-function WorkTypesPage({ types, setTypes }: { types: JobType[]; setTypes: React.Dispatch<React.SetStateAction<JobType[]>> }) {
+function WorkTypesPage() {
+  const [types, setTypes] = useState<JobType[]>([]);
+  const [saving, setSaving] = useState(false);
+  const mapType = (type: ApiWorkType): JobType => ({ ...type, description: "",
+    stages: type.stages.map(stage => ({ ...stage, description: "" })) });
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let current = true;
+    void api.listarTipos().then(rows => { if (current) setTypes(rows.map(mapType)) })
+      .catch(e => { if (current) setError(e.message) })
+      .finally(() => { if (current) setLoading(false) });
+    return () => { current = false };
+  }, []);
   const [editor, setEditor] = useState<JobType | null>(null); const [error, setError] = useState(""); const [saved, setSaved] = useState("");
   const startNew = () => setEditor({ id: "", name: "", description: "", active: true, used: false, stages: [{ id: `stage-${Date.now()}`, name: "", description: "" }] });
   const updateStage = (id: string, field: "name" | "description", value: string) => setEditor(current => current ? { ...current, stages: current.stages.map(stage => stage.id === id ? { ...stage, [field]: value } : stage) } : current);
   const moveStage = (index: number, direction: -1 | 1) => setEditor(current => { if (!current) return current; const target = index + direction; if (target < 0 || target >= current.stages.length) return current; const stages = [...current.stages];[stages[index], stages[target]] = [stages[target], stages[index]]; return { ...current, stages } });
-  const save = () => { if (!editor) return; const name = editor.name.trim(); if (!name) { setError("O nome do tipo de trabalho é obrigatório."); return } const id = editor.id || name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); if (types.some(type => type.id === id && type.id !== editor.id) || types.some(type => type.name.toLowerCase() === name.toLowerCase() && type.id !== editor.id)) { setError("Já existe um tipo de trabalho com este nome ou identificador."); return } if (editor.stages.some(stage => !stage.name.trim())) { setError("Todas as etapas devem ter um nome."); return } const next = { ...editor, id, name, stages: editor.stages.map(stage => ({ ...stage, name: stage.name.trim() })) }; setTypes(current => current.some(type => type.id === next.id) ? current.map(type => type.id === next.id ? next : type) : [...current, next]); setEditor(null); setSaved(`Tipo “${name}” guardado. Está ${next.active ? "disponível" : "indisponível"} para novos trabalhos.`); setError("") };
-  if (editor) return <div className="page work-type-editor"><Breadcrumbs items={[{ label: "Tipos de trabalho", onClick: () => setEditor(null) }, { label: editor.id ? "Editar tipo" : "Novo tipo" }]} /><div className="page-title"><div><p className="eyebrow">CONFIGURAÇÃO ADMINISTRATIVA</p><h1>{editor.id ? "Editar tipo" : "Novo tipo de trabalho"}</h1><p>As alterações aplicam-se apenas a trabalhos criados posteriormente.</p></div><Badge tone={editor.used ? "warning" : "accent"}>{editor.used ? "Em utilização" : "Configuração editável"}</Badge></div><div className="work-type-layout"><main className="panel form-panel"><SectionHeader title="Identificação" /><div className="form-grid"><label><span>Nome <em>Obrigatório</em></span><input value={editor.name} onChange={event => setEditor({ ...editor, name: event.target.value })} placeholder="Ex.: Coroa" /></label><label><span>Estado</span><select value={editor.active ? "active" : "inactive"} onChange={event => setEditor({ ...editor, active: event.target.value === "active" })}><option value="active">Ativo</option><option value="inactive">Inativo</option></select></label><label className="full-field"><span>Descrição</span><textarea value={editor.description} onChange={event => setEditor({ ...editor, description: event.target.value })} placeholder="Descrição demonstrativa do tipo de trabalho…" /></label></div><SectionHeader title="Fluxo de produção" subtitle={`${editor.stages.length} etapas · a ordem será copiada para novos trabalhos`} action={<Button variant="secondary" icon="plus" onClick={() => setEditor({ ...editor, stages: [...editor.stages, { id: `stage-${Date.now()}`, name: "", description: "" }] })}>Adicionar etapa</Button>} /><div className="stage-editor-list">{editor.stages.map((stage, index) => <div key={stage.id}><span className="stage-order">{String(index + 1).padStart(2, "0")}</span><label><span>Nome da etapa</span><input value={stage.name} onChange={event => updateStage(stage.id, "name", event.target.value)} placeholder="Nome da etapa" /></label><label><span>Descrição</span><input value={stage.description} onChange={event => updateStage(stage.id, "description", event.target.value)} placeholder="Objetivo ou resultado esperado" /></label><div className="stage-controls"><button onClick={() => moveStage(index, -1)} disabled={index === 0} aria-label="Mover etapa para cima">↑</button><button onClick={() => moveStage(index, 1)} disabled={index === editor.stages.length - 1} aria-label="Mover etapa para baixo">↓</button><button onClick={() => { if (editor.used) return; if (window.confirm("Remover esta etapa da configuração ainda não utilizada?")) setEditor({ ...editor, stages: editor.stages.filter(item => item.id !== stage.id) }) }} disabled={editor.used || editor.stages.length === 1} aria-label="Remover etapa"><Icon name="x" /></button></div></div>)}</div>{error && <div className="form-error-banner"><Icon name="alert" /><span>{error}</span></div>}<div className="form-actions"><Button variant="secondary" onClick={() => setEditor(null)}>Cancelar</Button><Button icon="check" onClick={save}>Guardar configuração</Button></div></main><aside><section className="panel integrity-card"><p className="eyebrow">INTEGRIDADE DO FLUXO</p><h2>Versão para novos trabalhos</h2><ul><li>Trabalhos existentes mantêm as etapas originais.</li><li>Desativar não elimina histórico.</li><li>Tipos inativos não aparecem na criação.</li><li>{editor.used ? "As etapas deste tipo em utilização não podem ser removidas." : "Etapas podem ser removidas mediante confirmação."}</li></ul></section></aside></div></div>;
-  return <div className="page"><div className="page-title"><div><p className="eyebrow">CONFIGURAÇÃO / ADMIN</p><h1>Tipos de trabalho</h1><p>Catálogo demonstrativo configurável; os exemplos não representam uma validação definitiva da cliente.</p></div><Button icon="plus" onClick={startNew}>Novo tipo</Button></div>{saved && <div className="inline-feedback"><Icon name="check" /><span>{saved}</span></div>}<div className="work-type-stats"><div><small>TIPOS CONFIGURADOS</small><strong>{types.length}</strong></div><div><small>ATIVOS</small><strong>{types.filter(type => type.active).length}</strong></div><div><small>INATIVOS</small><strong>{types.filter(type => !type.active).length}</strong></div></div><div className="work-type-grid">{types.map(type => <article className={`panel work-type-card ${!type.active ? "inactive" : ""}`} key={type.id}><header><span className="mono">TYPE / {type.id.toUpperCase()}</span><Badge tone={type.active ? "success" : "neutral"}>{type.active ? "Ativo" : "Inativo"}</Badge></header><h2>{type.name}</h2><p>{type.description}</p><div><small>FLUXO CONFIGURADO</small><strong>{type.stages.length} etapas</strong></div><ol>{type.stages.slice(0, 5).map(stage => <li key={stage.id}>{stage.name}</li>)}{type.stages.length > 5 && <li>+ {type.stages.length - 5} etapas</li>}</ol><footer><Button variant="secondary" onClick={() => setEditor({ ...type, stages: type.stages.map(stage => ({ ...stage })) })}>Editar configuração</Button><button className={`type-toggle ${type.active ? "active" : ""}`} onClick={() => { setTypes(current => current.map(item => item.id === type.id ? { ...item, active: !item.active } : item)); setSaved(`${type.name} foi ${type.active ? "desativado" : "ativado"}. O histórico existente foi preservado.`) }}><span />{type.active ? "Desativar" : "Ativar"}</button></footer></article>)}</div></div>;
+  async function persist(item: JobType, toggle = false) {
+    if (saving) return;
+    setSaving(true); setSaved(""); setError("");
+    try {
+      const row = mapType(await api.guardarTipo(item.id, toggle ? { active: !item.active } : {
+        name: item.name, active: item.active, stages: item.stages.map(stage => stage.name),
+      }));
+      setTypes(current => [...current.filter(t => t.id !== row.id), row].sort((a,b) => a.name.localeCompare(b.name)));
+      setEditor(null); setSaved("Configuração guardada.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível guardar."); }
+    finally { setSaving(false) }
+  }
+  if (loading) return <p role="status">A carregar tipos de trabalho…</p>;
+  if (editor) return <div className="page work-type-editor"><Breadcrumbs items={[{ label: "Tipos de trabalho", onClick: () => setEditor(null) }, { label: editor.id ? "Editar tipo" : "Novo tipo" }]} /><div className="page-title"><div><p className="eyebrow">CONFIGURAÇÃO ADMINISTRATIVA</p><h1>{editor.id ? "Editar tipo" : "Novo tipo de trabalho"}</h1><p>As alterações aplicam-se apenas a trabalhos criados posteriormente.</p></div><Badge tone={editor.used ? "warning" : "accent"}>{editor.used ? "Em utilização" : "Configuração editável"}</Badge></div><div className="work-type-layout"><main className="panel form-panel"><SectionHeader title="Identificação" /><div className="form-grid"><label><span>Nome <em>Obrigatório</em></span><input value={editor.name} onChange={event => setEditor({ ...editor, name: event.target.value })} placeholder="Ex.: Coroa" /></label><label><span>Estado</span><select value={editor.active ? "active" : "inactive"} onChange={event => setEditor({ ...editor, active: event.target.value === "active" })}><option value="active">Ativo</option><option value="inactive">Inativo</option></select></label></div><SectionHeader title="Fluxo de produção" subtitle={`${editor.stages.length} etapas · a ordem será copiada para novos trabalhos`} action={<Button variant="secondary" icon="plus" onClick={() => setEditor({ ...editor, stages: [...editor.stages, { id: `stage-${Date.now()}`, name: "", description: "" }] })}>Adicionar etapa</Button>} /><div className="stage-editor-list">{editor.stages.map((stage, index) => <div key={stage.id}><span className="stage-order">{String(index + 1).padStart(2, "0")}</span><label><span>Nome da etapa</span><input value={stage.name} onChange={event => updateStage(stage.id, "name", event.target.value)} placeholder="Nome da etapa" /></label><div className="stage-controls"><button onClick={() => moveStage(index, -1)} disabled={index === 0} aria-label="Mover etapa para cima">↑</button><button onClick={() => moveStage(index, 1)} disabled={index === editor.stages.length - 1} aria-label="Mover etapa para baixo">↓</button><button onClick={() => { if (editor.used) return; if (window.confirm("Remover esta etapa da configuração ainda não utilizada?")) setEditor({ ...editor, stages: editor.stages.filter(item => item.id !== stage.id) }) }} disabled={editor.used || editor.stages.length === 1} aria-label="Remover etapa"><Icon name="x" /></button></div></div>)}</div>{error && <div className="form-error-banner"><Icon name="alert" /><span>{error}</span></div>}<div className="form-actions"><Button variant="secondary" onClick={() => setEditor(null)}>Cancelar</Button><Button icon="check" disabled={saving} onClick={() => void persist(editor)}>Guardar configuração</Button></div></main><aside><section className="panel integrity-card"><p className="eyebrow">INTEGRIDADE DO FLUXO</p><h2>Versão para novos trabalhos</h2><ul><li>Trabalhos existentes mantêm as etapas originais.</li><li>Desativar não elimina histórico.</li><li>Tipos inativos não aparecem na criação.</li><li>{editor.used ? "As etapas deste tipo em utilização não podem ser removidas." : "Etapas podem ser removidas mediante confirmação."}</li></ul></section></aside></div></div>;
+  return <TiposTrabalho tipos={types} erro={error} aviso={saved} ocupado={saving}
+    novo={startNew} editar={item => { setError(""); setEditor(item) }}
+    alternarAtivo={item => void persist(item, true)} />;
 }
 
 function Orders({ setPage, ordersData, selectOrder }: { setPage: (p: string) => void; ordersData: Order[]; selectOrder: (id: string) => void }) {
   const [query, setQuery] = useState(""); const [status, setStatus] = useState("Todos");
-  const filtered = ordersData.filter(order => (status === "Todos" || order.status === status) && [order.id, clinicName(order.clinicId), order.doctor, order.patient].join(" ").toLowerCase().includes(query.toLowerCase()));
+  const filtered = ordersData.filter(order => (status === "Todos" || order.status === status) && [order.id, order.clinicName || clinicName(order.clinicId), order.doctor, order.patient].join(" ").toLowerCase().includes(query.toLowerCase()));
   return <div className="page"><div className="page-title"><div><p className="eyebrow">GESTÃO DE PEDIDOS</p><h1>Pedidos</h1><p>Receba, valide e acompanhe os pedidos das clínicas clientes.</p></div><Button icon="plus" onClick={() => setPage("order-new")}>Nova encomenda</Button></div>
     <div className="tabs-bar"><button className={status === "Todos" ? "active" : ""} onClick={() => setStatus("Todos")}>Todos <span>{ordersData.length}</span></button><button className={status === "Por aceitar" ? "active" : ""} onClick={() => setStatus("Por aceitar")}>Por aceitar <span className="warn-count">{ordersData.filter(order => order.status === "Por aceitar").length}</span></button><button className={status === "Aceite" ? "active" : ""} onClick={() => setStatus("Aceite")}>Aceites <span>{ordersData.filter(order => order.status === "Aceite").length}</span></button><button onClick={() => setStatus("Em processamento")}>Em processamento</button></div>
-    <div className="panel table-panel"><Filters kind="orders" query={query} setQuery={setQuery} status={status} setStatus={setStatus} /><div className="table-wrap"><table><thead><tr><th>Pedido</th><th>Clínica cliente / Médico</th><th>Paciente</th><th>N.º trabalhos</th><th>Origem</th><th>Data</th><th>Estado</th><th>Prazo</th><th></th></tr></thead><tbody>{filtered.map(order => <tr key={order.id} onClick={() => { selectOrder(order.id); setPage("order-detail") }}><td><b className="mono">{order.id}</b></td><td><b>{clinicName(order.clinicId)}</b><small>{order.doctor}</small></td><td>{order.patient}</td><td><span className="count-pill">{order.persistedWorkCount ?? order.works.length}</span></td><td>{order.origin}</td><td className="mono">{order.date}</td><td><Badge tone={order.status === "Não definido" ? "neutral" : order.status === "Por aceitar" ? "warning" : order.status === "Novo" ? "accent" : "progress"}>{order.status}</Badge></td><td><span><Icon name="calendar" size={15} />{order.deadline}</span></td><td><Icon name="chevron" /></td></tr>)}</tbody></table></div>{filtered.length === 0 ? <EmptyState title="Sem resultados" text="Não existem encomendas que correspondam à pesquisa e aos filtros selecionados." /> : <div className="table-footer"><span>A mostrar {filtered.length} de {ordersData.length} pedidos</span><span>Estado e prazo ainda não persistidos</span></div>}</div>
+    <div className="panel table-panel"><Filters kind="orders" query={query} setQuery={setQuery} status={status} setStatus={setStatus} /><div className="table-wrap"><table><thead><tr><th>Pedido</th><th>Clínica cliente / Médico</th><th>Paciente</th><th>N.º trabalhos</th><th>Origem</th><th>Data</th><th>Estado</th><th>Prazo</th><th></th></tr></thead><tbody>{filtered.map(order => <tr key={order.id} onClick={() => { selectOrder(order.id); setPage("order-detail") }}><td><b className="mono">{order.id}</b></td><td><b>{order.clinicName || clinicName(order.clinicId)}</b><small>{order.doctor}</small></td><td>{order.patient}</td><td><span className="count-pill">{order.persistedWorkCount ?? order.works.length}</span></td><td>{order.origin}</td><td className="mono">{order.date}</td><td><Badge tone={order.status === "Não definido" ? "neutral" : order.status === "Por aceitar" ? "warning" : order.status === "Novo" ? "accent" : "progress"}>{order.status}</Badge></td><td><span><Icon name="calendar" size={15} />{order.deadline}</span></td><td><Icon name="chevron" /></td></tr>)}</tbody></table></div>{filtered.length === 0 ? <EmptyState title="Sem resultados" text="Não existem encomendas que correspondam à pesquisa e aos filtros selecionados." /> : <div className="table-footer"><span>A mostrar {filtered.length} de {ordersData.length} pedidos</span><span>Prazo ainda indisponível</span></div>}</div>
   </div>;
 }
 
@@ -382,6 +442,7 @@ function OrderDetail({ setPage, onAccept, order, updateClinic, openWork }: { set
 }
 
 function PersistedOrderDetail({ orderId, onBack, onWorkAdded }: { orderId: string; onBack: () => void; onWorkAdded: (work: ApiOrderWork) => void }) {
+  const [association, setAssociation] = useState("");
   const [order, setOrder] = useState<ApiOrder | null>(null); const [types, setTypes] = useState<ApiWorkType[]>([]);
   const [loading, setLoading] = useState(true); const [typesLoading, setTypesLoading] = useState(true);
   const [loadError, setLoadError] = useState(""); const [typesError, setTypesError] = useState("");
@@ -408,10 +469,17 @@ function PersistedOrderDetail({ orderId, onBack, onWorkAdded }: { orderId: strin
   return <div className="page detail-page">
     <button className="back-link" onClick={onBack}><Icon name="chevron" /> Voltar aos pedidos</button>
     {loading ? <div className="panel empty-state" role="status"><h2>A carregar encomenda…</h2></div> : loadError ? <div className="panel empty-state"><span><Icon name="alert" size={28} /></span><h2>Não foi possível carregar</h2><p role="alert">{loadError}</p><Button variant="secondary" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</Button></div> : order && <>
-      <div className="detail-hero"><div><div className="title-line"><h1>Encomenda {order.id}</h1><Badge tone="neutral">Estado não definido</Badge></div><p>Registada em {new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.createdAt))}</p></div></div>
+      <div className="detail-hero"><div><div className="title-line"><h1>Encomenda {order.id}</h1><Badge tone="neutral">{order.status}</Badge></div><p>Registada em {new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.createdAt))}</p></div></div>
       <div className="order-layout"><main>
-        <section className="panel info-panel"><SectionHeader title="Informação persistida" /><div className="meta-grid"><Info label="Clínica" value={order.clinicId ? "Associada" : "Sem clínica associada"} /><Info label="Médico" value={order.doctor.name} /><Info label="Paciente" value={order.patient.name} /></div></section>
-        <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} com snapshots de etapas`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p></div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
+        <section className="panel info-panel"><SectionHeader title="Informação persistida" /><div className="meta-grid"><Info label="Clínica" value={order.clinicName || "Sem clínica associada"} /><Info label="Médico" value={order.doctor.name} /><Info label="Paciente" value={order.patient.name} /></div></section>
+        {!order.clinicId && <section className="panel form-panel">
+          <ClinicChoice value={association} select={setAssociation} />
+          <Button disabled={saving || !association} onClick={() => {
+            setSaving(true); setActionError("");
+            void associateClinic(order.id, association).then(setOrder).catch(e => setActionError(e.message)).finally(() => setSaving(false));
+          }}>Associar clínica</Button>
+        </section>}
+        <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} com snapshots de etapas`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p></div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages?.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
       </main><aside className="order-aside"><section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot." /><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving}><option value="">Selecionar tipo ativo</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{typesError ? <p className="field-error" role="alert">{typesError} <button className="text-btn" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}{actionError && <p className="field-error" role="alert">{actionError}</p>}<div className="form-actions"><Button icon="plus" onClick={() => void submit()} disabled={!selectedType || typesLoading || saving}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></section></aside></div>
     </>}
   </div>;
@@ -1510,6 +1578,48 @@ function Login({ onLogin, initialError, area }: { onLogin: (email: string, passw
   return <div className="login-page"><div className="login-brand"><a href="/" aria-label="Voltar ao website"><LaboratoryLogo decorative /></a><span><b>Catarina Domingos</b><small>{area === "clinic" ? "Portal da Clínica" : "Backoffice administrativo"}</small></span></div><div className="login-panel"><div className="login-copy"><div className="login-system"><span>SISTEMA / 01</span><span>VISEU / PT</span><span>GESTÃO INTEGRADA</span></div><p className="eyebrow">ACESSO AUTENTICADO</p><h1>Prótese<br />dentária.</h1><p>Precisão digital e mestria manual, coordenadas num único sistema de produção.</p></div><form className="login-card" onSubmit={event => { event.preventDefault(); void submit() }}><div><p className="eyebrow">ÁREA RESERVADA</p><h2>Entrar</h2><p>O perfil é determinado pela conta autenticada.</p></div><label><span>Email</span><input value={email} onChange={event => setEmail(event.target.value)} type="email" autoComplete="username" disabled={pending} /></label><label><span>Palavra-passe</span><input value={password} onChange={event => setPassword(event.target.value)} type="password" autoComplete="current-password" disabled={pending} /></label>{error && <p className="login-error" role="alert">{error}</p>}<button className="btn btn-primary" type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar →"}</button><p className="login-help">O acesso externo pertence à clínica; médicos não têm credenciais autónomas.</p></form></div><p className="login-footer">© 2026 Catarina Domingos · Laboratório de Prótese Dentária</p></div>;
 }
 
+function OrderWorkspace({ page, setPage }: { page: string; setPage: (page: string) => void }) {
+  const [selected, select] = useState("");
+  const [rows, setRows] = useState<Order[]>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (page !== "orders") return;
+    let current = true;
+    setRows(undefined); setError("");
+    void listOrders().then(items => { if (current) setRows(items.map(orderFromSummary)) })
+      .catch(e => { if (current) setError(e.message) });
+    return () => { current = false };
+  }, [page]);
+  if (page === "order-new") return <CreateOrder cancel={() => setPage("orders")} save={async input => {
+    const order = await createOrder(input);
+    select(order.id); setPage("order-detail");
+  }} />;
+  if (page === "order-detail") return <PersistedOrderDetail orderId={selected} onBack={() => setPage("orders")} onWorkAdded={() => setRows(undefined)} />;
+  if (error) return <p role="alert">{error}</p>;
+  return rows ? <Orders ordersData={rows} selectOrder={select} setPage={setPage} /> : <p role="status">A carregar pedidos…</p>;
+}
+
+function PatientRecords() {
+  type RecordItem = { id: string; name: string; orderId: string };
+  const [items, setItems] = useState<RecordItem[]>();
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    let current = true;
+    void collectPages<RecordItem>("/api/v1/patients")
+      .then(rows => { if (current) setItems(rows) }).catch(e => { if (current) setError(e.message) });
+    return () => { current = false };
+  }, []);
+  const filtered = items?.filter(row => [row.name, row.orderId].join(" ").toLowerCase().includes(query.toLowerCase()));
+  return <div className="page"><div className="page-title"><div><h1>Pacientes</h1>
+    <p>Nomes registados por encomenda. Podem existir homónimos.</p></div></div>
+    <section className="panel table-panel"><label className="filter-search">Pesquisar<input value={query} onChange={e => setQuery(e.target.value)} /></label>
+    {error ? <p role="alert">{error}</p> : !filtered ? <p role="status">A carregar…</p> : !filtered.length ? <p>Sem registos.</p> :
+    <div className="table-wrap"><table><thead><tr><th>Paciente</th><th>Encomenda</th></tr></thead>
+    <tbody>{filtered.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.orderId}</td></tr>)}</tbody></table></div>}
+    </section></div>;
+}
+
 function Placeholder({ title, setPage }: { title: string; setPage: (page: string) => void }) { return <div className="page"><div className="page-title"><div><p className="eyebrow">ESTADO DA FUNCIONALIDADE</p><h1>{title}</h1><p>Funcionalidade ainda não integrada.</p></div></div><div className="panel empty-state"><span><Icon name="settings" size={28} /></span><h2>Esta secção ainda não está ligada à API.</h2><p>Nenhuma operação é simulada e nenhum registo fictício é apresentado.</p><Button variant="secondary" onClick={() => setPage("dashboard")}>Voltar à visão geral</Button></div></div>; }
 
 function RouteAccessDenied({ area, onLogout }: { area: "admin" | "clinic"; onLogout: () => void }) {
@@ -1564,6 +1674,10 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   else if (page === "doctors" && role === "admin") content = <AdminDoctorsPage />;
   else if (page === "dashboard") content = <Dashboard session={session} setPage={setPage} />;
   else if (page === "users" || page === "employees" || page === "doctors") content = <AccessDenied setPage={setPage} />;
+  else if (["orders", "order-new", "order-detail"].includes(page) && role === "admin") content = <OrderWorkspace key={session.id} page={page} setPage={setPage} />;
+  else if (page === "work-types" && role === "admin") content = <WorkTypesPage key={session.id} />;
+  else if (page === "patients" && role === "admin") content = <PatientRecords key={session.id} />;
+  else if (page === "jobs" && role === "admin") content = <Trabalhos key={session.id} />;
   else if (page === "clients" && role === "admin") content = <AdminClinicsPage />;
   else content = <Placeholder title={nav.find(item => item.page === page)?.label || "Funcionalidade"} setPage={setPage} />;
   return <div className="app"><a className="app-skip-link" href="#app-content">Saltar para o conteúdo</a><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0} /><div className="shell"><Header title={page === "dashboard" ? "Visão geral" : page === "users" ? "Utilizadores" : page === "employees" ? "Colaboradores" : page === "doctors" ? "Médicos" : undefined} role={role} displayName={session.displayName} /><main id="app-content" className="content" tabIndex={-1}>{content}</main></div>
