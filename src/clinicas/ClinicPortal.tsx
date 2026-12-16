@@ -1,5 +1,6 @@
 import LaboratoryLogo from "../LaboratoryLogo";
-import { useCallback, useEffect, useState } from "react";
+import PatientRegistry from "../Operations";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SessionUser } from "../auth";
 import type { ApiOrder, ApiOrderSummary } from "../ordersApi";
 import {
@@ -32,6 +33,7 @@ export default function ClinicPortal({
   const clinicId = session.clinicId;
   const [clinic, setClinic] = useState<ClinicRecord | null>(null);
   const [reports, setReports] = useState<ClinicReportsPayload | null>(null);
+  const detailRequest = useRef(0);
   const [orders, setOrders] = useState<ApiOrderSummary[] | null>(null);
   const [orderQuery, setOrderQuery] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState("");
@@ -47,6 +49,9 @@ export default function ClinicPortal({
       setLoading(false);
       return;
     }
+    detailRequest.current++;
+    setSelectedOrderId("");
+    setSelectedOrder(null);
     setLoading(true);
     setError("");
     setReportsError("");
@@ -87,20 +92,23 @@ export default function ClinicPortal({
   }, [load]);
 
   const openOrder = async (orderId: string) => {
+    const request = ++detailRequest.current;
     setSelectedOrderId(orderId);
     setSelectedOrder(null);
     setDetailError("");
     setDetailLoading(true);
     try {
-      setSelectedOrder(await getOrder(orderId));
+      const detail = await getOrder(orderId);
+      if (request === detailRequest.current) setSelectedOrder(detail);
     } catch (cause) {
+      if (request !== detailRequest.current) return;
       setDetailError(
         cause instanceof AdminApiError
           ? cause.message
           : "Não foi possível carregar o detalhe da encomenda.",
       );
     } finally {
-      setDetailLoading(false);
+      if (request === detailRequest.current) setDetailLoading(false);
     }
   };
 
@@ -226,6 +234,7 @@ export default function ClinicPortal({
         ) : <p className="admin-state" role="status">A ficha da clínica está indisponível.</p>}
       </section>
 
+      {!loading && !error && <PatientRegistry clinic={clinicId} openOrder={openOrder} />}
       <section className="panel admin-users-panel">
         <div className="page-title" style={{ marginBottom: "12px" }}>
           <div>

@@ -8,6 +8,7 @@ import EnvironmentStatus from "./EnvironmentStatus";
 import { listClinics, type ClinicRecord } from "./clinicas/clinicsApi";
 import { collectPages } from "./adminUsers";
 import Trabalhos from "./Trabalhos";
+import PatientRegistry, { OrderProgress, RecordChoice } from "./Operations";
 import TiposTrabalho from "./TiposTrabalho";
 import { api } from "./api";
 import { listOrders, createOrder, associateClinic, statistics, type Statistics, addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
@@ -341,22 +342,24 @@ function ClinicChoice({ value, select }: { value: string; select: (id: string) =
 
 function CreateOrder({ cancel, save }: { cancel: () => void; save: (input: CreateOrderInput) => Promise<void> }) {
   const [clinicId, setClinicId] = useState("");
+  const [patientId, setPatientId] = useState("");
   const [doctor, setDoctor] = useState(""); const [patient, setPatient] = useState(""); const [errors, setErrors] = useState<Record<string, string>>({}); const [saving, setSaving] = useState(false);
   const submit = async () => {
-    const next: Record<string, string> = {}; if (!doctor.trim()) next.doctor = "Introduza o nome do médico."; if (!patient.trim()) next.patient = "Introduza o nome do paciente.";
+    const next: Record<string, string> = {}; if (!doctor.trim()) next.doctor = "Introduza o nome do médico."; if (!patientId && !patient.trim()) next.patient = "Introduza o nome do paciente.";
     setErrors(next); if (Object.keys(next).length) return;
     setSaving(true);
-    try { await save({ clinicId: clinicId || null, doctor: { name: doctor.trim() }, patient: { name: patient.trim() } }); }
+    try { await save({ clinicId: clinicId || null, doctor: { name: doctor.trim() }, patient: patientId ? { id: patientId } : { name: patient.trim() } }); }
     catch (error) { setErrors({ form: error instanceof Error ? error.message : "Não foi possível guardar a encomenda." }); }
     finally { setSaving(false); }
   };
   return <div className="page form-page"><Breadcrumbs items={[{ label: "Encomendas", onClick: cancel }, { label: "Nova encomenda" }]} /><div className="page-title"><div><p className="eyebrow">NOVO REGISTO</p><h1>Nova encomenda</h1><p>Registe médico e paciente como texto livre, sem exigir clínica ou conta no portal.</p></div><Badge tone="success">Gravação na API</Badge></div>
     <div className="form-layout"><main className="panel form-panel"><SectionHeader title="Intervenientes" subtitle="A clínica é opcional. Adicione trabalhos depois de guardar." /><div className="form-grid">
-      <ClinicChoice value={clinicId} select={setClinicId} />
+      <ClinicChoice value={clinicId} select={id => { setClinicId(id); setPatientId(""); setPatient(""); }} />
       <label><span>Nome do médico <em>Obrigatório</em></span><input value={doctor} onChange={e => { setDoctor(e.target.value); setErrors({ ...errors, doctor: "" }) }} placeholder="Escrever o nome do médico" />{errors.doctor && <small className="field-error">{errors.doctor}</small>}</label>
-      <label><span>Nome do paciente <em>Obrigatório</em></span><input value={patient} onChange={e => { setPatient(e.target.value); setErrors({ ...errors, patient: "" }) }} placeholder="Escrever o nome do paciente" />{errors.patient && <small className="field-error">{errors.patient}</small>}</label>
+      {clinicId && <RecordChoice clinic={clinicId} key={clinicId} value={patientId} onChange={setPatientId} />}
+      {!patientId && <label><span>Nome do paciente <em>Obrigatório</em></span><input value={patient} onChange={e => { setPatient(e.target.value); setErrors({ ...errors, patient: "" }) }} placeholder="Escrever o nome do paciente" />{errors.patient && <small className="field-error">{errors.patient}</small>}</label>}
     </div><div className="form-actions">{errors.form && <p className="field-error" role="alert">{errors.form}</p>}<Button variant="secondary" onClick={cancel} disabled={saving}>Cancelar</Button><Button icon="check" onClick={() => void submit()} disabled={saving}>{saving ? "A guardar…" : "Guardar encomenda"}</Button></div></main>
-      <aside className="panel form-help"><p className="eyebrow">DADOS PERSISTIDOS</p><h2>Registo inicial</h2><ul><li>Médico e paciente são guardados como texto livre.</li><li>Não é criada uma conta de utilizador.</li><li>A morada de envio pertence à clínica.</li><li>O estado inicial é Novo.</li></ul></aside></div>
+      <aside className="panel form-help"><p className="eyebrow">DADOS PERSISTIDOS</p><h2>Registo inicial</h2><ul><li>O nome do paciente fica guardado mesmo que a ficha mude.</li><li>Não é criada uma conta de utilizador.</li><li>A morada de envio pertence à clínica.</li><li>O estado inicial é Novo.</li></ul></aside></div>
   </div>;
 }
 
@@ -480,7 +483,9 @@ function PersistedOrderDetail({ orderId, onBack, onWorkAdded }: { orderId: strin
           }}>Associar clínica</Button>
         </section>}
         <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} com snapshots de etapas`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p></div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages?.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
-      </main><aside className="order-aside"><section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot." /><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving}><option value="">Selecionar tipo ativo</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{typesError ? <p className="field-error" role="alert">{typesError} <button className="text-btn" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}{actionError && <p className="field-error" role="alert">{actionError}</p>}<div className="form-actions"><Button icon="plus" onClick={() => void submit()} disabled={!selectedType || typesLoading || saving}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></section></aside></div>
+        <OrderProgress order={order} onChange={setOrder} saving={saving} setSaving={setSaving} />
+        {actionError && <p role="alert" className="field-error">{actionError}</p>}
+      </main><aside className="order-aside">{["Novo", "Por aceitar"].includes(order.status) && <section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot." /><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving}><option value="">Selecionar tipo ativo</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{typesError ? <p className="field-error" role="alert">{typesError} <button className="text-btn" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}<div className="form-actions"><Button icon="plus" onClick={() => void submit()} disabled={!selectedType || typesLoading || saving}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></section>}</aside></div>
     </>}
   </div>;
 }
@@ -1612,7 +1617,9 @@ function PatientRecords() {
   }, []);
   const filtered = items?.filter(row => [row.name, row.orderId].join(" ").toLowerCase().includes(query.toLowerCase()));
   return <div className="page"><div className="page-title"><div><h1>Pacientes</h1>
-    <p>Nomes registados por encomenda. Podem existir homónimos.</p></div></div>
+    <p>As fichas e os nomes registados por encomenda são independentes.</p></div></div>
+    <PatientRegistry />
+    <h2>Histórico por encomenda</h2>
     <section className="panel table-panel"><label className="filter-search">Pesquisar<input value={query} onChange={e => setQuery(e.target.value)} /></label>
     {error ? <p role="alert">{error}</p> : !filtered ? <p role="status">A carregar…</p> : !filtered.length ? <p>Sem registos.</p> :
     <div className="table-wrap"><table><thead><tr><th>Paciente</th><th>Encomenda</th></tr></thead>

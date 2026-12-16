@@ -29,9 +29,9 @@ Os dados demonstrativos existentes não são dados reais da base. O perfil CLINI
 
 ## Backoffice e portal
 
-O Django fornece os indicadores do Dashboard, a gestão de clínicas e as encomendas. O administrador pode registar médico e paciente por nome, escolher uma clínica ou associá-la depois, e adicionar trabalhos com os tipos ativos. Ao consultar um trabalho, as etapas são as capturadas na criação. A edição e a desativação do tipo preservam esse histórico. Pacientes são referências por encomenda.
+O Django fornece os indicadores do Dashboard, a gestão de clínicas e as encomendas. O administrador pode registar médico e paciente por nome, escolher uma clínica ou associá-la depois, e adicionar trabalhos com os tipos ativos. Ao consultar um trabalho, as etapas são as capturadas na criação. A edição e a desativação do tipo preservam esse histórico. A lista histórica de pacientes preserva referências por encomenda. Com o cadastro ativo, o administrador cria, corrige e desativa fichas por clínica e pode selecioná-las ao registar uma encomenda. O portal consulta apenas as fichas ativas da clínica e as encomendas ligadas por UUID.
 
-O portal apresenta a ficha, os indicadores e as encomendas da clínica autenticada. Os comandos de execução e as transições operacionais permanecem indisponíveis na Neon.
+O portal apresenta a ficha, os indicadores e as encomendas da clínica autenticada. No ensaio OP-01, o administrador gere elegibilidade em Trabalhos e aceita a encomenda no detalhe do pedido. Aí pode consultar execuções, histórico, notas e documentos privados. A interface consulta `/api/v1/operations/capabilities` e mantém estas opções desativadas na Neon.
 
 Para validar o contrato HTTP e a navegação React em jsdom, instalar as dependências neste projeto e executar `python scripts/test-core-postgres.py --web` no ambiente virtual de PI4-Django. O teste utiliza Django e PostgreSQL isolados.
 

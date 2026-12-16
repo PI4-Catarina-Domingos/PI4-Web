@@ -6741,3 +6741,20 @@ select:focus {
   .login-card { width: 100%; min-height: auto; margin: 0; padding: 36px 24px; flex: 1; }
   .login-footer { position: static; margin: 0; padding: 12px; color: #c5cbd1; }
 }
+
+.op-panel {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+details.op-panel:not([open]) { display: block; }
+.op-panel summary { font-weight: 600; cursor: pointer; }
+.op-panel textarea { min-height: 5rem; width: 100%; }
+.op-panel input[type="checkbox"] { width: 1rem; height: 1rem; }
+.op-panel input[type="file"] { max-width: 100%; }
+.op-panel a { text-decoration: underline; }
+.op-panel ol { list-style: decimal inside; }
+.op-panel .op-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.op-panel .op-tools .text-btn { white-space: normal; }

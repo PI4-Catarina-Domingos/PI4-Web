@@ -1,3 +1,4 @@
+import { EligibilityPanel } from "./Operations";
 import { useEffect, useState } from "react";
 import { api, type TipoTrabalho, type Trabalho } from "./api";
 import { listOrders, type ApiOrderSummary, type ApiOrderWork } from "./ordersApi";
@@ -63,6 +64,7 @@ export default function Trabalhos() {
       {!aCriar && <button className="btn btn-primary" onClick={() => void abrir()}><span>Criar trabalho</span></button>}
     </div>
 
+    <EligibilityPanel />
     {aviso && <div className="inline-feedback"><span>{aviso}</span></div>}
     {erro && <div className="form-error-banner"><span>{erro}</span></div>}
 

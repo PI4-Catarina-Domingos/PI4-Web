@@ -3,7 +3,7 @@ import { adminRequest, collectPages } from "./adminUsers.ts";
 export type CreateOrderInput = {
   clinicId?: string | null;
   doctor: { name: string };
-  patient: { name: string };
+  patient: { name: string } | { id: string };
 };
 
 export type ApiOrder = {
@@ -12,7 +12,7 @@ export type ApiOrder = {
   clinicName: string | null;
   status: "Novo" | "Por aceitar" | "Aceite" | "Em processamento" | "Concluído";
   doctor: { name: string };
-  patient: { name: string };
+  patient: { name: string; id?: string };
   createdAt: string;
   works: ApiOrderWork[];
 };
@@ -29,7 +29,7 @@ export type ApiWorkType = {
 };
 export type ApiOrderSummary = Omit<ApiOrder, "works"> & { workCount: number };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body = await adminRequest<{ data: T }>(`/api/v1/${path}`, init);
   if (!body?.data) throw new Error("A API devolveu uma resposta inválida.");
   return body.data;
