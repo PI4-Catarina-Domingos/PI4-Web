@@ -1,5 +1,5 @@
 import { AdminApiError, adminRequest } from "../adminUsers";
-import { getOrder, listOrders, type ApiOrderSummary } from "../ordersApi";
+import { getOrder, type ApiOrderSummary } from "../ordersApi";
 
 export type ClinicRecord = {
   id: string;
@@ -125,8 +125,10 @@ export async function getClinicReports(params?: {
 }
 
 export async function listClinicOrders(clinicId: string): Promise<ApiOrderSummary[]> {
-  const orders = await listOrders();
-  return orders.filter((order) => order.clinicId === clinicId);
+  const response = await adminRequest<{ data: ApiOrderSummary[] }>(
+    `/api/v1/clinics/${encodeURIComponent(clinicId)}/orders`,
+  );
+  return response.data;
 }
 
 export { AdminApiError, getOrder };

@@ -6589,6 +6589,93 @@ select:focus {
 
 .admin-password-modal > p { color: var(--muted); }
 
+.clinic-order-filters {
+  grid-template-columns: minmax(240px, 420px);
+  background: var(--surface);
+}
+
+.clinic-order-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.clinic-order-row:hover {
+  background: var(--surface-2);
+}
+
+.clinic-order-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.clinic-order-detail > section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.clinic-order-detail > section small,
+.clinic-work-list small {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.clinic-order-detail h3 {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.clinic-order-empty {
+  color: var(--muted);
+}
+
+.clinic-work-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+}
+
+.clinic-work-list article {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.clinic-work-list article:last-child {
+  border-bottom: 0;
+}
+
+.clinic-work-list article > span {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font: 700 9px "IBM Plex Mono", monospace;
+}
+
+.clinic-work-list article > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 @media(max-width:1000px) {
   .environment-status { display: none; }
   .honest-dashboard-grid { grid-template-columns: 1fr; }
