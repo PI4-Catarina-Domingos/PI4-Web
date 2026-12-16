@@ -1,3 +1,4 @@
+import LaboratoryLogo from "../LaboratoryLogo";
 import { useCallback, useEffect, useState } from "react";
 import type { SessionUser } from "../auth";
 import type { ApiOrder, ApiOrderSummary } from "../ordersApi";
@@ -31,7 +32,7 @@ export default function ClinicPortal({
   const clinicId = session.clinicId;
   const [clinic, setClinic] = useState<ClinicRecord | null>(null);
   const [reports, setReports] = useState<ClinicReportsPayload | null>(null);
-  const [orders, setOrders] = useState<ApiOrderSummary[]>([]);
+  const [orders, setOrders] = useState<ApiOrderSummary[] | null>(null);
   const [orderQuery, setOrderQuery] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<ApiOrder | null>(null);
@@ -39,6 +40,7 @@ export default function ClinicPortal({
   const [detailError, setDetailError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reportsError, setReportsError] = useState("");
 
   const load = useCallback(async () => {
     if (!clinicId) {
@@ -47,21 +49,34 @@ export default function ClinicPortal({
     }
     setLoading(true);
     setError("");
+    setReportsError("");
     try {
-      const [clinicData, reportsData, clinicOrders] = await Promise.all([
+      const reportsRequest = getClinicReports({ clinicId })
+        .then((data) => ({ data, error: "" }))
+        .catch((cause: unknown) => ({
+          data: null,
+          error: cause instanceof AdminApiError
+            ? cause.message
+            : "Não foi possível carregar o resumo da clínica.",
+        }));
+      const [clinicData, clinicOrders, reportsResult] = await Promise.all([
         getClinic(clinicId),
-        getClinicReports({ clinicId }).catch(() => null),
         listClinicOrders(clinicId),
+        reportsRequest,
       ]);
       setClinic(clinicData);
-      setReports(reportsData);
       setOrders(clinicOrders);
+      setReports(reportsResult.data);
+      setReportsError(reportsResult.error);
     } catch (cause) {
       setError(
         cause instanceof AdminApiError
           ? cause.message
           : "Não foi possível carregar os dados da clínica.",
       );
+      setClinic(null);
+      setReports(null);
+      setOrders(null);
     } finally {
       setLoading(false);
     }
@@ -93,6 +108,7 @@ export default function ClinicPortal({
     return (
       <div className="login-page">
         <div className="login-card">
+          <LaboratoryLogo />
           <p className="eyebrow">PORTAL / PERFIL CLÍNICA</p>
           <h1>{session.displayName}</h1>
           <p>{session.email}</p>
@@ -109,7 +125,7 @@ export default function ClinicPortal({
 
   const summary = reports?.summary[0];
   const normalizedOrderQuery = orderQuery.trim().toLowerCase();
-  const filteredOrders = orders.filter((order) => {
+  const filteredOrders = (orders ?? []).filter((order) => {
     if (!normalizedOrderQuery) return true;
     return [
       order.id,
@@ -120,11 +136,12 @@ export default function ClinicPortal({
   });
 
   return (
-    <div className="page admin-users-page">
+    <main className="page admin-users-page clinic-portal">
+      <LaboratoryLogo />
       <div className="page-title">
         <div>
           <p className="eyebrow">PORTAL DA CLÍNICA · {session.displayName}</p>
-          <h1>{clinic?.name || "A carregar clínica…"}</h1>
+          <h1>{clinic?.name || (loading ? "A carregar clínica…" : "Portal da Clínica")}</h1>
           <p>
             {session.email} · Consulta da entidade clínica e encomendas associadas.
           </p>
@@ -149,11 +166,16 @@ export default function ClinicPortal({
           {error}
         </div>
       )}
+      {reportsError && (
+        <div className="admin-feedback error" role="alert">
+          {reportsError}
+        </div>
+      )}
 
       <div className="admin-user-kpis">
         <div>
           <small>Encomendas</small>
-          <strong>{summary ? summary.totalOrders : orders.length}</strong>
+          <strong>{summary?.totalOrders ?? orders?.length ?? "—"}</strong>
         </div>
         <div>
           <small>Trabalhos</small>
@@ -201,7 +223,7 @@ export default function ClinicPortal({
               <span>{formatDatePt(clinic.createdAt)}</span>
             </div>
           </div>
-        ) : null}
+        ) : <p className="admin-state" role="status">A ficha da clínica está indisponível.</p>}
       </section>
 
       <section className="panel admin-users-panel">
@@ -212,7 +234,7 @@ export default function ClinicPortal({
           </div>
         </div>
 
-        {!loading && orders.length > 0 && (
+        {!loading && orders && orders.length > 0 && (
           <div className="admin-user-filters clinic-order-filters">
             <label>
               <span>Pesquisar encomendas</span>
@@ -227,6 +249,8 @@ export default function ClinicPortal({
 
         {loading ? (
           <div className="admin-state">A carregar encomendas…</div>
+        ) : orders === null ? (
+          <p className="admin-state" role="status">A consulta de encomendas está indisponível.</p>
         ) : orders.length === 0 ? (
           <div className="admin-state">
             <b>Sem encomendas associadas.</b>
@@ -263,7 +287,7 @@ export default function ClinicPortal({
                 <span>{order.patient.name}</span>
                 <span>{order.workCount}</span>
                 <span>{formatDatePt(order.createdAt)}</span>
-                <span><i className="admin-status active">Consulta permitida</i></span>
+                <span>{order.status}</span>
               </button>
             ))}
           </div>
@@ -330,11 +354,6 @@ export default function ClinicPortal({
                         <span>{String(index + 1).padStart(2, "0")}</span>
                         <div>
                           <b>{work.typeName}</b>
-                          <small>
-                            {work.stages.length > 0
-                              ? `${work.stages.length} etapa(s): ${work.stages.map((stage) => stage.name).join(" · ")}`
-                              : "Sem etapas registadas"}
-                          </small>
                         </div>
                       </article>
                     ))}
@@ -353,6 +372,6 @@ export default function ClinicPortal({
           </aside>
         </div>
       )}
-    </div>
+    </main>
   );
 }

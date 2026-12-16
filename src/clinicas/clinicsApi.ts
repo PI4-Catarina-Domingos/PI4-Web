@@ -1,5 +1,5 @@
-import { AdminApiError, adminRequest } from "../adminUsers";
-import { getOrder, type ApiOrderSummary } from "../ordersApi";
+import { AdminApiError, adminRequest, collectPages } from "../adminUsers.ts";
+import { getOrder, listOrders, type ApiOrderSummary } from "../ordersApi.ts";
 
 export type ClinicRecord = {
   id: string;
@@ -70,13 +70,11 @@ export type ClinicReportsPayload = {
   monthly: ClinicMonthlyReportRow[];
 };
 
-type ClinicListResponse = { data: ClinicRecord[] };
 type ClinicItemResponse = { data: ClinicRecord };
 type ClinicReportsResponse = { data: ClinicReportsPayload };
 
 export async function listClinics(): Promise<ClinicRecord[]> {
-  const response = await adminRequest<ClinicListResponse>("/api/v1/clinics");
-  return response.data;
+  return collectPages<ClinicRecord>("/api/v1/clinics");
 }
 
 export async function getClinic(id: string): Promise<ClinicRecord> {
@@ -125,10 +123,7 @@ export async function getClinicReports(params?: {
 }
 
 export async function listClinicOrders(clinicId: string): Promise<ApiOrderSummary[]> {
-  const response = await adminRequest<{ data: ApiOrderSummary[] }>(
-    `/api/v1/clinics/${encodeURIComponent(clinicId)}/orders`,
-  );
-  return response.data;
+  return listOrders(clinicId);
 }
 
 export { AdminApiError, getOrder };

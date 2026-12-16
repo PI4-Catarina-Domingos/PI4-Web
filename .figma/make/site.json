@@ -1,5 +1,9 @@
 {
-  "description": "Streamline dental prosthetics laboratory operations by managing client requests, job workflows, and employee tasks in a centralized platform.",
+  "title": "Catarina Domingos | Laboratório de Prótese Dentária",
+  "description": "Website institucional e áreas reservadas do Laboratório de Prótese Dentária Catarina Domingos.",
+  "language": "pt-PT",
+  "icons": { "icon": "/brand/catarina-domingos-icon.png" },
+  "openGraph": { "image": "/brand/catarina-domingos.png" },
   "robots": {
     "index": false
   },
