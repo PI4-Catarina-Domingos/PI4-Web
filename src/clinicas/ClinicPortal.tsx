@@ -1,12 +1,14 @@
 import LaboratoryLogo from "../LaboratoryLogo";
 import { useCallback, useEffect, useState } from "react";
 import type { SessionUser } from "../auth";
-import type { ApiOrderSummary } from "../ordersApi";
+import type { ApiOrder, ApiOrderSummary } from "../ordersApi";
 import {
+  AdminApiError,
   type ClinicRecord,
   type ClinicReportsPayload,
   getClinic,
   getClinicReports,
+  getOrder,
   listClinicOrders,
 } from "./clinicsApi";
 
@@ -31,7 +33,14 @@ export default function ClinicPortal({
   const [clinic, setClinic] = useState<ClinicRecord | null>(null);
   const [reports, setReports] = useState<ClinicReportsPayload | null>(null);
   const [orders, setOrders] = useState<ApiOrderSummary[] | null>(null);
+  const [orderQuery, setOrderQuery] = useState("");
+  const [selectedOrderId, setSelectedOrderId] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<ApiOrder | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reportsError, setReportsError] = useState("");
 
   const load = useCallback(async () => {
     if (!clinicId) {
@@ -39,20 +48,61 @@ export default function ClinicPortal({
       return;
     }
     setLoading(true);
-    const [clinicData, reportsData, clinicOrders] = await Promise.all([
-      getClinic(clinicId).catch(() => null),
-      getClinicReports({ clinicId }).catch(() => null),
-      listClinicOrders(clinicId).catch(() => null),
-    ]);
-    setClinic(clinicData);
-    setReports(reportsData);
-    setOrders(clinicOrders);
-    setLoading(false);
+    setError("");
+    setReportsError("");
+    try {
+      const reportsRequest = getClinicReports({ clinicId })
+        .then((data) => ({ data, error: "" }))
+        .catch((cause: unknown) => ({
+          data: null,
+          error: cause instanceof AdminApiError
+            ? cause.message
+            : "Não foi possível carregar o resumo da clínica.",
+        }));
+      const [clinicData, clinicOrders, reportsResult] = await Promise.all([
+        getClinic(clinicId),
+        listClinicOrders(clinicId),
+        reportsRequest,
+      ]);
+      setClinic(clinicData);
+      setOrders(clinicOrders);
+      setReports(reportsResult.data);
+      setReportsError(reportsResult.error);
+    } catch (cause) {
+      setError(
+        cause instanceof AdminApiError
+          ? cause.message
+          : "Não foi possível carregar os dados da clínica.",
+      );
+      setClinic(null);
+      setReports(null);
+      setOrders(null);
+    } finally {
+      setLoading(false);
+    }
   }, [clinicId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const openOrder = async (orderId: string) => {
+    setSelectedOrderId(orderId);
+    setSelectedOrder(null);
+    setDetailError("");
+    setDetailLoading(true);
+    try {
+      setSelectedOrder(await getOrder(orderId));
+    } catch (cause) {
+      setDetailError(
+        cause instanceof AdminApiError
+          ? cause.message
+          : "Não foi possível carregar o detalhe da encomenda.",
+      );
+    } finally {
+      setDetailLoading(false);
+    }
+  };
 
   if (!clinicId) {
     return (
@@ -74,6 +124,16 @@ export default function ClinicPortal({
   }
 
   const summary = reports?.summary[0];
+  const normalizedOrderQuery = orderQuery.trim().toLowerCase();
+  const filteredOrders = (orders ?? []).filter((order) => {
+    if (!normalizedOrderQuery) return true;
+    return [
+      order.id,
+      order.doctor.name,
+      order.patient.name,
+      String(order.workCount),
+    ].join(" ").toLowerCase().includes(normalizedOrderQuery);
+  });
 
   return (
     <main className="page admin-users-page clinic-portal">
@@ -100,6 +160,17 @@ export default function ClinicPortal({
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="admin-feedback error" role="alert">
+          {error}
+        </div>
+      )}
+      {reportsError && (
+        <div className="admin-feedback error" role="alert">
+          {reportsError}
+        </div>
+      )}
 
       <div className="admin-user-kpis">
         <div>
@@ -163,6 +234,19 @@ export default function ClinicPortal({
           </div>
         </div>
 
+        {!loading && orders && orders.length > 0 && (
+          <div className="admin-user-filters clinic-order-filters">
+            <label>
+              <span>Pesquisar encomendas</span>
+              <input
+                value={orderQuery}
+                onChange={(event) => setOrderQuery(event.target.value)}
+                placeholder="Referência, médico ou paciente"
+              />
+            </label>
+          </div>
+        )}
+
         {loading ? (
           <div className="admin-state">A carregar encomendas…</div>
         ) : orders === null ? (
@@ -171,6 +255,11 @@ export default function ClinicPortal({
           <div className="admin-state">
             <b>Sem encomendas associadas.</b>
             <span>Ainda não existem encomendas registadas para esta clínica.</span>
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="admin-state">
+            <b>Sem resultados.</b>
+            <span>Nenhuma encomenda corresponde à pesquisa atual.</span>
           </div>
         ) : (
           <div className="admin-users-table" role="table">
@@ -182,8 +271,15 @@ export default function ClinicPortal({
               <span>Criada em</span>
               <span>Estado</span>
             </div>
-            {orders.map((order) => (
-              <div className="admin-user-row" role="row" key={order.id}>
+            {filteredOrders.map((order) => (
+              <button
+                className="admin-user-row clinic-order-row"
+                type="button"
+                role="row"
+                key={order.id}
+                onClick={() => void openOrder(order.id)}
+                aria-label={`Consultar encomenda ${order.id}`}
+              >
                 <span>
                   <b>{order.id}</b>
                 </span>
@@ -192,11 +288,90 @@ export default function ClinicPortal({
                 <span>{order.workCount}</span>
                 <span>{formatDatePt(order.createdAt)}</span>
                 <span>{order.status}</span>
-              </div>
+              </button>
             ))}
           </div>
         )}
       </section>
+
+      {selectedOrderId && (
+        <div
+          className="admin-drawer-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedOrderId("");
+              setSelectedOrder(null);
+              setDetailError("");
+            }
+          }}
+        >
+          <aside className="admin-user-drawer" aria-label="Detalhe da encomenda">
+            <div className="admin-form-heading">
+              <div>
+                <p className="eyebrow">ENCOMENDA DA CLÍNICA</p>
+                <h2>{selectedOrderId}</h2>
+              </div>
+              <button
+                type="button"
+                className="admin-close"
+                onClick={() => {
+                  setSelectedOrderId("");
+                  setSelectedOrder(null);
+                  setDetailError("");
+                }}
+                aria-label="Fechar"
+              >
+                ×
+              </button>
+            </div>
+
+            {detailLoading ? (
+              <div className="admin-state">A carregar detalhe…</div>
+            ) : detailError ? (
+              <div className="admin-feedback error" role="alert">{detailError}</div>
+            ) : selectedOrder ? (
+              <div className="clinic-order-detail">
+                <section>
+                  <small>Médico responsável</small>
+                  <b>{selectedOrder.doctor.name}</b>
+                </section>
+                <section>
+                  <small>Paciente</small>
+                  <b>{selectedOrder.patient.name}</b>
+                </section>
+                <section>
+                  <small>Criada em</small>
+                  <b>{formatDatePt(selectedOrder.createdAt)}</b>
+                </section>
+
+                <h3>Trabalhos associados</h3>
+                {selectedOrder.works.length === 0 ? (
+                  <p className="clinic-order-empty">Esta encomenda ainda não tem trabalhos associados.</p>
+                ) : (
+                  <div className="clinic-work-list">
+                    {selectedOrder.works.map((work, index) => (
+                      <article key={work.id}>
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                        <div>
+                          <b>{work.typeName}</b>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                <section className="admin-unavailable-note">
+                  <b>Informação reservada</b>
+                  <p>
+                    Apenas são apresentados dados autorizados à clínica. Notas internas,
+                    responsáveis e histórico técnico não são disponibilizados.
+                  </p>
+                </section>
+              </div>
+            ) : null}
+          </aside>
+        </div>
+      )}
     </main>
   );
 }
