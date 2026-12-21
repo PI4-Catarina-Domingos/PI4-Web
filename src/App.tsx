@@ -14,6 +14,7 @@ import { listOrders, createOrder, associateClinic, statistics, type Statistics, 
 
 import AdminClinicsPage from "./clinicas/AdminClinicsPage";
 import ClinicPortal from "./clinicas/ClinicPortal";
+import ClinicReportsPage from "./clinicas/ClinicReportsPage";
 
 type Role = "admin" | "collaborator" | "client" | "mobile" | "docs";
 type Clinic = { id: string; name: string; email: string; phone: string; address: string; active: boolean };
@@ -1679,6 +1680,7 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   else if (page === "patients" && role === "admin") content = <PatientRecords key={session.id} />;
   else if (page === "jobs" && role === "admin") content = <Trabalhos key={session.id} />;
   else if (page === "clients" && role === "admin") content = <AdminClinicsPage />;
+  else if (page === "reports" && role === "admin") content = <ClinicReportsPage />;
   else content = <Placeholder title={nav.find(item => item.page === page)?.label || "Funcionalidade"} setPage={setPage} />;
   return <div className="app"><a className="app-skip-link" href="#app-content">Saltar para o conteúdo</a><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0} /><div className="shell"><Header title={page === "dashboard" ? "Visão geral" : page === "users" ? "Utilizadores" : page === "employees" ? "Colaboradores" : page === "doctors" ? "Médicos" : undefined} role={role} displayName={session.displayName} /><main id="app-content" className="content" tabIndex={-1}>{content}</main></div>
     {toast && <div className="toast"><span><Icon name="check" /></span><div><b>Operação concluída</b><p>{toast}</p></div><button className="icon-btn" onClick={() => setToast("")} aria-label="Fechar notificação"><Icon name="x" /></button></div>}
