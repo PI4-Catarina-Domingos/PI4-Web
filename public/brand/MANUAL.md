@@ -25,3 +25,14 @@ Usar `catarina-domingos.png` com as proporções originais. Em superfícies escu
 - Não publicar fotografias de pacientes ou trabalhos clínicos sem autorização documentada e metadados de consentimento verificados.
 - Escrever texto alternativo que descreva a informação visual relevante; usar `alt=""` para decoração.
 - Verificar contraste de texto e foco visível em cada aplicação da paleta.
+
+
+## Provas de cor de Ana Costa
+
+Os três originais de Ana Costa em `1x/` foram preservados. Os ficheiros com «preto» e «branco» no nome incluem um retângulo opaco. As provas transparentes partem de `1x/LogoPI4.trans.svg`, revisão `6d05faf`. A assinatura ativa continua a ser o PNG aprovado.
+
+As variantes branca, preta e dourada com lettering branco encontram-se em `src/website/brand/`, fora dos recursos publicados pelo build. Abrir `src/website/brand/index.html` localmente para comparar as cores. O gerador preserva o viewBox, os cinco traçados, o texto e as posições das letras. O gradiente dourado foi mantido na variante a duas cores.
+
+- Depois de `npm ci`, executar `node src/website/brand/generate.mjs` para verificar as três provas. Usar `--write` apenas para regenerar os derivados a partir do original.
+- Pedir à autora uma exportação com o texto Candara convertido em curvas, para conservar o lettering também em dispositivos sem essa fonte. Conferir a margem, o contraste e a legibilidade em mobile, Web, Portal e Backoffice com a autora.
+- Só depois da validação visual escolher a variante por fundo. Manter a proporção original. Os ícones Android e os ecrãs de arranque ficam intactos.
