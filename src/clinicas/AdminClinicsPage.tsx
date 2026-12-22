@@ -166,7 +166,7 @@ function ClinicForm({
           <b>Resumo operacional registado</b>
           <p>
             {reportRow.totalOrders} encomenda(s) · {reportRow.totalWorks} trabalho(s) ·{" "}
-            {reportRow.distinctDoctors} médico(s) · {reportRow.distinctPatients} paciente(s) ·{" "}
+            {reportRow.distinctDoctors} médico(s) associado(s) · {reportRow.distinctPatients} paciente(s) ·{" "}
             {reportRow.associatedUsers} conta(s) associada(s)
           </p>
         </section>

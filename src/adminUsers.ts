@@ -1,4 +1,4 @@
-import { getCsrfToken } from "./auth";
+import { getCsrfToken } from "./auth.ts";
 
 export type AdminRole = "ADMIN" | "COLLABORATOR" | "CLINIC";
 
@@ -43,7 +43,7 @@ export class AdminApiError extends Error {
 
 export async function adminRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   if (init.method && init.method !== "GET") {
     headers.set("X-CSRFToken", await getCsrfToken());
   }
@@ -113,4 +113,26 @@ export async function revokeAdminUserSessions(id: string): Promise<number> {
     method: "POST",
     body: JSON.stringify({}),
   })).data.sessionsRevoked;
+}
+
+
+export async function collectPages<T>(path: string): Promise<T[]> {
+  const values: T[] = [];
+  let cursor = "0";
+  for (;;) {
+    const suffix = path.includes("?") ? "&" : "?";
+    const body = await adminRequest<{ data: T[]; page: { hasMore: boolean; nextCursor: string | null } }>(
+      path + suffix + new URLSearchParams({ limit: "100", cursor }),
+    );
+    if (!Array.isArray(body.data) || typeof body.page?.hasMore !== "boolean") {
+      throw new Error("A API devolveu uma lista inválida.");
+    }
+    values.push(...body.data);
+    if (!body.page.hasMore) return values;
+    const next = body.page.nextCursor;
+    if (!next || !/^[0-9]+$/.test(next) || Number(next) <= Number(cursor)) {
+      throw new Error("A API devolveu uma página inválida.");
+    }
+    cursor = next;
+  }
 }

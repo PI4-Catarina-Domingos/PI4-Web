@@ -1,0 +1,278 @@
+import { useEffect, useState } from "react";
+import { listClinics, type ClinicRecord } from "./clinicas/clinicsApi";
+import { type ApiOrder, type ApiOrderSummary, type ApiOrderWork } from "./ordersApi";
+import * as operations from "./operationsApi";
+
+const errorText = (e: unknown) => e instanceof Error ? e.message : "Não foi possível concluir a operação.";
+const date = (value: string) => new Date(value).toLocaleString("pt-PT");
+
+export function useFeatures() {
+  const [features, set] = useState<operations.Features>();
+  const [error, fail] = useState("");
+  useEffect(() => {
+    let current = true;
+    operations.capabilities().then(data => { if (current) set(data); })
+      .catch(e => { if (current) fail(errorText(e)); });
+    return () => { current = false; };
+  }, []);
+  return { features, error };
+}
+
+export function RecordChoice({ clinic, value, onChange }: {
+  clinic: string; value: string; onChange: (id: string) => void;
+}) {
+  const { features, error } = useFeatures();
+  const [rows, set] = useState<operations.Patient[]>();
+  const [failure, fail] = useState("");
+  useEffect(() => {
+    if (!features?.patientRecords || !clinic) return;
+    let current = true;
+    operations.records(clinic).then(data => { if (current) set(data); })
+      .catch(e => { if (current) fail(errorText(e)); });
+    return () => { current = false; };
+  }, [features, clinic]);
+  if (failure || error) return <p role="alert">{failure || error}</p>;
+  if (!features?.patientRecords || !clinic) return null;
+  return <label><span>Ficha de paciente</span>
+    <select value={value} onChange={e => onChange(e.target.value)}>
+      <option value="">{rows ? "Introduzir o nome" : "A carregar fichas…"}</option>
+      {rows?.map(row => <option key={row.id} value={row.id}>{row.name} · {row.id.slice(0,8)}</option>)}
+    </select>
+  </label>;
+}
+
+export default function PatientRegistry({ clinic, openOrder }: {
+  clinic?: string; openOrder?: (id: string) => void;
+}) {
+  const { features, error: featureError } = useFeatures();
+  const [items, setItems] = useState<operations.Patient[]>();
+  const [clinics, setClinics] = useState<ClinicRecord[]>([]);
+  const [selected, select] = useState<operations.Patient>();
+  const [clinicId, setClinic] = useState("");
+  const [name, rename] = useState("");
+  const [error, fail] = useState("");
+  const [feedback, notify] = useState("");
+  const [query, search] = useState("");
+  const [saving, busy] = useState(false);
+  const [revision, refresh] = useState(0);
+  const [links, showLinks] = useState<ApiOrderSummary[]>();
+  const [linked, link] = useState("");
+  useEffect(() => {
+    if (!features?.patientRecords) return;
+    let current = true;
+    Promise.all([operations.records(clinic), clinic ? [] : listClinics()])
+      .then(([rows, options]) => {
+        if (current) { setItems(rows); setClinics(options); }
+      }).catch(e => { if (current) fail(errorText(e)); });
+    return () => { current = false; };
+  }, [clinic, features, revision]);
+  useEffect(() => {
+    if (!linked) return;
+    let current = true;
+    operations.patientOrders(linked).then(rows => { if (current) showLinks(rows); })
+      .catch(e => { if (current) fail(errorText(e)); });
+    return () => { current = false; };
+  }, [linked]);
+  if (featureError) return <p role="alert">{featureError}</p>;
+  if (!features?.patientRecords) return null;
+
+  function reset() { select(undefined); rename(""); setClinic(""); }
+  async function save(change?: operations.Patient) {
+    if (saving || (change && !window.confirm("Alterar o estado desta ficha?"))) return;
+    busy(true); fail(""); notify("");
+    try {
+      if (change) await operations.editRecord(change, { active: !change.active });
+      else if (selected) await operations.editRecord(selected, { name: name.trim() });
+      else await operations.register(name.trim(), clinicId);
+      reset(); notify("Ficha guardada."); refresh(v => v + 1);
+    } catch (e) { fail(errorText(e)); }
+    finally { busy(false); }
+  }
+  const visible = items?.filter(row => (row.name + " " + row.id).toLowerCase().includes(query.trim().toLowerCase()));
+  return <section className="panel form-panel op-panel">
+    <h2>Fichas de pacientes</h2>
+    {!clinic && <form onSubmit={event => { event.preventDefault(); void save(); }}>
+      <div className="form-grid">
+        <label>Clínica<select required disabled={!!selected || saving} value={clinicId} onChange={e => setClinic(e.target.value)}>
+          <option value="">Escolher clínica</option>
+          {clinics.filter(c => c.active || c.id === clinicId).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select></label>
+        <label>Nome do paciente<input required maxLength={200} disabled={saving} value={name} onChange={e => rename(e.target.value)} /></label>
+      </div>
+      <div className="form-actions">
+        {selected && <button type="button" className="btn btn-secondary" onClick={reset}>Cancelar</button>}
+        <button className="btn btn-primary" disabled={saving || !clinicId || !name.trim()}>{selected ? "Guardar nome" : "Criar ficha"}</button>
+      </div>
+    </form>}
+    <label>Pesquisar fichas<input type="search" value={query} onChange={e => search(e.target.value)} /></label>
+    {error && <p role="alert">{error} <button className="text-btn" onClick={() => { reset(); fail(""); refresh(v => v+1); }}>Atualizar</button></p>}
+    {feedback && <p role="status">{feedback}</p>}
+    {!visible && !error ? <p>A carregar…</p> : visible?.length === 0 ? <p>Sem fichas para mostrar.</p> :
+      <div className="table-wrap"><table><thead><tr><th>Nome e referência</th>{!clinic && <th>Clínica</th>}<th>Ações</th></tr></thead>
+        <tbody>{visible?.map(row => <tr key={row.id}>
+          <td>{row.name} {!row.active && "· Inativa"}<small className="mono">{row.id.slice(0,8)}</small></td>
+          {!clinic && <td>{clinics.find(c => c.id === row.clinicId)?.name}</td>}
+          <td><div className="op-tools">
+            {!clinic && <>
+              <button disabled={saving} className="text-btn" onClick={() => { select(row); rename(row.name); setClinic(row.clinicId); notify(""); }}>Editar</button>
+              <button disabled={saving} className="text-btn" onClick={() => void save(row)}>{row.active ? "Desativar" : "Ativar"}</button>
+            </>}
+            <button className="text-btn" onClick={() => { showLinks(undefined); link(row.id === linked ? "" : row.id); }}>
+              {linked === row.id ? "Fechar" : "Ver encomendas"}
+            </button>
+          </div>{linked === row.id && <div>
+            {!links && !error && <p>A carregar…</p>}
+            {links?.length === 0 && <p>Sem encomendas associadas.</p>}
+            {links?.map(order => <p key={order.id}>
+              {openOrder ? <button className="text-btn" onClick={() => openOrder(order.id)}>{order.id.slice(0,8)}</button> : order.id.slice(0,8)}
+              {" · "}{order.status} · {date(order.createdAt)}
+            </p>)}
+          </div>}</td>
+        </tr>)}</tbody>
+      </table></div>}
+  </section>;
+}
+
+export function EligibilityPanel() {
+  const {features, error: featureError} = useFeatures();
+  const [rows, set] = useState<operations.Eligibility[]>();
+  const [error, fail] = useState("");
+  const [saving, busy] = useState(false);
+  useEffect(() => {
+    if (!features?.workflow) return;
+    let current = true;
+    operations.team().then(data => { if (current) set(data); }).catch(e => { if (current) fail(errorText(e)); });
+    return () => { current = false; };
+  }, [features]);
+  if (featureError) return <p role="alert">{featureError}</p>;
+  if (!features?.workflow) return null;
+  async function change(row: operations.Eligibility) {
+    if (saving || !window.confirm("Alterar o acesso de " + row.name + " à fila de trabalhos?")) return;
+    busy(true); fail("");
+    try {
+      const updated = await operations.setEligible(row.id, !row.eligible);
+      set(current => current?.map(item => item.id === row.id ? { ...item, ...updated } : item));
+    } catch (e) { fail(errorText(e)); }
+    finally { busy(false); }
+  }
+  return <details className="panel form-panel op-panel">
+    <summary>Colaboradores elegíveis para a fila de trabalhos</summary>
+    {error && <p role="alert">{error}</p>}
+    {!rows && !error && <p>A carregar equipa…</p>}
+    {rows?.length === 0 && <p>Sem colaboradores ativos.</p>}
+    {rows?.map(row => <label key={row.id} className="op-tools">
+      <input type="checkbox" checked={row.eligible} disabled={saving} onChange={() => void change(row)}/>
+      {row.name} · {row.id.slice(0,8)}
+    </label>)}
+  </details>;
+}
+
+
+const labels: Record<string,string> = {
+  AVAILABLE: "Disponível", BLOCKED: "Por iniciar", IN_PROGRESS: "Em curso", PAUSED: "Em pausa",
+  COMPLETED: "Concluída", CLAIM: "Etapa assumida", START: "Início", PAUSE: "Pausa",
+  RESUME: "Retoma", COMPLETE: "Conclusão", FORWARD: "Encaminhamento", NEXT_AVAILABLE: "Próxima etapa disponível",
+};
+
+function WorkPanel({work}: { work: ApiOrderWork }) {
+  const [detail, show] = useState<Awaited<ReturnType<typeof operations.progress>>>();
+  const [failure, fail] = useState("");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [opened, open] = useState(false);
+  const [revision, refresh] = useState(0);
+  useEffect(() => {
+    if (!opened) return;
+    let current = true;
+    fail(""); show(undefined);
+    operations.progress(work.id).then(result => { if (current) show(result); })
+      .catch(e => { if (current) fail(errorText(e)); });
+    return () => { current = false; };
+  }, [work.id, revision, opened]);
+
+  async function submit(file?: File) {
+    if (busy) return;
+    setBusy(true); fail("");
+    try {
+      if (file) await operations.upload(work.id, file);
+      else { await operations.addNote(work.id, text.trim()); setText(""); }
+      refresh(v => v + 1);
+    } catch (e) { fail(errorText(e)); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="panel form-panel op-panel">
+    <div className="op-tools">
+      <button className="text-btn" aria-expanded={opened} onClick={() => open(!opened)}>
+        {opened ? "Fechar" : "Acompanhar"} · {work.typeName} · {work.id.slice(0,8)}
+      </button>
+      {opened && <button className="text-btn" disabled={busy} onClick={() => refresh(v => v + 1)}>Atualizar</button>}
+    </div>
+    {opened && <>
+      {failure && <p role="alert">{failure}</p>}
+      {!failure && !detail && <p role="status">A carregar execução…</p>}
+      {detail && <>
+        <h3>Execução das etapas</h3>
+        <ol>{detail.executions.map(e => <li key={e.id}>
+          <b>{work.stages?.find(s => s.id === e.stageId)?.name}</b> · {labels[e.status] || e.status}
+          {e.assigneeId && " · " + e.assigneeId.slice(0,8)}
+          {e.pauseReason && " · " + e.pauseReason}
+          {e.completedAt && " · " + date(e.completedAt)}
+        </li>)}</ol>
+        <details><summary>Histórico ({detail.events.length})</summary>
+          {detail.events.map(event => <p key={event.id}>
+            {date(event.occurredAt)} · {labels[event.operation] || event.operation} · {event.actorId.slice(0,8)}
+            {event.reason && " · " + event.reason}
+          </p>)}
+        </details>
+        <h3>Notas internas</h3>
+        {detail.notes.map(note => <div key={note.id}>
+          <small>{note.authorName} · {date(note.createdAt)}</small><p>{note.content}</p>
+        </div>)}
+        <form onSubmit={event => { event.preventDefault(); void submit(); }}>
+          <label>Nova nota<textarea value={text} maxLength={4000} required disabled={busy} onChange={event => setText(event.target.value)} /></label>
+          <button className="btn btn-secondary" disabled={busy || !text.trim()}>Guardar nota</button>
+        </form>
+        <h3>Documentos privados</h3>
+        {detail.documents.map(doc => <p key={doc.id}>
+          <a download href={"/api/v1/works/" + work.id + "/documents/" + doc.id}>{doc.name}</a> · {doc.authorName} · {Math.ceil(doc.sizeBytes/1024)} KB
+        </p>)}
+        <label>Anexar PDF, JPG, PNG ou STL até 50 MB
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.stl" disabled={busy} onChange={event => {
+            const file = event.target.files?.[0]; event.target.value = "";
+            if (file && file.size > 50 * 1024 * 1024) fail("O ficheiro excede o limite de 50 MB.");
+            else if (file) void submit(file);
+          }}/>
+        </label>
+        {busy && <p role="status">A guardar…</p>}
+      </>}
+    </>}
+  </section>;
+}
+
+export function OrderProgress({order, onChange, saving, setSaving}: {
+  order: ApiOrder; onChange: (value: ApiOrder) => void; saving: boolean; setSaving: (value:boolean) => void;
+}) {
+  const { features, error } = useFeatures();
+  const [failure, fail] = useState("");
+  if (error) return <p role="alert">{error}</p>;
+  if (!features?.workflow) return null;
+  const next = order.status === "Novo" ? "Por aceitar" : order.status === "Por aceitar" ? "Aceite" : undefined;
+  async function advance() {
+    if (!next || saving) return;
+    if (next === "Aceite" && !window.confirm("Aceitar a encomenda e disponibilizar os trabalhos à equipa? A lista de trabalhos ficará fechada.")) return;
+    setSaving(true); fail("");
+    try { onChange(await operations.transition(order.id, next)); }
+    catch (e) { fail(errorText(e)); }
+    finally { setSaving(false); }
+  }
+  if (!next) return <>{order.works.map(work => <WorkPanel key={work.id} work={work}/>)}</>;
+  return <section className="panel form-panel op-panel">
+    <h2>Aceitação</h2>
+    {!order.works.length && <p>Adicione um trabalho para poder aceitar esta encomenda.</p>}
+    <button className="btn btn-primary" onClick={() => void advance()} disabled={saving || (!order.works.length && next === "Aceite")}>
+      {next === "Aceite" ? "Aceitar encomenda" : "Enviar para aceitação"}
+    </button>
+    {failure && <p role="alert">{failure}</p>}
+  </section>;
+}
