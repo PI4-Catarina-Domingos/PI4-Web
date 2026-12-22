@@ -107,7 +107,8 @@ export default function ClinicReportsPage() {
           <p className="eyebrow">RELATÓRIOS / CLIENTES E CLÍNICAS</p>
           <h1>Relatórios das clínicas</h1>
           <p>
-            Consulte encomendas, trabalhos, médicos e pacientes por clínica e período.
+            Os totais somam as clínicas selecionadas. Os médicos contam por associação ativa.
+            Os pacientes contam por nome distinto nas encomendas de cada clínica durante o período.
           </p>
         </div>
         <button
@@ -191,7 +192,7 @@ export default function ClinicReportsPage() {
               <strong>{totalDoctors}</strong>
             </div>
             <div>
-              <small>Pacientes</small>
+              <small>Nomes de pacientes</small>
               <strong>{totalPatients}</strong>
             </div>
           </div>

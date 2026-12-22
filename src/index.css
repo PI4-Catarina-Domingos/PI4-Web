@@ -6938,3 +6938,39 @@ details.op-panel:not([open]) { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .app *, .clinic-portal * { animation: none !important; transition: none !important; }
 }
+
+.clinic-portal .private-actions { margin: 0 0 24px; }
+.clinic-portal .private-actions a { text-decoration: underline; text-underline-offset: .25em; }
+.clinic-portal .private-actions a:focus-visible { outline: 2px solid currentColor; }
+.clinic-portal .clinic-directory { margin: 18px 0; }
+.clinic-directory li { padding: .8rem 0; border-top: 1px solid var(--line); }
+.clinic-profile { display: grid; padding: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 20px; }
+.clinic-profile dt { color: var(--muted); font-size: 13px; }
+.clinic-profile dd { margin: 5px 0 0; overflow-wrap: anywhere; }
+.clinic-order-dialog { padding: 0; margin: 0 0 0 auto; border: 0; height: 100dvh; max-height: 100dvh; width: min(460px, 100%); max-width: 100%; }
+.clinic-order-dialog::backdrop { background: rgb(10 9 7 / .55); }
+.clinic-order-dialog .admin-user-drawer { overflow-wrap: anywhere; }
+.clinic-order-detail, .clinic-work-list { display: grid; gap: 15px; margin-top: 18px; }
+.clinic-order-detail section { display: grid; gap: 6px; }
+.clinic-work-list article { display: flex; padding: .65rem 0; border-top: 1px solid var(--line); gap: 18px; }
+.clinic-timeline { margin: .5rem 0 .5rem .3rem; padding-left: 1rem; border-inline-start: 1px solid var(--accent); }
+.clinic-timeline li { position: relative; }
+.clinic-timeline li + li { margin-top: .75rem; }
+.clinic-timeline li::before { content: ""; position: absolute; width: .65rem; height: .65rem; border-radius: 50%; left: -1.35rem; top: .38em; background: var(--accent); }
+.clinic-timeline li[aria-current]::before { background: var(--ink); }
+.clinic-portal #orders .admin-user-row { grid-template-columns: 2.4fr 1.4fr 1.5fr .8fr 1.2fr 1fr; min-width: 860px; overflow-wrap: anywhere; width: 100%; text-align: left; }
+.clinic-order-row { cursor: pointer; }
+.clinic-order-row:hover { background: var(--accent-soft); }
+.clinic-order-row:focus-visible { outline-offset: -2px; }
+@media (max-width: 680px) {
+  .clinic-portal #orders .admin-user-row.heading { display: none; }
+  .clinic-portal #orders .clinic-order-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; gap: 8px; padding: 16px 12px;
+  }
+  .clinic-order-row span:first-child, .clinic-order-row span:nth-child(6) { grid-column: 1 / -1; }
+  .clinic-order-row span::before { display: block; color: var(--muted); font-size: 11px; }
+  .clinic-order-row span:nth-child(2)::before { content: "Médico"; }
+  .clinic-order-row span:nth-child(3)::before { content: "Paciente"; }
+  .clinic-order-row span:nth-child(4)::before { content: "Trabalhos"; }
+  .clinic-order-row span:nth-child(5)::before { content: "Criada em"; }
+}

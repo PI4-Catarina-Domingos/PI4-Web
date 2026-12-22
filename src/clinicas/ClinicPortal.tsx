@@ -1,11 +1,14 @@
 import LaboratoryLogo from "../LaboratoryLogo";
 import PatientRegistry from "../Operations";
+import Pagination, { usePagination } from "../Pagination";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SessionUser } from "../auth";
 import type { ApiOrder, ApiOrderSummary } from "../ordersApi";
 import {
   AdminApiError,
   type ClinicRecord,
+  type ClinicDoctor,
+  listClinicDoctors,
   type ClinicReportsPayload,
   getClinic,
   getClinicReports,
@@ -23,20 +26,56 @@ const formatDatePt = (iso: string | null) => {
   }).format(date);
 };
 
+function DoctorDirectory() {
+  const [doctors, setDoctors] = useState<ClinicDoctor[]>();
+  const [query, search] = useState("");
+  const [error, fail] = useState("");
+  useEffect(() => {
+    let current = true;
+    listClinicDoctors().then(rows => { if (current) setDoctors(rows); }).catch(() => {
+      if (current) fail("Não foi possível carregar os médicos da clínica.");
+    });
+    return () => { current = false; };
+  }, []);
+  const filtered = (doctors ?? []).filter(doctor =>
+    [doctor.name, doctor.specialty].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const { items, pagination } = usePagination(filtered, query, 8);
+  return <section className="panel form-panel clinic-directory" id="doctors">
+    <h2>Médicos da clínica</h2>
+    <label>Pesquisar por nome ou especialidade
+      <input type="search" value={query} onChange={event => search(event.target.value)} />
+    </label>
+    {error ? <p role="alert">{error}</p> : !doctors ? <p role="status">A carregar médicos…</p> :
+      items.length === 0 ? <p role="status">{doctors.length ? "Sem resultados." : "Sem médicos ativos associados."}</p> :
+      <ul>{items.map(row => <li key={row.id}><b>{row.name}</b> {row.specialty && " · " + row.specialty}</li>)}</ul>}
+    <Pagination {...pagination} label="Páginas de médicos" />
+  </section>;
+}
+
 export default function ClinicPortal({
   session,
   onLogout,
+  logoutError,
+  openOrder,
+  closeOrder,
+  orderId: selectedOrderId,
 }: {
   session: SessionUser;
   onLogout: () => void;
+  logoutError: string;
+  openOrder: (id: string) => void;
+  closeOrder: () => void;
+  orderId: string;
 }) {
   const clinicId = session.clinicId;
   const [clinic, setClinic] = useState<ClinicRecord | null>(null);
   const [reports, setReports] = useState<ClinicReportsPayload | null>(null);
-  const detailRequest = useRef(0);
+  const portalRequest = useRef(0);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [orders, setOrders] = useState<ApiOrderSummary[] | null>(null);
   const [orderQuery, setOrderQuery] = useState("");
-  const [selectedOrderId, setSelectedOrderId] = useState("");
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState("newest");
   const [selectedOrder, setSelectedOrder] = useState<ApiOrder | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
@@ -49,8 +88,7 @@ export default function ClinicPortal({
       setLoading(false);
       return;
     }
-    detailRequest.current++;
-    setSelectedOrderId("");
+    const revision = ++portalRequest.current;
     setSelectedOrder(null);
     setLoading(true);
     setError("");
@@ -69,11 +107,16 @@ export default function ClinicPortal({
         listClinicOrders(clinicId),
         reportsRequest,
       ]);
+      if (portalRequest.current !== revision) return;
+      if (clinicData.id !== clinicId || clinicOrders.some(order => order.clinicId !== clinicId)) {
+        throw new Error("Clínica não disponível.");
+      }
       setClinic(clinicData);
       setOrders(clinicOrders);
       setReports(reportsResult.data);
       setReportsError(reportsResult.error);
     } catch (cause) {
+      if (portalRequest.current !== revision) return;
       setError(
         cause instanceof AdminApiError
           ? cause.message
@@ -83,34 +126,48 @@ export default function ClinicPortal({
       setReports(null);
       setOrders(null);
     } finally {
-      setLoading(false);
+      if (revision === portalRequest.current) setLoading(false);
     }
   }, [clinicId]);
 
   useEffect(() => {
     void load();
+    return () => { portalRequest.current++; };
   }, [load]);
 
-  const openOrder = async (orderId: string) => {
-    const request = ++detailRequest.current;
-    setSelectedOrderId(orderId);
+  const canOpen = !loading && !!selectedOrderId && !!orders?.some(order => order.id === selectedOrderId);
+  useEffect(() => {
     setSelectedOrder(null);
     setDetailError("");
+    if (!canOpen) return;
+    let current = true;
     setDetailLoading(true);
-    try {
-      const detail = await getOrder(orderId);
-      if (request === detailRequest.current) setSelectedOrder(detail);
-    } catch (cause) {
-      if (request !== detailRequest.current) return;
-      setDetailError(
-        cause instanceof AdminApiError
-          ? cause.message
-          : "Não foi possível carregar o detalhe da encomenda.",
-      );
-    } finally {
-      if (request === detailRequest.current) setDetailLoading(false);
-    }
-  };
+    void getOrder(selectedOrderId)
+      .then(detail => {
+        if (detail.clinicId !== clinicId || detail.id !== selectedOrderId) throw new Error();
+        if (current) setSelectedOrder(detail);
+      })
+      .catch(() => { if (current) setDetailError("Não foi possível carregar o detalhe da encomenda."); })
+      .finally(() => { if (current) setDetailLoading(false); });
+    return () => { current = false; };
+  }, [selectedOrderId, canOpen, clinicId]);
+
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (node.showModal) node.showModal();
+    else node.setAttribute("open", "");
+    return () => node.close?.();
+  }, [canOpen]);
+
+  const normalizedOrderQuery = orderQuery.trim().toLowerCase();
+  const filteredOrders = (orders ?? []).filter(order =>
+    (!status || order.status === status) &&
+    [order.id, order.doctor.name, order.patient.name, String(order.workCount)]
+      .join(" ").toLowerCase().includes(normalizedOrderQuery)
+  ).sort((a, b) => sort === "patient" ? a.patient.name.localeCompare(b.patient.name, "pt-PT") :
+    sort === "oldest" ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt));
+  const { items, pagination } = usePagination(filteredOrders, JSON.stringify([orderQuery, status, sort]));
 
   if (!clinicId) {
     return (
@@ -131,17 +188,8 @@ export default function ClinicPortal({
     );
   }
 
-  const summary = reports?.summary[0];
-  const normalizedOrderQuery = orderQuery.trim().toLowerCase();
-  const filteredOrders = (orders ?? []).filter((order) => {
-    if (!normalizedOrderQuery) return true;
-    return [
-      order.id,
-      order.doctor.name,
-      order.patient.name,
-      String(order.workCount),
-    ].join(" ").toLowerCase().includes(normalizedOrderQuery);
-  });
+  const summary = reports?.summary.find(row => row.clinicId === clinicId);
+  const statuses = [...new Set(orders?.map(order => order.status))];
 
   return (
     <main className="page admin-users-page clinic-portal">
@@ -169,6 +217,12 @@ export default function ClinicPortal({
         </div>
       </div>
 
+      {logoutError && <p className="admin-feedback error" role="alert">{logoutError}</p>}
+      <nav className="private-actions" aria-label="Secções do portal">
+        <a href="#profile">Dados da clínica</a>
+        <a href="#doctors">Médicos</a>
+        <a href="#orders">Encomendas e trabalhos</a>
+      </nav>
       {error && (
         <div className="admin-feedback error" role="alert">
           {error}
@@ -190,14 +244,14 @@ export default function ClinicPortal({
           <strong>{summary ? summary.totalWorks : "—"}</strong>
         </div>
         <div>
-          <small>Médicos / Pacientes</small>
+          <small>Médicos ativos / Nomes de pacientes</small>
           <strong>
             {summary ? `${summary.distinctDoctors} / ${summary.distinctPatients}` : "—"}
           </strong>
         </div>
       </div>
 
-      <section className="panel admin-users-panel" style={{ marginBottom: "18px" }}>
+      <section id="profile" className="panel admin-users-panel" style={{ marginBottom: "18px" }}>
         <div className="page-title" style={{ marginBottom: "12px" }}>
           <div>
             <p className="eyebrow">FICHA DA ENTIDADE</p>
@@ -213,29 +267,22 @@ export default function ClinicPortal({
         {loading ? (
           <div className="admin-state">A carregar dados da clínica…</div>
         ) : clinic ? (
-          <div className="admin-users-table" role="table">
-            <div className="admin-user-row heading" role="row">
-              <span>NIF</span>
-              <span>Email</span>
-              <span>Telefone</span>
-              <span>Morada</span>
-              <span>Última encomenda</span>
-              <span>Registo</span>
-            </div>
-            <div className="admin-user-row" role="row">
-              <span>{clinic.nif || "—"}</span>
-              <span>{clinic.email || "—"}</span>
-              <span>{clinic.phone || "—"}</span>
-              <span>{clinic.address || "—"}</span>
-              <span>{formatDatePt(summary?.lastOrderAt ?? null)}</span>
-              <span>{formatDatePt(clinic.createdAt)}</span>
-            </div>
-          </div>
+          <dl className="clinic-profile">
+            <div><dt>NIF</dt><dd>{clinic.nif || "—"}</dd></div>
+            <div><dt>Email</dt><dd>{clinic.email || "—"}</dd></div>
+            <div><dt>Telefone</dt><dd>{clinic.phone || "—"}</dd></div>
+            <div><dt>Morada</dt><dd>{clinic.address || "—"}</dd></div>
+            <div><dt>Última encomenda</dt><dd>{formatDatePt(summary?.lastOrderAt ?? null)}</dd></div>
+            <div><dt>Registo</dt><dd>{formatDatePt(clinic.createdAt)}</dd></div>
+          </dl>
         ) : <p className="admin-state" role="status">A ficha da clínica está indisponível.</p>}
       </section>
 
-      {!loading && !error && <PatientRegistry clinic={clinicId} openOrder={openOrder} />}
-      <section className="panel admin-users-panel">
+      {!loading && !error && <>
+        <DoctorDirectory />
+        <PatientRegistry clinic={clinicId} openOrder={openOrder} />
+      </>}
+      <section id="orders" className="panel admin-users-panel">
         <div className="page-title" style={{ marginBottom: "12px" }}>
           <div>
             <p className="eyebrow">ACOMPANHAMENTO</p>
@@ -252,6 +299,20 @@ export default function ClinicPortal({
                 onChange={(event) => setOrderQuery(event.target.value)}
                 placeholder="Referência, médico ou paciente"
               />
+            </label>
+            <label>
+              <span>Estado</span>
+              <select value={status} onChange={event => setStatus(event.target.value)}>
+                <option value="">Todos</option>
+                {[...new Set([...statuses, ...(status ? [status] : [])])].map(state => <option key={state}>{state}</option>)}
+              </select>
+            </label>
+            <label>
+              <span>Ordenar</span>
+              <select value={sort} onChange={event => setSort(event.target.value)}>
+                <option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option>
+                <option value="patient">Paciente A–Z</option>
+              </select>
             </label>
           </div>
         )}
@@ -280,7 +341,7 @@ export default function ClinicPortal({
               <span>Criada em</span>
               <span>Estado</span>
             </div>
-            {filteredOrders.map((order) => (
+            {items.map((order) => (
               <button
                 className="admin-user-row clinic-order-row"
                 type="button"
@@ -301,20 +362,17 @@ export default function ClinicPortal({
             ))}
           </div>
         )}
+        {!loading && orders && <Pagination {...pagination} label="Páginas das encomendas da clínica" />}
       </section>
 
-      {selectedOrderId && (
-        <div
-          className="admin-drawer-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setSelectedOrderId("");
-              setSelectedOrder(null);
-              setDetailError("");
-            }
-          }}
-        >
-          <aside className="admin-user-drawer" aria-label="Detalhe da encomenda">
+      {!loading && orders && selectedOrderId && !canOpen && (
+        <p role="alert">Encomenda indisponível. <button className="text-btn" onClick={closeOrder}>Fechar</button></p>
+      )}
+      {canOpen && (
+        <dialog ref={dialog} className="clinic-order-dialog" aria-label="Detalhe da encomenda"
+          onCancel={event => { event.preventDefault(); closeOrder(); }}
+          onMouseDown={event => { if (event.target === event.currentTarget) closeOrder(); }}>
+          <div className="admin-user-drawer">
             <div className="admin-form-heading">
               <div>
                 <p className="eyebrow">ENCOMENDA DA CLÍNICA</p>
@@ -323,11 +381,7 @@ export default function ClinicPortal({
               <button
                 type="button"
                 className="admin-close"
-                onClick={() => {
-                  setSelectedOrderId("");
-                  setSelectedOrder(null);
-                  setDetailError("");
-                }}
+                onClick={closeOrder}
                 aria-label="Fechar"
               >
                 ×
@@ -338,7 +392,7 @@ export default function ClinicPortal({
               <div className="admin-state">A carregar detalhe…</div>
             ) : detailError ? (
               <div className="admin-feedback error" role="alert">{detailError}</div>
-            ) : selectedOrder ? (
+            ) : selectedOrder && selectedOrder.id === selectedOrderId ? (
               <div className="clinic-order-detail">
                 <section>
                   <small>Médico responsável</small>
@@ -349,8 +403,11 @@ export default function ClinicPortal({
                   <b>{selectedOrder.patient.name}</b>
                 </section>
                 <section>
-                  <small>Criada em</small>
-                  <b>{formatDatePt(selectedOrder.createdAt)}</b>
+                  <h3>Acompanhamento</h3>
+                  <ol className="clinic-timeline" aria-label="Progresso da encomenda">
+                    <li>Registo · <time dateTime={selectedOrder.createdAt}>{formatDatePt(selectedOrder.createdAt)}</time></li>
+                    <li aria-current="step">Estado atual · <b>{selectedOrder.status}</b></li>
+                  </ol>
                 </section>
 
                 <h3>Trabalhos associados</h3>
@@ -378,8 +435,8 @@ export default function ClinicPortal({
                 </section>
               </div>
             ) : null}
-          </aside>
-        </div>
+          </div>
+        </dialog>
       )}
     </main>
   );

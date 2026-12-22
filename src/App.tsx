@@ -1720,7 +1720,8 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   if (session === undefined) return <div className="login-page"><div className="login-card" role="status">A verificar sessão…</div></div>;
   if (session === null) return <Login onLogin={handleLogin} initialError={authError} area={area} />;
   if (!(area === "clinic" ? session.role === "CLINIC" : session.role === "ADMIN" || session.role === "COLLABORATOR")) return <RouteAccessDenied area={area} onLogout={handleLogout} />;
-  if (role === "client") return <ClinicPortal key={session.id + ":" + session.clinicId} session={session} onLogout={handleLogout} />;
+  if (role === "client") return <ClinicPortal key={session.id + ":" + session.clinicId} session={session} onLogout={handleLogout}
+    openOrder={openOrder} orderId={orderId} closeOrder={() => setPage("dashboard", "", true)} logoutError={toast} />;
   if (page === "users" && role === "admin") content = <AdminUsersPage />;
   else if (page === "employees" && role === "admin") content = <AdminCollaboratorsPage />;
   else if (page === "doctors" && role === "admin") content = <AdminDoctorsPage />;

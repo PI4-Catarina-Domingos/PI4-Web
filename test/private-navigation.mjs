@@ -26,7 +26,11 @@ globalThis.fetch = window.fetch = async (input, config) => {
     assert.equal(searchParams.has("q"), false);
     return json(Array.from({ length: 16 }, (_, index) => ({ ...sample, id: sample.id.slice(0, -2) + String(index + 1).padStart(2, "0") })));
   }
-  if (path === "orders/" + sample.id) return json({ ...sample, works: [] });
+  if (path === "clinics/clinic-a") return json({ id: "clinic-a", name: "Clínica teste", active: true });
+  if (path === "clinics/reports") return json({ summary: [] });
+  if (path === "clinic/doctors") return json([{ id: "test", name: "Médico ativo", specialty: "Especialidade" }]);
+  if (path === "orders/" + sample.id) return json({ ...sample, works: role === "CLINIC" ?
+    [{ id: "work", typeName: "Tipo de teste", stages: [{ name: "Etapa privada" }] }] : [] });
   if (path === "work-types") return json([]);
   if (path === "admin/audit") return json([{
     id: "a", entityType: "CLINIC", operation: "UPDATE", changedFields: ["name"],
@@ -81,6 +85,26 @@ try {
   await waitFor(() => document.body.textContent.includes("Sem permissão"), "Colaborador");
   assert.equal(calls.includes("admin/audit"), false);
   assert.equal($('.nav-item[aria-label="Auditoria"]'), null);
+  calls.length = 0;
+  role = "CLINIC";
+  window.history.replaceState(null, "", "/clinic");
+  mount("clinic");
+  await waitFor(() => $(".clinic-directory")?.textContent.includes("Médico ativo"), "Médicos da clínica");
+  $(".clinic-order-row").click();
+  await waitFor(() => $(".clinic-timeline")?.textContent.includes("Aceite"), "Acompanhamento");
+  assert.equal(window.location.search, "?order=" + sample.id);
+  mount("clinic");
+  await waitFor(() => $(".clinic-work-list")?.textContent.includes("Tipo de teste"), "Trabalhos da clínica");
+  assert.doesNotMatch(document.body.textContent, /Etapa privada/);
+  $(".admin-close").click();
+  await waitFor(() => !$(".clinic-timeline"), "Fechar detalhe");
+  assert.equal(window.location.search, "");
+  const foreign = "00000000-0000-4000-8000-000000000099";
+  window.history.replaceState(null, "", "/clinic?order=" + foreign);
+  mount("clinic");
+  await waitFor(() => document.body.textContent.includes("Encomenda indisponível"), "Encomenda fora da clínica");
+  assert.equal(calls.includes("orders/" + foreign), false);
+  assert.equal(calls.some(path => path.startsWith("admin/") || path.startsWith("works/")), false);
   assert.deepEqual(unexpected, []);
   console.log("Private navigation and role boundaries passed");
 } finally {

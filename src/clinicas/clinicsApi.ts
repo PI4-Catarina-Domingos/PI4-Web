@@ -12,6 +12,12 @@ export type ClinicRecord = {
   createdAt: string | null;
 };
 
+export type ClinicDoctor = { id: string; name: string; specialty: string; active: boolean };
+
+export function listClinicDoctors() {
+  return collectPages<ClinicDoctor>("/api/v1/clinic/doctors");
+}
+
 export type CreateClinicPayload = {
   name: string;
   nif: string | null;
