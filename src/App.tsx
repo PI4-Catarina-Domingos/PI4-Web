@@ -1,5 +1,5 @@
 import LaboratoryLogo from "./LaboratoryLogo";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AuthApiError, currentSession, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
 import AdminUsersPage from "./AdminUsersPage";
 import AdminCollaboratorsPage from "./AdminCollaboratorsPage";
@@ -21,6 +21,8 @@ import { OdontogramPreview } from "./Odontogram";
 import Pagination, { usePagination } from "./Pagination";
 import { usePrivateNavigation } from "./privateNavigation";
 import ClinicReportsPage from "./clinicas/ClinicReportsPage";
+
+const CmsPage = lazy(() => import("./CmsPage"));
 
 type Role = "admin" | "collaborator" | "client" | "mobile" | "docs";
 type Clinic = { id: string; name: string; email: string; phone: string; address: string; active: boolean };
@@ -253,6 +255,7 @@ const nav: { label: string; icon: IconName; page: string; children?: string[] }[
   { label: "Colaboradores", icon: "user" as IconName, page: "employees" },
   { label: "Utilizadores", icon: "users" as IconName, page: "users" },
   { label: "Relatórios", icon: "chart" as IconName, page: "reports" },
+  { label: "Website", icon: "image", page: "website" },
   { label: "Auditoria", icon: "clock", page: "audit" },
   { label: "Definições", icon: "settings" as IconName, page: "settings" },
 ];
@@ -1729,6 +1732,8 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   else if (page === "jobs" && role === "admin") content = <Trabalhos key={session.id} />;
   else if (page === "clients" && role === "admin") content = <AdminClinicsPage />;
   else if (page === "reports" && role === "admin") content = <ClinicReportsPage />;
+  else if (page === "website" && role === "admin") content =
+    <Suspense fallback={<p role="status">A carregar o editor do website…</p>}><CmsPage /></Suspense>;
   else if (page === "audit") content = <AuditPage />;
   else if (page === "settings") content = <SystemSettings setPage={setPage} />;
   else content = <div className="page"><h1>Página não encontrada</h1><Button onClick={() => setPage("dashboard")}>Voltar à visão geral</Button></div>;

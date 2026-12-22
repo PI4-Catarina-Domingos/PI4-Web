@@ -79,6 +79,7 @@ try {
   $('.nav-item[aria-label="Auditoria"]').click();
   await waitFor(() => $("tbody")?.textContent.includes("UPDATE"), "Auditoria");
   assert.equal(window.location.search, "?view=audit");
+  assert.ok($('.nav-item[aria-label="Website"]'));
   $('.nav-item[aria-label="Definições"]').click();
   await waitFor(() => $(".fdi-preview"), "Pré-visualização");
   $(".fdi-preview summary").click();
@@ -101,6 +102,11 @@ try {
   mount("admin");
   await waitFor(() => document.body.textContent.includes("Sem permissão"), "Colaborador");
   assert.equal(calls.includes("admin/audit"), false);
+  assert.equal($('.nav-item[aria-label="Website"]'), null);
+  window.history.replaceState(null, "", "/admin?view=website");
+  mount("admin");
+  await waitFor(() => document.body.textContent.includes("Sem permissão"), "CMS reservado");
+  assert.equal(calls.includes("admin/site"), false);
   assert.equal($('.nav-item[aria-label="Auditoria"]'), null);
   calls.length = 0;
   role = "CLINIC";
