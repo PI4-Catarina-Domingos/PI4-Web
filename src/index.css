@@ -7000,3 +7000,10 @@ details.op-panel:not([open]) { display: block; }
   .fdi-teeth { flex-wrap: wrap; }
   .fdi-teeth button { flex-basis: calc(25% - 5px); }
 }
+
+.work-times { min-width: 220px; max-width: 100%; margin-top: 16px; font-size: 13px; overflow-wrap: anywhere; white-space: normal; }
+.work-times progress { margin: 8px 0 0; width: 100%; accent-color: var(--accent-dark); }
+.work-times ol { margin: 8px 0; list-style: decimal inside; }
+.work-times li { padding: 8px 0; border-top: 1px solid var(--line); }
+.work-times p { margin: 4px 0; color: var(--muted); line-height: 1.5; }
+.op-panel .work-times small { font-size: 12px; }

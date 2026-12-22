@@ -11,7 +11,7 @@ import Trabalhos from "./Trabalhos";
 import PatientRegistry, { OrderProgress, RecordChoice, useFeatures } from "./Operations";
 import TiposTrabalho from "./TiposTrabalho";
 import { api } from "./api";
-import { listOrders, createOrder, associateClinic, statistics, type Statistics, addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
+import { createOrder, associateClinic, statistics, type Statistics, addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
 
 import AdminClinicsPage from "./clinicas/AdminClinicsPage";
 import ClinicPortal from "./clinicas/ClinicPortal";
@@ -74,14 +74,6 @@ type Order = {
   persisted?: boolean;
   persistedWorkCount?: number;
 };
-function orderFromSummary(order: ApiOrderSummary): Order {
-  return {
-    id: order.id, doctor: order.doctor.name, patient: order.patient.name, clinicId: order.clinicId, clinicName: order.clinicName,
-    date: new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(order.createdAt)),
-    deadline: "Não definido", priority: "Não definida", notes: "", origin: "Não indicada",
-    status: order.status, documents: [], works: [], persisted: true, persistedWorkCount: order.workCount,
-  };
-}
 type WorkAction =
   | { type: "start"; stageId: string }
   | { type: "pause"; stageId: string; reason: string }
@@ -1729,7 +1721,7 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   else if (["orders", "order-new", "order-detail"].includes(page) && role === "admin") content = <OrderWorkspace key={session.id} page={page} setPage={setPage} orderId={orderId} openOrder={openOrder} />;
   else if (page === "work-types" && role === "admin") content = <WorkTypesPage key={session.id} />;
   else if (page === "patients" && role === "admin") content = <PatientRecords key={session.id} openOrder={openOrder} />;
-  else if (page === "jobs" && role === "admin") content = <Trabalhos key={session.id} />;
+  else if (page === "jobs" && role === "admin") content = <Trabalhos key={session.id} openOrder={openOrder} />;
   else if (page === "clients" && role === "admin") content = <AdminClinicsPage />;
   else if (page === "reports" && role === "admin") content = <ClinicReportsPage />;
   else if (page === "website" && role === "admin") content =

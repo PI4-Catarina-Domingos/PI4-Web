@@ -31,7 +31,10 @@ globalThis.fetch = window.fetch = async (input, config) => {
   if (path === "clinic/doctors") return json([{ id: "test", name: "Médico ativo", specialty: "Especialidade" }]);
   if (path === "orders/" + sample.id) return json({ ...sample, works: role === "CLINIC" ?
     [{ id: "work", typeName: "Tipo de teste", stages: [{ name: "Etapa privada" }] }] : [] });
-  if (path === "work-types") return json([]);
+  if (path === "work-types" || path === "admin/eligibilities") return json([]);
+  if (path === "admin/works") return json([{ id: "work", orderId: sample.id, typeName: "Tipo de teste", stageCount: 1 }]);
+  if (path === "works/work/stages") return json([{ id: "stage", name: "Etapa de teste", position: 1 }]);
+  if (path === "works/work/executions") return json([{ id: "exec", stageId: "stage", status: "IN_PROGRESS", activeSeconds: 3723 }]);
   if (path === "admin/audit") return json([{
     id: "a", entityType: "CLINIC", operation: "UPDATE", changedFields: ["name"],
     actorUserId: "actor", entityId: "entity", occurredAt: sample.createdAt, outcome: "SUCCESS",
@@ -97,6 +100,11 @@ try {
   assert.equal(pressed().length, 0);
   assert.equal(teeth()[0].textContent, "55");
   assert.equal(teeth()[19].textContent, "75");
+  $('.nav-item[aria-label="Trabalhos"]').click();
+  await waitFor(() => $("tbody button[aria-expanded]")?.textContent.includes("tempos"), "Produção");
+  $("tbody button[aria-expanded]").click();
+  await waitFor(() => $(".work-times")?.textContent.includes("01:02:03"), "Tempo ativo");
+  assert.match($(".work-times").textContent, /Etapa de teste/);
   calls.length = 0;
   role = "COLLABORATOR";
   mount("admin");

@@ -4,9 +4,10 @@ import { request, type ApiOrder, type ApiOrderSummary } from "./ordersApi.ts";
 export type Features = { patientRecords: boolean; workflow: boolean };
 export type Patient = { id: string; clinicId: string; name: string; active: boolean; revision: number };
 export type Eligibility = { id: string; name: string; eligible: boolean };
-type Execution = {
+export type Execution = {
   id: string; stageId: string; status: string; assigneeId: string | null;
   pauseReason: string | null; completedAt: string | null;
+  startedAt: string | null; pausedAt: string | null; activeSeconds: number | null;
 };
 type WorkEvent = { id: string; actorId: string; operation: string; occurredAt: string; reason?: string };
 type Note = { id: string; authorName: string; createdAt: string; content: string };
@@ -28,10 +29,13 @@ export const team = () => collectPages<Eligibility>("/api/v1/admin/eligibilities
 export const setEligible = (id: string, active: boolean) =>
   request<Pick<Eligibility, "id" | "eligible">>("admin/eligibilities/" + id, json("PATCH", { active }));
 
+export const executionsFor = (workId: string) =>
+  request<Execution[]>("works/" + encodeURIComponent(workId) + "/executions");
+
 export async function progress(workId: string) {
   const path = "works/" + workId;
   const [executions, events, notes, documents] = await Promise.all([
-    request<Execution[]>(path + "/executions"),
+    executionsFor(workId),
     collectPages<WorkEvent>("/api/v1/" + path + "/events"),
     collectPages<Note>("/api/v1/" + path + "/notes"),
     collectPages<Document>("/api/v1/" + path + "/documents"),

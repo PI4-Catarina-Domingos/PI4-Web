@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Pagination, { usePagination } from "./Pagination";
 import { listClinics, type ClinicRecord } from "./clinicas/clinicsApi";
 import { type ApiOrder, type ApiOrderSummary, type ApiOrderWork } from "./ordersApi";
 import * as operations from "./operationsApi";
@@ -73,6 +74,8 @@ export default function PatientRegistry({ clinic, openOrder }: {
       .catch(e => { if (current) fail(errorText(e)); });
     return () => { current = false; };
   }, [linked]);
+  const visible = items?.filter(row => (row.name + " " + row.id).toLowerCase().includes(query.trim().toLowerCase()));
+  const { items: records, pagination } = usePagination(visible ?? [], query);
   if (featureError) return <p role="alert">{featureError}</p>;
   if (!features?.patientRecords) return null;
 
@@ -88,7 +91,6 @@ export default function PatientRegistry({ clinic, openOrder }: {
     } catch (e) { fail(errorText(e)); }
     finally { busy(false); }
   }
-  const visible = items?.filter(row => (row.name + " " + row.id).toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="panel form-panel op-panel">
     <h2>Fichas de pacientes</h2>
     {!clinic && <form onSubmit={event => { event.preventDefault(); void save(); }}>
@@ -109,7 +111,7 @@ export default function PatientRegistry({ clinic, openOrder }: {
     {feedback && <p role="status">{feedback}</p>}
     {!visible && !error ? <p>A carregar…</p> : visible?.length === 0 ? <p>Sem fichas para mostrar.</p> :
       <div className="table-wrap"><table><thead><tr><th>Nome e referência</th>{!clinic && <th>Clínica</th>}<th>Ações</th></tr></thead>
-        <tbody>{visible?.map(row => <tr key={row.id}>
+        <tbody>{records.map(row => <tr key={row.id}>
           <td>{row.name} {!row.active && "· Inativa"}<small className="mono">{row.id.slice(0,8)}</small></td>
           {!clinic && <td>{clinics.find(c => c.id === row.clinicId)?.name}</td>}
           <td><div className="op-tools">
@@ -130,22 +132,23 @@ export default function PatientRegistry({ clinic, openOrder }: {
           </div>}</td>
         </tr>)}</tbody>
       </table></div>}
+    <Pagination {...pagination} label="Fichas de pacientes" />
   </section>;
 }
 
 export function EligibilityPanel() {
-  const {features, error: featureError} = useFeatures();
+  const [query, search] = useState("");
   const [rows, set] = useState<operations.Eligibility[]>();
   const [error, fail] = useState("");
   const [saving, busy] = useState(false);
   useEffect(() => {
-    if (!features?.workflow) return;
     let current = true;
     operations.team().then(data => { if (current) set(data); }).catch(e => { if (current) fail(errorText(e)); });
     return () => { current = false; };
-  }, [features]);
-  if (featureError) return <p role="alert">{featureError}</p>;
-  if (!features?.workflow) return null;
+  }, []);
+  const filtered = (rows ?? []).filter(row =>
+    (row.name + " " + row.id).toLowerCase().includes(query.trim().toLowerCase()));
+  const { items, pagination } = usePagination(filtered, query);
   async function change(row: operations.Eligibility) {
     if (saving || !window.confirm("Alterar o acesso de " + row.name + " à fila de trabalhos?")) return;
     busy(true); fail("");
@@ -159,11 +162,13 @@ export function EligibilityPanel() {
     <summary>Colaboradores elegíveis para a fila de trabalhos</summary>
     {error && <p role="alert">{error}</p>}
     {!rows && !error && <p>A carregar equipa…</p>}
-    {rows?.length === 0 && <p>Sem colaboradores ativos.</p>}
-    {rows?.map(row => <label key={row.id} className="op-tools">
+    {!!rows?.length && <label>Pesquisar equipa<input type="search" value={query} onChange={event => search(event.target.value)} /></label>}
+    {rows && !filtered.length && <p>{query ? "Sem resultados." : "Sem colaboradores ativos."}</p>}
+    {items.map(row => <label key={row.id} className="op-tools">
       <input type="checkbox" checked={row.eligible} disabled={saving} onChange={() => void change(row)}/>
       {row.name} · {row.id.slice(0,8)}
     </label>)}
+    <Pagination {...pagination} label="Colaboradores elegíveis" />
   </details>;
 }
 
@@ -173,6 +178,33 @@ const labels: Record<string,string> = {
   COMPLETED: "Concluída", CLAIM: "Etapa assumida", START: "Início", PAUSE: "Pausa",
   RESUME: "Retoma", COMPLETE: "Conclusão", FORWARD: "Encaminhamento", NEXT_AVAILABLE: "Próxima etapa disponível",
 };
+
+function duration(seconds: number) {
+  const values = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  return values.map(value => String(value).padStart(2, "0")).join(":");
+}
+
+export function ExecutionSummary({ stages, executions }: {
+  stages: ApiOrderWork["stages"]; executions: operations.Execution[];
+}) {
+  if (!executions.length) return <p>Ainda não existem execuções.</p>;
+  const active = executions.reduce((total, e) => total + (e.activeSeconds ?? 0), 0);
+  const completed = executions.filter(e => e.status === "COMPLETED").length;
+  return <section className="work-times">
+    <h3>Execução das etapas</h3>
+    <p>{completed} de {executions.length} concluídas · Tempo ativo total {duration(active)}</p>
+    <progress aria-label="Etapas concluídas" max={executions.length} value={completed} />
+    <ol>{executions.map(e => <li key={e.id}>
+      <b>{stages?.find(s => s.id === e.stageId)?.name}</b> · {labels[e.status] || e.status}
+      {e.assigneeId && " · " + e.assigneeId.slice(0,8)}
+      {e.startedAt && <p>Início · {date(e.startedAt)}</p>}
+      {e.pausedAt && <p>Pausa · {date(e.pausedAt)} {e.pauseReason && " · " + e.pauseReason}</p>}
+      {e.completedAt && <p>Conclusão · {date(e.completedAt)}</p>}
+      {e.activeSeconds != null && <p>Tempo ativo · {duration(e.activeSeconds)}</p>}
+    </li>)}</ol>
+    <small>Tempos calculados pelo servidor no momento da consulta, excluindo pausas.</small>
+  </section>;
+}
 
 function WorkPanel({work}: { work: ApiOrderWork }) {
   const [detail, show] = useState<Awaited<ReturnType<typeof operations.progress>>>();
@@ -212,13 +244,7 @@ function WorkPanel({work}: { work: ApiOrderWork }) {
       {failure && <p role="alert">{failure}</p>}
       {!failure && !detail && <p role="status">A carregar execução…</p>}
       {detail && <>
-        <h3>Execução das etapas</h3>
-        <ol>{detail.executions.map(e => <li key={e.id}>
-          <b>{work.stages?.find(s => s.id === e.stageId)?.name}</b> · {labels[e.status] || e.status}
-          {e.assigneeId && " · " + e.assigneeId.slice(0,8)}
-          {e.pauseReason && " · " + e.pauseReason}
-          {e.completedAt && " · " + date(e.completedAt)}
-        </li>)}</ol>
+        <ExecutionSummary stages={work.stages} executions={detail.executions} />
         <details><summary>Histórico ({detail.events.length})</summary>
           {detail.events.map(event => <p key={event.id}>
             {date(event.occurredAt)} · {labels[event.operation] || event.operation} · {event.actorId.slice(0,8)}
@@ -226,6 +252,7 @@ function WorkPanel({work}: { work: ApiOrderWork }) {
           </p>)}
         </details>
         <h3>Notas internas</h3>
+        {!detail.notes.length && <p>Sem notas internas.</p>}
         {detail.notes.map(note => <div key={note.id}>
           <small>{note.authorName} · {date(note.createdAt)}</small><p>{note.content}</p>
         </div>)}
@@ -234,6 +261,7 @@ function WorkPanel({work}: { work: ApiOrderWork }) {
           <button className="btn btn-secondary" disabled={busy || !text.trim()}>Guardar nota</button>
         </form>
         <h3>Documentos privados</h3>
+        {!detail.documents.length && <p>Sem documentos anexados.</p>}
         {detail.documents.map(doc => <p key={doc.id}>
           <a download href={"/api/v1/works/" + work.id + "/documents/" + doc.id}>{doc.name}</a> · {doc.authorName} · {Math.ceil(doc.sizeBytes/1024)} KB
         </p>)}
