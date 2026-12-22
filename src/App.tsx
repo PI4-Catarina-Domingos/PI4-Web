@@ -17,6 +17,7 @@ import AdminClinicsPage from "./clinicas/AdminClinicsPage";
 import ClinicPortal from "./clinicas/ClinicPortal";
 import OrdersPage from "./OrdersPage";
 import AuditPage from "./AuditPage";
+import { OdontogramPreview } from "./Odontogram";
 import Pagination, { usePagination } from "./Pagination";
 import { usePrivateNavigation } from "./privateNavigation";
 import ClinicReportsPage from "./clinicas/ClinicReportsPage";
@@ -357,6 +358,7 @@ function SystemSettings({ setPage }: { setPage: (page: string) => void }) {
         {features?.workflow && <Button variant="secondary" onClick={() => setPage("jobs")}>Gerir elegibilidade</Button>}
       </div>
     </section>
+    <OdontogramPreview />
   </div>;
 }
 
@@ -572,16 +574,10 @@ function JobDetail({ setPage, work, order, updateWork, initialTab = "Resumo" }: 
     {feedback && <div className="inline-feedback"><Icon name={feedback.startsWith("A transição") ? "alert" : "check"} /><span>{feedback}</span></div>}
     {tab === "Resumo" && <div className="job-content-grid"><main><section className="panel info-panel"><SectionHeader title="Informação clínica e técnica" /><div className="meta-grid three"><Info label="Tipo de trabalho" value={work.typeName} /><Info label="Prazo" value={work.deadline} /><Info label="Prioridade" value={work.priority} /><Info label="Etapa atual" value={stage?.name || "Concluído"} /><Info label="Progresso" value={`${workProgress(work)}%`} /><Info label="Paciente" value={order.patient} /></div>{work.notes && <div className="note-box"><small>INFORMAÇÃO ADICIONAL</small><p>{work.notes}</p></div>}</section><section className="panel"><SectionHeader title="Dentes intervencionados" action={<button className="text-btn" onClick={() => setTab("Odontograma")}>Abrir odontograma <Icon name="chevron" /></button>} /><div className="selected-teeth"><span><Icon name="tooth" />11</span><span><Icon name="tooth" />12</span><span><Icon name="tooth" />21</span></div></section></main><aside><section className="panel stage-summary"><SectionHeader title="Produção" /><div className="stage-ring"><div><strong>{work.executions.filter(item => item.status === "Concluída").length}</strong><small>de {work.stages.length}</small></div></div><div><small>ETAPA ATUAL</small><b>{stage?.name || "Concluído"}</b><span><Avatar initials={work.responsible === "Por atribuir" ? "—" : work.responsible.split(" ").map(item => item[0]).join("")} small /> {work.responsible}</span></div><Progress value={workProgress(work)} /><Button variant="secondary" onClick={() => setTab("Produção")}>Ver fluxo de produção</Button></section></aside></div>}
     {tab === "Produção" && <div className="production-layout"><section className="panel workflow-panel"><SectionHeader title="Fluxo de produção" subtitle={`Snapshot de ${work.typeName} · ${work.stages.length} etapas`} /><div className="workflow">{work.stages.map((item, index) => { const state = work.executions[index]; return <div className={`workflow-step ${state.status === "Concluída" ? "done" : state.stageId === execution?.stageId ? "current" : "future"}`} key={item.id}><div className="step-track"><span>{String(index + 1).padStart(2, "0")}</span></div><div className="step-info"><span><b>{item.name}</b>{state.stageId === execution?.stageId && <Badge tone={state.status === "Em pausa" ? "paused" : "progress"}>{state.status}</Badge>}</span><p>{state.responsible}</p>{state.pauseReason && <small>{state.pauseReason}</small>}</div>{state.status === "Concluída" && <span className="icon-btn"><Icon name="check" /></span>}</div> })}</div></section></div>}
-    {tab === "Odontograma" && <Odontogram />}{tab === "Notas" && <Notes added={noteAdded} add={() => setNoteAdded(true)} />} {tab === "Ficheiros" && <Files added={fileAdded} add={() => setFileAdded(true)} />} {tab === "Histórico" && <WorkHistoryPanel work={work} />} {modal && execution && <ActionModal type={modal} stage={stage} close={() => setModal(null)} confirm={run} />}</div>;
+    {tab === "Odontograma" && <OdontogramPreview />}{tab === "Notas" && <Notes added={noteAdded} add={() => setNoteAdded(true)} />} {tab === "Ficheiros" && <Files added={fileAdded} add={() => setFileAdded(true)} />} {tab === "Histórico" && <WorkHistoryPanel work={work} />} {modal && execution && <ActionModal type={modal} stage={stage} close={() => setModal(null)} confirm={run} />}</div>;
 }
 
 function WorkHistoryPanel({ work }: { work: Work }) { return <section className="panel history-panel"><SectionHeader title="Histórico da sessão" subtitle="Eventos associados a este trabalho e à respetiva etapa" />{work.history.length ? <div className="history-list">{work.history.map(event => <div className="history-event" key={event.id}><time>{event.time}</time><span className="history-icon spark"><Icon name="spark" /></span><div><b>{event.detail}</b><p>{event.actor} · {work.stages.find(stage => stage.id === event.stageId)?.name}</p></div></div>)}</div> : <EmptyState title="Sem ações nesta sessão" text="As transições executadas serão registadas neste histórico." />}</section> }
-
-function Odontogram() {
-  const [selected, setSelected] = useState([11, 12, 21]); const upper = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]; const lower = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
-  const toggle = (n: number) => setSelected(s => s.includes(n) ? s.filter(x => x !== n) : [...s, n]);
-  return <section className="panel odontogram-panel"><SectionHeader title="Odontograma" subtitle="Selecione individualmente os dentes intervencionados" /><div className="arch-label">ARCADA SUPERIOR</div><div className="teeth-row upper">{upper.map(n => <button key={n} onClick={() => toggle(n)} className={selected.includes(n) ? "selected" : ""}><Icon name="tooth" size={28} /><span>{n}</span></button>)}</div><div className="mouth-divider"><span>DIREITA</span><i /><span>ESQUERDA</span></div><div className="teeth-row lower">{lower.map(n => <button key={n} onClick={() => toggle(n)} className={selected.includes(n) ? "selected" : ""}><Icon name="tooth" size={28} /><span>{n}</span></button>)}</div><div className="arch-label">ARCADA INFERIOR</div><div className="odontogram-summary"><div><small>DENTES INTERVENCIONADOS</small><strong>{selected.length}</strong></div><div className="selected-list">{selected.sort().map(n => <span key={n}>{n}<button onClick={() => toggle(n)}><Icon name="x" size={12} /></button></span>)}</div></div></section>;
-}
 
 function Notes({ added, add }: { added: boolean; add: () => void }) {
   const [text, setText] = useState(""); const [visible, setVisible] = useState(false);
