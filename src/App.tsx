@@ -8,13 +8,17 @@ import EnvironmentStatus from "./EnvironmentStatus";
 import { listClinics, type ClinicRecord } from "./clinicas/clinicsApi";
 import { collectPages } from "./adminUsers";
 import Trabalhos from "./Trabalhos";
-import PatientRegistry, { OrderProgress, RecordChoice } from "./Operations";
+import PatientRegistry, { OrderProgress, RecordChoice, useFeatures } from "./Operations";
 import TiposTrabalho from "./TiposTrabalho";
 import { api } from "./api";
 import { listOrders, createOrder, associateClinic, statistics, type Statistics, addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
 
 import AdminClinicsPage from "./clinicas/AdminClinicsPage";
 import ClinicPortal from "./clinicas/ClinicPortal";
+import OrdersPage from "./OrdersPage";
+import AuditPage from "./AuditPage";
+import Pagination, { usePagination } from "./Pagination";
+import { usePrivateNavigation } from "./privateNavigation";
 import ClinicReportsPage from "./clinicas/ClinicReportsPage";
 
 type Role = "admin" | "collaborator" | "client" | "mobile" | "docs";
@@ -248,18 +252,19 @@ const nav: { label: string; icon: IconName; page: string; children?: string[] }[
   { label: "Colaboradores", icon: "user" as IconName, page: "employees" },
   { label: "Utilizadores", icon: "users" as IconName, page: "users" },
   { label: "Relatórios", icon: "chart" as IconName, page: "reports" },
+  { label: "Auditoria", icon: "clock", page: "audit" },
   { label: "Definições", icon: "settings" as IconName, page: "settings" },
 ];
 
 const userInitials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "—";
 
 function Sidebar({ page, setPage, collapsed, setCollapsed, logout, role, displayName, pendingCount = 0 }: { page: string; setPage: (p: string) => void; collapsed: boolean; setCollapsed: (v: boolean) => void; logout: () => void; role: Role; displayName: string; pendingCount?: number }) {
-  const visibleNav = role === "admin" ? nav : nav.filter(item => ["dashboard", "jobs"].includes(item.page));
+  const visibleNav = role === "admin" ? nav : nav.filter(item => item.page === "dashboard");
   return <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
     <div className="brand"><LaboratoryLogo />{!collapsed && <span><b>Backoffice</b><small>Laboratório dentário</small></span>}<button className="icon-btn collapse-btn" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expandir menu" : "Recolher menu"} aria-expanded={!collapsed}><Icon name="menu" /></button></div>
     <nav className="nav-list">
       {visibleNav.map(item => <div key={item.page}>
-        <button aria-label={item.label} title={item.label} className={`nav-item ${page === item.page || page.startsWith(item.page + "-") ? "active" : ""}`} onClick={() => setPage(item.page)}>
+        <button aria-label={item.label} aria-current={page === item.page ? "page" : undefined} title={item.label} className={`nav-item ${page === item.page || page.startsWith(item.page + "-") ? "active" : ""}`} onClick={() => setPage(item.page)}>
           <Icon name={item.icon} />{!collapsed && <><span>{item.label}</span>{item.page === "orders" && pendingCount > 0 && <em>{pendingCount}</em>}</>}
         </button>
         {!collapsed && item.children && (page === item.page || page.startsWith(item.page + "-")) && <div className="subnav">{item.children.map((child, i) => <button key={child} className={i === 0 ? "selected" : ""} onClick={() => setPage(item.page)}>{child}{child === "Por aceitar" && <span>{pendingCount}</span>}</button>)}</div>}
@@ -276,10 +281,8 @@ function Sidebar({ page, setPage, collapsed, setCollapsed, logout, role, display
 function Header({ title, role, displayName }: { title?: string; role: Role; displayName: string }) {
   return <header className="topbar">
     <div className="topbar-context">{title && <span>{title}</span>}</div>
-    <button className="global-search" disabled title="Pesquisa global ainda não integrada"><Icon name="search" /><span>Pesquisa global ainda não integrada</span></button>
     <EnvironmentStatus />
     <span className="role-switch"><span>Perfil</span><b>{role === "admin" ? "Administrador" : "Colaborador"}</b></span>
-    <button className="icon-btn" disabled aria-label="Notificações ainda não integradas"><Icon name="bell" /></button>
     <Avatar initials={userInitials(displayName)} small />
   </header>
 }
@@ -297,21 +300,63 @@ function Breadcrumbs({ items }: { items: Array<{ label: string; onClick?: () => 
 function Dashboard({ session, setPage }: { session: SessionUser; setPage: (p: string) => void }) {
   const date = new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).format(new Date());
   const [values, setValues] = useState<Statistics>();
+  const [revision, refresh] = useState(0);
   const [failure, setFailure] = useState("");
   useEffect(() => {
     let current = true;
+    setFailure(""); setValues(undefined);
     if (session.role === "ADMIN") void statistics().then(data => {
       if (current) setValues(data);
     }).catch(error => { if (current) setFailure(error.message) });
     return () => { current = false };
-  }, [session.id, session.role]);
+  }, [session.id, session.role, revision]);
   const kpis = [["Encomendas", values?.orders], ["Por aceitar", values?.pendingOrders],
     ["Trabalhos", values?.works], ["Etapas registadas", values?.stages], ["Colaboradores ativos", values?.activeCollaborators]];
   return <div className="page honest-dashboard">
     <div className="page-title dashboard-title"><div><p className="eyebrow">{date.toUpperCase()}</p><h1>Olá, {session.displayName}.</h1><p>{session.email} · {session.role === "ADMIN" ? "Administrador" : "Colaborador"}</p></div>{session.role === "ADMIN" && <button className="admin-button" onClick={() => setPage("users")}>Gerir utilizadores</button>}</div>
-    {failure && <p role="alert">{failure}</p>}
+    {session.role === "ADMIN" && !values && !failure && <p role="status">A carregar indicadores…</p>}
+    {failure && <p role="alert">{failure} <button type="button" className="text-btn" onClick={() => refresh(n => n+1)}>Tentar novamente</button></p>}
     {values && <div className="kpi-grid">{kpis.map(([label, value]) => <div className="kpi-card" key={label}><div><span>{label}</span><strong>{value}</strong></div></div>)}</div>}
-    <div className="honest-dashboard-grid"><section className="panel"><SectionHeader title="Produção" subtitle="As execuções e filas operacionais aguardam ativação." /></section><section className="panel environment-panel"><p className="eyebrow">INFRAESTRUTURA</p><h2>Ligação validada pelo backend</h2><EnvironmentStatus /><p>O estado não é inferido pelo frontend e não expõe credenciais ou endereços internos.</p></section></div>
+    {session.role === "ADMIN" ? <div className="honest-dashboard-grid">
+      <section className="panel">
+        <SectionHeader title="Produção" subtitle="Acompanhe as etapas e a execução de cada trabalho no detalhe da encomenda." />
+        <div className="private-actions">
+          <Button variant="primary" icon="inbox" onClick={() => setPage("orders")}>Ver pedidos</Button>
+          <Button variant="secondary" icon="flask" onClick={() => setPage("jobs")}>Ver trabalhos</Button>
+          <Button variant="ghost" icon="chart" onClick={() => setPage("reports")}>Relatórios das clínicas</Button>
+        </div>
+      </section>
+      <section className="panel">
+        <SectionHeader title="Configuração" subtitle="Consulte as definições do laboratório e reveja as operações administrativas." />
+        <div className="private-actions">
+          <Button variant="secondary" onClick={() => setPage("settings")}>Definições</Button>
+          <Button variant="ghost" onClick={() => setPage("audit")}>Auditoria</Button>
+        </div>
+      </section>
+    </div> : <section className="panel form-panel">
+      <SectionHeader title="Área de colaborador" subtitle="Consulte a sua fila de trabalhos, as etapas e as notificações na aplicação Android Colaborador." />
+    </section>}
+  </div>;
+}
+
+function SystemSettings({ setPage }: { setPage: (page: string) => void }) {
+  const { features, error } = useFeatures();
+  return <div className="page">
+    <div className="page-title"><div><p className="eyebrow">ADMINISTRAÇÃO</p><h1>Definições</h1>
+      <p>As funcionalidades disponíveis dependem da configuração do servidor.</p></div></div>
+    <section className="panel form-panel">
+      <SectionHeader title="Serviços do laboratório" />
+      {error ? <p role="alert">{error}</p> : !features ? <p role="status">A carregar configuração…</p> :
+        <div className="meta-grid">
+          <Info label="Fichas de pacientes" value={features.patientRecords ? "Disponíveis" : "Indisponíveis"} />
+          <Info label="Execução de trabalhos" value={features.workflow ? "Ativa" : "Inativa"} />
+        </div>}
+      <div className="private-actions">
+        <Button variant="secondary" onClick={() => setPage("work-types")}>Configurar etapas</Button>
+        <Button variant="secondary" onClick={() => setPage("users")}>Gerir acessos</Button>
+        {features?.workflow && <Button variant="secondary" onClick={() => setPage("jobs")}>Gerir elegibilidade</Button>}
+      </div>
+    </section>
   </div>;
 }
 
@@ -445,7 +490,7 @@ function OrderDetail({ setPage, onAccept, order, updateClinic, openWork }: { set
   </div>;
 }
 
-function PersistedOrderDetail({ orderId, onBack, onWorkAdded }: { orderId: string; onBack: () => void; onWorkAdded: (work: ApiOrderWork) => void }) {
+function PersistedOrderDetail({ orderId, onBack }: { orderId: string; onBack: () => void }) {
   const [association, setAssociation] = useState("");
   const [order, setOrder] = useState<ApiOrder | null>(null); const [types, setTypes] = useState<ApiWorkType[]>([]);
   const [loading, setLoading] = useState(true); const [typesLoading, setTypesLoading] = useState(true);
@@ -465,7 +510,7 @@ function PersistedOrderDetail({ orderId, onBack, onWorkAdded }: { orderId: strin
     try {
       const work = await addOrderWork(orderId, selectedType);
       setOrder(current => current ? { ...current, works: [...current.works, work] } : current);
-      setSelectedType(""); onWorkAdded(work);
+      setSelectedType("");
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Não foi possível adicionar o trabalho.");
     } finally { setSaving(false); }
@@ -593,7 +638,7 @@ function RegistryPage({ type, setPage, openDoctor }: { type: "doctors" | "patien
 function SettingsPage({ role }: { role: Role }) {
   return <div className="page"><div className="page-title"><div><p className="eyebrow">ADMINISTRAÇÃO</p><h1>Definições</h1><p>Perfil, utilizadores, permissões e configurações gerais do protótipo.</p></div></div><div className="settings-grid"><section className="panel"><SectionHeader title="Perfil atual" /><div className="settings-body"><Avatar initials="CD" /><div><b>Catarina Domingos</b><p>Administradora · acesso global ao Backoffice</p></div></div></section><section className="panel"><SectionHeader title="Permissões demonstradas" /><div className="permission-list"><span><Icon name="check" /><b>Gestão de encomendas e trabalhos</b></span><span><Icon name="check" /><b>Gestão de equipa e configurações</b></span><span><Icon name="lock" /><b>Notas internas isoladas do portal de cliente</b></span></div></section><section className="panel settings-wide"><SectionHeader title="Perfis disponíveis" subtitle="Altere o perfil no topo da aplicação" /><div className="profile-cards"><div className={role === "admin" ? "active" : ""}><Badge tone="accent">Administrador</Badge><p>Acesso administrativo e consulta global.</p></div><div className={role === "collaborator" ? "active" : ""}><Badge tone="neutral">Colaborador</Badge><p>Acesso apenas à produção e à informação técnica necessária.</p></div></div></section></div></div>;
 }
-function AccessDenied({ setPage }: { setPage: (p: string) => void }) { return <div className="page"><div className="panel denied-state"><span><Icon name="lock" size={28} /></span><p className="eyebrow">ACESSO CONDICIONADO</p><h1>Sem permissão</h1><p>O perfil Colaborador não pode consultar informação administrativa ou confidencial.</p><Button onClick={() => setPage("jobs")}>Ir para os trabalhos</Button></div></div>; }
+function AccessDenied({ setPage }: { setPage: (p: string) => void }) { return <div className="page"><div className="panel denied-state"><span><Icon name="lock" size={28} /></span><p className="eyebrow">ACESSO CONDICIONADO</p><h1>Sem permissão</h1><p>O perfil Colaborador não pode consultar informação administrativa ou confidencial.</p><Button onClick={() => setPage("dashboard")}>Voltar à visão geral</Button></div></div>; }
 
 function ClientDetail({ setPage, openDoctor }: { setPage: (p: string) => void; openDoctor: (name: string) => void }) { return <div className="page detail-page"><Breadcrumbs items={[{ label: "Clientes / Clínicas", onClick: () => setPage("clients") }, { label: "Clínica Dentária Viseu" }]} /><div className="client-hero"><Avatar initials="CV" /><div><Badge tone="accent">Clínica cliente</Badge><h1>Clínica Dentária Viseu</h1><p>Cliente do laboratório desde março de 2024</p></div><Badge tone="neutral">Consulta</Badge></div><div className="directory-stats"><div><small>TRABALHOS ATIVOS</small><strong>8</strong></div><div><small>CONCLUÍDOS</small><strong>42</strong></div><div><small>MÉDICOS ASSOCIADOS</small><strong>2</strong></div></div><div className="client-grid"><main><section className="panel"><SectionHeader title="Trabalhos ativos" action={<button className="text-btn" onClick={() => setPage("jobs")}>Ver todos <Icon name="chevron" /></button>} />{jobs.slice(0, 3).map(j => <button className="client-job" key={j.id} onClick={() => setPage("job-detail")}><span><b>{j.work}</b><small>{j.id} · {j.patient}</small></span><Badge tone="progress">{j.state}</Badge><span><small>Prazo</small><b>{j.deadline}</b></span><Icon name="chevron" /></button>)}</section></main><aside><section className="panel"><SectionHeader title="Dados da clínica" /><div className="stacked-info"><Info label="NIF" value="509 482 173" /><Info label="Email" value="geral@clinicaviseu.pt" /><Info label="Telefone" value="+351 232 000 418" /><Info label="Morada" value="Av. Alberto Sampaio, 120 · Viseu" /></div></section><section className="panel"><SectionHeader title="Médicos associados" />{["Dr. João Silva", "Dra. Leonor Reis"].map(n => <button className="doctor doctor-link" key={n} onClick={() => openDoctor(n)}><Avatar initials={n.split(" ").slice(1).map(x => x[0]).join("")} small /><span><b>{n}</b><small>Consultar pacientes associados</small></span><Icon name="chevron" /></button>)}</section></aside></div></div>; }
 
@@ -1581,31 +1626,21 @@ function Login({ onLogin, initialError, area }: { onLogin: (email: string, passw
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar sessão."); }
     finally { setPending(false); }
   };
-  return <div className="login-page"><div className="login-brand"><a href="/" aria-label="Voltar ao website"><LaboratoryLogo decorative /></a><span><b>Catarina Domingos</b><small>{area === "clinic" ? "Portal da Clínica" : "Backoffice administrativo"}</small></span></div><div className="login-panel"><div className="login-copy"><div className="login-system"><span>SISTEMA / 01</span><span>VISEU / PT</span><span>GESTÃO INTEGRADA</span></div><p className="eyebrow">ACESSO AUTENTICADO</p><h1>Prótese<br />dentária.</h1><p>Precisão digital e mestria manual, coordenadas num único sistema de produção.</p></div><form className="login-card" onSubmit={event => { event.preventDefault(); void submit() }}><div><p className="eyebrow">ÁREA RESERVADA</p><h2>Entrar</h2><p>O perfil é determinado pela conta autenticada.</p></div><label><span>Email</span><input value={email} onChange={event => setEmail(event.target.value)} type="email" autoComplete="username" disabled={pending} /></label><label><span>Palavra-passe</span><input value={password} onChange={event => setPassword(event.target.value)} type="password" autoComplete="current-password" disabled={pending} /></label>{error && <p className="login-error" role="alert">{error}</p>}<button className="btn btn-primary" type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar →"}</button><p className="login-help">O acesso externo pertence à clínica; médicos não têm credenciais autónomas.</p></form></div><p className="login-footer">© 2026 Catarina Domingos · Laboratório de Prótese Dentária</p></div>;
+  return <div className="login-page"><div className="login-brand"><a href="/" aria-label="Voltar ao website"><LaboratoryLogo decorative /></a><span><b>Catarina Domingos</b><small>{area === "clinic" ? "Portal da Clínica" : "Backoffice administrativo"}</small></span></div><div className="login-panel"><div className="login-copy"><div className="login-system"><span>SISTEMA / 01</span><span>VISEU / PT</span><span>GESTÃO INTEGRADA</span></div><p className="eyebrow">ACESSO AUTENTICADO</p><h1>Prótese<br />dentária.</h1><p>Precisão digital e mestria manual, coordenadas num único sistema de produção.</p></div><form className="login-card" onSubmit={event => { event.preventDefault(); void submit() }}><div><p className="eyebrow">ÁREA RESERVADA</p><h2>Entrar</h2><p>O perfil é determinado pela conta autenticada.</p></div><label><span>Email</span><input value={email} onChange={event => setEmail(event.target.value)} type="email" autoComplete="username" disabled={pending} /></label><label><span>Palavra-passe</span><input value={password} onChange={event => setPassword(event.target.value)} type="password" autoComplete="current-password" disabled={pending} /></label>{error && <p className="login-error" role="alert">{error}</p>}<button className="btn btn-primary" type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar →"}</button><p className="login-help">O acesso externo pertence à clínica. Os médicos não têm credenciais autónomas.</p></form></div><p className="login-footer">© 2026 Catarina Domingos · Laboratório de Prótese Dentária</p></div>;
 }
 
-function OrderWorkspace({ page, setPage }: { page: string; setPage: (page: string) => void }) {
-  const [selected, select] = useState("");
-  const [rows, setRows] = useState<Order[]>();
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (page !== "orders") return;
-    let current = true;
-    setRows(undefined); setError("");
-    void listOrders().then(items => { if (current) setRows(items.map(orderFromSummary)) })
-      .catch(e => { if (current) setError(e.message) });
-    return () => { current = false };
-  }, [page]);
+function OrderWorkspace({ page, setPage, orderId, openOrder }: {
+  page: string; setPage: (page: string) => void; orderId: string; openOrder: (id: string) => void;
+}) {
   if (page === "order-new") return <CreateOrder cancel={() => setPage("orders")} save={async input => {
     const order = await createOrder(input);
-    select(order.id); setPage("order-detail");
+    openOrder(order.id);
   }} />;
-  if (page === "order-detail") return <PersistedOrderDetail orderId={selected} onBack={() => setPage("orders")} onWorkAdded={() => setRows(undefined)} />;
-  if (error) return <p role="alert">{error}</p>;
-  return rows ? <Orders ordersData={rows} selectOrder={select} setPage={setPage} /> : <p role="status">A carregar pedidos…</p>;
+  if (page === "order-detail" && orderId) return <PersistedOrderDetail key={orderId} orderId={orderId} onBack={() => setPage("orders")} />;
+  return <OrdersPage openOrder={openOrder} create={() => setPage("order-new")} />;
 }
 
-function PatientRecords() {
+function PatientRecords({ openOrder }: { openOrder: (id: string) => void }) {
   type RecordItem = { id: string; name: string; orderId: string };
   const [items, setItems] = useState<RecordItem[]>();
   const [error, setError] = useState("");
@@ -1617,18 +1652,18 @@ function PatientRecords() {
     return () => { current = false };
   }, []);
   const filtered = items?.filter(row => [row.name, row.orderId].join(" ").toLowerCase().includes(query.toLowerCase()));
+  const { items: pageItems, pagination } = usePagination(filtered || [], query);
   return <div className="page"><div className="page-title"><div><h1>Pacientes</h1>
     <p>As fichas e os nomes registados por encomenda são independentes.</p></div></div>
-    <PatientRegistry />
+    <PatientRegistry openOrder={openOrder} />
     <h2>Histórico por encomenda</h2>
     <section className="panel table-panel"><label className="filter-search">Pesquisar<input value={query} onChange={e => setQuery(e.target.value)} /></label>
     {error ? <p role="alert">{error}</p> : !filtered ? <p role="status">A carregar…</p> : !filtered.length ? <p>Sem registos.</p> :
     <div className="table-wrap"><table><thead><tr><th>Paciente</th><th>Encomenda</th></tr></thead>
-    <tbody>{filtered.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.orderId}</td></tr>)}</tbody></table></div>}
+    <tbody>{pageItems.map(row => <tr key={row.id}><td>{row.name}</td><td><button className="text-btn" onClick={() => openOrder(row.orderId)}>{row.orderId}</button></td></tr>)}</tbody></table></div>}
+    <Pagination {...pagination} label="Histórico de pacientes" />
     </section></div>;
 }
-
-function Placeholder({ title, setPage }: { title: string; setPage: (page: string) => void }) { return <div className="page"><div className="page-title"><div><p className="eyebrow">ESTADO DA FUNCIONALIDADE</p><h1>{title}</h1><p>Funcionalidade ainda não integrada.</p></div></div><div className="panel empty-state"><span><Icon name="settings" size={28} /></span><h2>Esta secção ainda não está ligada à API.</h2><p>Nenhuma operação é simulada e nenhum registo fictício é apresentado.</p><Button variant="secondary" onClick={() => setPage("dashboard")}>Voltar à visão geral</Button></div></div>; }
 
 function RouteAccessDenied({ area, onLogout }: { area: "admin" | "clinic"; onLogout: () => void }) {
   const isClinic = area === "clinic";
@@ -1644,8 +1679,17 @@ function RouteAccessDenied({ area, onLogout }: { area: "admin" | "clinic"; onLog
 }
 
 export default function App({ area }: { area: "admin" | "clinic" }) {
-  const [session, setSession] = useState<SessionUser | null | undefined>(undefined); const [authError, setAuthError] = useState(""); const [page, setPage] = useState("dashboard"); const [collapsed, setCollapsed] = useState(false); const [toast, setToast] = useState("");
+  const [session, setSession] = useState<SessionUser | null | undefined>(undefined); const [authError, setAuthError] = useState(""); const { page, orderId, navigate: setPage, openOrder } = usePrivateNavigation(area);
+  const [collapsed, setCollapsed] = useState(false); const [toast, setToast] = useState("");
   const sessionRevision = useRef(0);
+  const activePage = ["order-new", "order-detail"].includes(page) ? "orders" : page;
+  const title = nav.find(item => item.page === activePage)?.label;
+  useEffect(() => {
+    const name = area === "clinic" ? "Portal da Clínica" : "Backoffice";
+    const prefix = session?.role === "ADMIN" && area === "admin" && title ? title + " · " : "";
+    document.title = prefix + name + " | Catarina Domingos";
+    window.document.getElementById("app-content")?.focus({ preventScroll: true });
+  }, [title, page, orderId, area, session?.role]);
   useEffect(() => {
     let active = true;
     const check = async () => {
@@ -1669,8 +1713,8 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
     return () => { active = false; clearInterval(timer); };
   }, []);
   const role: Role = session?.role === "CLINIC" ? "client" : session?.role === "COLLABORATOR" ? "collaborator" : "admin";
-  const handleLogin = async (email: string, password: string) => { const user = await loginApi(email, password); sessionRevision.current++; setSession(user); setPage(user.role === "ADMIN" ? "users" : "dashboard"); setAuthError("") };
-  const handleLogout = () => { void logoutApi().then(() => { sessionRevision.current++; setSession(null); setPage("dashboard") }).catch(error => notify(error instanceof Error ? error.message : "Não foi possível terminar a sessão.")) };
+  const handleLogin = async (email: string, password: string) => { const user = await loginApi(email, password); sessionRevision.current++; setSession(user); if (area === "admin" && page === "dashboard" && user.role === "ADMIN") setPage("users", "", true); setAuthError("") };
+  const handleLogout = () => { void logoutApi().then(() => { sessionRevision.current++; setSession(null); setPage("dashboard", "", true) }).catch(error => notify(error instanceof Error ? error.message : "Não foi possível terminar a sessão.")) };
   const notify = (message: string) => { setToast(message); setTimeout(() => setToast(""), 4000) };
   let content: React.ReactNode;
   if (session === undefined) return <div className="login-page"><div className="login-card" role="status">A verificar sessão…</div></div>;
@@ -1681,15 +1725,17 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   else if (page === "employees" && role === "admin") content = <AdminCollaboratorsPage />;
   else if (page === "doctors" && role === "admin") content = <AdminDoctorsPage />;
   else if (page === "dashboard") content = <Dashboard session={session} setPage={setPage} />;
-  else if (page === "users" || page === "employees" || page === "doctors") content = <AccessDenied setPage={setPage} />;
-  else if (["orders", "order-new", "order-detail"].includes(page) && role === "admin") content = <OrderWorkspace key={session.id} page={page} setPage={setPage} />;
+  else if (role !== "admin") content = <AccessDenied setPage={setPage} />;
+  else if (["orders", "order-new", "order-detail"].includes(page) && role === "admin") content = <OrderWorkspace key={session.id} page={page} setPage={setPage} orderId={orderId} openOrder={openOrder} />;
   else if (page === "work-types" && role === "admin") content = <WorkTypesPage key={session.id} />;
-  else if (page === "patients" && role === "admin") content = <PatientRecords key={session.id} />;
+  else if (page === "patients" && role === "admin") content = <PatientRecords key={session.id} openOrder={openOrder} />;
   else if (page === "jobs" && role === "admin") content = <Trabalhos key={session.id} />;
   else if (page === "clients" && role === "admin") content = <AdminClinicsPage />;
   else if (page === "reports" && role === "admin") content = <ClinicReportsPage />;
-  else content = <Placeholder title={nav.find(item => item.page === page)?.label || "Funcionalidade"} setPage={setPage} />;
-  return <div className="app"><a className="app-skip-link" href="#app-content">Saltar para o conteúdo</a><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0} /><div className="shell"><Header title={page === "dashboard" ? "Visão geral" : page === "users" ? "Utilizadores" : page === "employees" ? "Colaboradores" : page === "doctors" ? "Médicos" : undefined} role={role} displayName={session.displayName} /><main id="app-content" className="content" tabIndex={-1}>{content}</main></div>
-    {toast && <div className="toast"><span><Icon name="check" /></span><div><b>Operação concluída</b><p>{toast}</p></div><button className="icon-btn" onClick={() => setToast("")} aria-label="Fechar notificação"><Icon name="x" /></button></div>}
+  else if (page === "audit") content = <AuditPage />;
+  else if (page === "settings") content = <SystemSettings setPage={setPage} />;
+  else content = <div className="page"><h1>Página não encontrada</h1><Button onClick={() => setPage("dashboard")}>Voltar à visão geral</Button></div>;
+  return <div className="app"><a className="app-skip-link" href="#app-content">Saltar para o conteúdo</a><Sidebar page={activePage} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0} /><div className="shell"><Header title={title} role={role} displayName={session.displayName} /><main id="app-content" className="content" key={session.id + ":" + session.role} tabIndex={-1}>{content}</main></div>
+    {toast && <div className="toast" role="alert"><span><Icon name="alert" /></span><div><b>Falha ao terminar sessão</b><p>{toast}</p></div><button className="icon-btn" onClick={() => setToast("")} aria-label="Fechar notificação"><Icon name="x" /></button></div>}
   </div>;
 }
