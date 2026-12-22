@@ -7,10 +7,16 @@ import { createServer } from "vite";
 const dom = new JSDOM('<div id="root"></div>', { url: "https://local.invalid/admin?view=orders", pretendToBeVisual: true });
 globalThis.window = dom.window;
 globalThis.document = window.document;
+let sessionChannel;
+window.BroadcastChannel = class {
+  constructor() { sessionChannel = this; }
+  close() { this.onmessage = null; }
+};
 const page = { hasMore: false, nextCursor: null };
 const sample = { id: "00000000-0000-4000-8000-000000000001", clinicId: "clinic-a", status: "Aceite",
   doctor: { name: "Teste" }, patient: { name: "Paciente de teste" }, createdAt: "2026-01-01T10:00:00Z", workCount: 1 };
 let role = "ADMIN";
+let revoked = false;
 const calls = [];
 const unexpected = [];
 globalThis.fetch = window.fetch = async (input, config) => {
@@ -19,6 +25,7 @@ globalThis.fetch = window.fetch = async (input, config) => {
   calls.push(path);
   const json = (data) => Response.json({ data, page });
   if (config?.method && config.method !== "GET") throw new Error("Read-only test");
+  if (revoked) return new Response(null, {status: 401});
   if (path === "auth/session") return json({ user: { id: role, displayName: "Teste", role, clinicId: role === "CLINIC" ? "clinic-a" : null } });
   if (path === "/api/health") return Response.json({ database: "up", environment: "postgresql-local" });
   if (path === "operations/capabilities") return json({ patientRecords: false, workflow: role === "ADMIN" });
@@ -157,6 +164,17 @@ try {
   await waitFor(() => document.body.textContent.includes("Encomenda indisponível"), "Encomenda fora da clínica");
   assert.equal(calls.includes("orders/" + foreign), false);
   assert.equal(calls.some(path => path.startsWith("admin/") || path.startsWith("works/")), false);
+  revoked = true;
+  [...document.querySelectorAll("button")].find(button => button.textContent === "Atualizar").click();
+  await waitFor(() => $(".login-card input[type=password]"), "Sessão revogada");
+  assert.doesNotMatch(document.body.textContent, /Médico ativo|Paciente de teste/);
+  revoked = false;
+  window.dispatchEvent(new window.PageTransitionEvent("pageshow", { persisted: true }));
+  await waitFor(() => $(".clinic-directory")?.textContent.includes("Médico ativo"), "Revalidar ao restaurar");
+  role = "ADMIN";
+  sessionChannel.onmessage({ data: "changed" });
+  await waitFor(() => document.body.textContent.includes("Acesso não autorizado"), "Troca de conta noutro separador");
+  assert.doesNotMatch(document.body.textContent, /Médico ativo|Paciente de teste/);
   assert.deepEqual(unexpected, []);
   console.log("Private navigation and role boundaries passed");
 } finally {

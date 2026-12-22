@@ -1,4 +1,4 @@
-import { getCsrfToken } from "./auth.ts";
+import { getCsrfToken, sessionInvalidated } from "./auth.ts";
 
 export type AdminRole = "ADMIN" | "COLLABORATOR" | "CLINIC";
 
@@ -62,6 +62,9 @@ export async function adminRequest<T>(path: string, init: RequestInit = {}): Pro
     error?: { code?: string; message?: string };
   };
   if (!response.ok) {
+    if (response.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new window.Event(sessionInvalidated));
+    }
     throw new AdminApiError(
       body.error?.message || "Não foi possível concluir a operação.",
       response.status,

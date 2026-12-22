@@ -1,6 +1,6 @@
 import LaboratoryLogo from "./LaboratoryLogo";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { AuthApiError, currentSession, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
+import { AuthApiError, currentSession, sessionChannel, sessionInvalidated, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
 import AdminUsersPage from "./AdminUsersPage";
 import AdminCollaboratorsPage from "./AdminCollaboratorsPage";
 import AdminDoctorsPage from "./AdminDoctorsPage";
@@ -1673,6 +1673,7 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   const [session, setSession] = useState<SessionUser | null | undefined>(undefined); const [authError, setAuthError] = useState(""); const { page, orderId, navigate: setPage, openOrder } = usePrivateNavigation(area);
   const [collapsed, setCollapsed] = useState(false); const [toast, setToast] = useState("");
   const sessionRevision = useRef(0);
+  const channel = useRef<BroadcastChannel | null>(null);
   const activePage = ["order-new", "order-detail"].includes(page) ? "orders" : page;
   const title = nav.find(item => item.page === activePage)?.label;
   useEffect(() => {
@@ -1699,13 +1700,53 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
         }
       }
     };
+    const verify = () => {
+      // Unmount private screens immediately, including when restoring a cached page.
+      setSession(undefined);
+      void check();
+    };
+    const expired = () => {
+      // Do not immediately retry an endpoint that rejected this session.
+      sessionRevision.current++;
+      setSession(null);
+      setAuthError("Sessão expirada. Inicie sessão para continuar.");
+    };
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) verify(); };
+    window.addEventListener(sessionInvalidated, expired);
+    window.addEventListener("pageshow", restore);
+    if (window.BroadcastChannel) {
+      channel.current = new window.BroadcastChannel(sessionChannel);
+      channel.current.onmessage = verify;
+    }
     void check();
     const timer = setInterval(() => { void check(); }, 30000);
-    return () => { active = false; clearInterval(timer); };
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener(sessionInvalidated, expired);
+      window.removeEventListener("pageshow", restore);
+      channel.current?.close();
+      channel.current = null;
+    };
   }, []);
   const role: Role = session?.role === "CLINIC" ? "client" : session?.role === "COLLABORATOR" ? "collaborator" : "admin";
-  const handleLogin = async (email: string, password: string) => { const user = await loginApi(email, password); sessionRevision.current++; setSession(user); if (area === "admin" && page === "dashboard" && user.role === "ADMIN") setPage("users", "", true); setAuthError("") };
-  const handleLogout = () => { void logoutApi().then(() => { sessionRevision.current++; setSession(null); setPage("dashboard", "", true) }).catch(error => notify(error instanceof Error ? error.message : "Não foi possível terminar a sessão.")) };
+  const handleLogin = async (email: string, password: string) => {
+    const user = await loginApi(email, password);
+    sessionRevision.current++;
+    setSession(user);
+    if (area === "admin" && page === "dashboard" && user.role === "ADMIN") setPage("users", "", true);
+    setAuthError("");
+    channel.current?.postMessage("changed");
+  };
+  const handleLogout = () => {
+    void logoutApi().then(() => {
+      sessionRevision.current++;
+      setSession(null);
+      setPage("dashboard", "", true);
+      setToast("");
+      channel.current?.postMessage("changed");
+    }).catch(error => notify(error instanceof Error ? error.message : "Não foi possível terminar a sessão."));
+  };
   const notify = (message: string) => { setToast(message); setTimeout(() => setToast(""), 4000) };
   let content: React.ReactNode;
   if (session === undefined) return <div className="login-page"><div className="login-card" role="status">A verificar sessão…</div></div>;
