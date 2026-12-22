@@ -1,3 +1,4 @@
+import Pagination, { usePagination } from "./Pagination";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -129,7 +130,7 @@ export default function AdminUsersPage() {
       setClinics(data.clinics);
       setTotals(data.totals);
     } catch (cause) {
-      if (current === revision.current) setError(message(cause));
+      if (current === revision.current) { setUsers([]); setError(message(cause)); }
     } finally {
       if (current === revision.current) setLoading(false);
     }
@@ -137,13 +138,14 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(); }, 180);
-    return () => window.clearTimeout(timer);
+    return () => { revision.current++; window.clearTimeout(timer); };
   }, [load]);
 
   const selectedCurrent = useMemo(
     () => users.find((user) => user.id === selected?.id) || selected,
     [selected, users],
   );
+  const { items: visible, pagination } = usePagination(users, JSON.stringify([query, active, role]));
   const announce = (value: string) => {
     setSuccess(value);
     window.setTimeout(() => setSuccess(""), 4000);
@@ -200,8 +202,10 @@ export default function AdminUsersPage() {
     {error && <div className="admin-feedback error" role="alert">{error}</div>}
     {success && <div className="admin-feedback success" role="status">{success}</div>}
     <section className="panel admin-users-panel">
-      <div className="admin-user-filters"><label><span>Pesquisar</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome ou email" /></label><label><span>Role</span><select value={role} onChange={(e) => setRole(e.target.value)}><option value="">Todas</option><option value="ADMIN">Administrador</option><option value="COLLABORATOR">Colaborador</option><option value="CLINIC">Clínica</option></select></label><label><span>Estado</span><select value={active} onChange={(e) => setActive(e.target.value)}><option value="">Todos</option><option value="true">Ativo</option><option value="false">Inativo</option></select></label></div>
-      {loading ? <div className="admin-state">A carregar informação…</div> : users.length === 0 ? <div className="admin-state"><b>Sem registos.</b><span>A consulta real não devolveu utilizadores para estes filtros.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row heading" role="row"><span>Utilizador</span><span>Role</span><span>Associação</span><span>Estado</span><span>Sessões</span><span>Ações</span></div>{users.map((user) => <div className="admin-user-row" role="row" key={user.id}><span><b>{user.displayName}</b><small>{user.email}</small></span><span><i className={`admin-role ${user.role.toLowerCase()}`}>{roleLabel[user.role]}</i></span><span>{user.clinic?.name || (user.role === "COLLABORATOR" ? `${user.permissions.canCreateOrders ? "Encomendas" : "—"} · ${user.permissions.canCreateWorks ? "Trabalhos" : "—"}` : "Sem informação")}</span><span><i className={`admin-status ${user.active ? "active" : "inactive"}`}>{user.active ? "Ativo" : "Inativo"}</i></span><span>{user.activeSessions}</span><span className="admin-row-actions"><button onClick={() => { setSelected(user); setMode("edit"); }}>Editar</button><button onClick={() => { setSelected(user); setMode("password"); setNewPassword(""); }}>Password</button><button disabled={busy || user.activeSessions === 0} onClick={() => void revoke(user)}>Revogar</button></span></div>)}</div>}
+      <div className="admin-user-filters"><label><span>Pesquisar</span><input type="search" maxLength={200} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome ou email" /></label><label><span>Role</span><select value={role} onChange={(e) => setRole(e.target.value)}><option value="">Todas</option><option value="ADMIN">Administrador</option><option value="COLLABORATOR">Colaborador</option><option value="CLINIC">Clínica</option></select></label><label><span>Estado</span><select value={active} onChange={(e) => setActive(e.target.value)}><option value="">Todos</option><option value="true">Ativo</option><option value="false">Inativo</option></select></label></div>
+      {loading ? <div className="admin-state">A carregar informação…</div> : users.length === 0 ? <div className="admin-state"><b>Sem registos.</b><span>A consulta real não devolveu utilizadores para estes filtros.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row heading" role="row"><span>Utilizador</span><span>Role</span><span>Associação</span><span>Estado</span><span>Sessões</span><span>Ações</span></div>{visible.map((user) => <div className="admin-user-row" role="row" key={user.id}><span><b>{user.displayName}</b><small>{user.email}</small></span><span><i className={`admin-role ${user.role.toLowerCase()}`}>{roleLabel[user.role]}</i></span><span>{user.clinic?.name || (user.role === "COLLABORATOR" ? `${user.permissions.canCreateOrders ? "Encomendas" : "—"} · ${user.permissions.canCreateWorks ? "Trabalhos" : "—"}` : "Sem informação")}</span><span><i className={`admin-status ${user.active ? "active" : "inactive"}`}>{user.active ? "Ativo" : "Inativo"}</i></span><span>{user.activeSessions}</span><span className="admin-row-actions"><button onClick={() => { setSelected(user); setMode("edit"); }}>Editar</button><button onClick={() => { setSelected(user); setMode("password"); setNewPassword(""); }}>Password</button><button disabled={busy || user.activeSessions === 0} onClick={() => void revoke(user)}>Revogar</button></span></div>)}</div>}
+      {!loading && users.length === 500 && <p role="status">São apresentados até 500 registos. Refine a pesquisa para localizar os restantes.</p>}
+      {!loading && <Pagination {...pagination} label="Utilizadores" />}
     </section>
     {(mode === "create" || mode === "edit") && <div className="admin-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMode("closed"); }}><aside className="admin-user-drawer"><UserForm mode={mode} initial={mode === "edit" && selectedCurrent ? fromUser(selectedCurrent) : emptyForm()} clinics={clinics} busy={busy} onCancel={() => setMode("closed")} onSubmit={save} /></aside></div>}
     {mode === "password" && selectedCurrent && <div className="admin-drawer-backdrop"><form className="admin-password-modal" onSubmit={resetPassword}><p className="eyebrow">OPERAÇÃO SENSÍVEL</p><h2>Redefinir palavra-passe</h2><p>{selectedCurrent.displayName} · todas as sessões serão revogadas.</p><label><span>Nova palavra-passe</span><input autoFocus required minLength={12} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label><div className="admin-form-actions"><button type="button" className="admin-button secondary" onClick={() => setMode("closed")}>Cancelar</button><button className="admin-button" disabled={busy}>{busy ? "A guardar…" : "Redefinir"}</button></div></form></div>}

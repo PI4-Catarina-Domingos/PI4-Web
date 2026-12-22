@@ -77,7 +77,6 @@ function DoctorForm({
     <label><span>Especialidade</span><input required maxLength={100} value={form.specialty} onChange={(event) => update("specialty", event.target.value)} /></label>
     <fieldset className="admin-permissions"><legend>Clínicas associadas</legend>{clinics.length === 0 ? <small>Não existem clínicas persistidas disponíveis.</small> : clinics.map((clinic) => <label key={clinic.id}><input type="checkbox" checked={form.clinicIds.includes(clinic.id)} disabled={!form.active} onChange={(event) => toggleClinic(clinic.id, event.target.checked)} /><span>{clinic.name}</span></label>)}</fieldset>
     {mode === "edit" && <label className="admin-active-toggle"><input type="checkbox" checked={form.active} onChange={(event) => update("active", event.target.checked)} /><span>Médico ativo</span></label>}
-    <section className="admin-unavailable-note"><b>Histórico clínico não integrado</b><p>Encomendas e pacientes continuam fora deste módulo. Não são apresentados dados simulados.</p></section>
     <div className="admin-form-actions"><button type="button" className="admin-button secondary" onClick={onCancel}>Cancelar</button><button className="admin-button" disabled={busy}>{busy ? "A guardar…" : "Guardar"}</button></div>
   </form>;
 }
@@ -87,6 +86,10 @@ export default function AdminDoctorsPage() {
   const [clinics, setClinics] = useState<DoctorClinicOption[]>([]);
   const [totals, setTotals] = useState({ all: 0, active: 0, inactive: 0 });
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("name");
+  const [cursors, move] = useState(["0"]);
+  const [next, setNext] = useState<string | null>(null);
+  const cursor = cursors[cursors.length - 1];
   const [active, setActive] = useState("");
   const [clinicId, setClinicId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -101,19 +104,20 @@ export default function AdminDoctorsPage() {
     const current = ++revision.current;
     setLoading(true); setError("");
     try {
-      const data = await listAdminDoctors({ query: query.trim(), active, clinicId });
+      const data = await listAdminDoctors({ query: query.trim(), active, clinicId, cursor, sort });
       if (current !== revision.current) return;
+      setNext(data.page.hasMore ? data.page.nextCursor : null);
       setDoctors(data.doctors); setClinics(data.clinics); setTotals(data.totals);
     } catch (cause) {
-      if (current === revision.current) setError(message(cause));
+      if (current === revision.current) { setNext(null); setDoctors([]); setError(message(cause)); }
     } finally {
       if (current === revision.current) setLoading(false);
     }
-  }, [query, active, clinicId]);
+  }, [query, active, clinicId, cursor, sort]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(); }, 180);
-    return () => window.clearTimeout(timer);
+    return () => { revision.current++; window.clearTimeout(timer); };
   }, [load]);
 
   const announce = (value: string) => {
@@ -142,8 +146,23 @@ export default function AdminDoctorsPage() {
     {error && <div className="admin-feedback error" role="alert">{error}</div>}
     {success && <div className="admin-feedback success" role="status">{success}</div>}
     <section className="panel admin-users-panel">
-      <div className="admin-user-filters"><label><span>Pesquisar</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, email, licença ou especialidade" /></label><label><span>Clínica</span><select value={clinicId} onChange={(event) => setClinicId(event.target.value)}><option value="">Todas</option>{clinics.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}</select></label><label><span>Estado</span><select value={active} onChange={(event) => setActive(event.target.value)}><option value="">Todos</option><option value="true">Ativo</option><option value="false">Inativo</option></select></label></div>
+      <div className="admin-user-filters"><label><span>Pesquisar</span><input type="search" maxLength={200} value={query} onChange={(event) => { move(["0"]); setQuery(event.target.value); }} placeholder="Nome, email, licença ou especialidade" /></label><label><span>Clínica</span><select value={clinicId} onChange={(event) => { move(["0"]); setClinicId(event.target.value); }}><option value="">Todas</option>{clinics.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}</select></label><label><span>Estado</span><select value={active} onChange={(event) => { move(["0"]); setActive(event.target.value); }}><option value="">Todos</option><option value="true">Ativo</option><option value="false">Inativo</option></select></label></div>
+      <div className="list-pager">
+        <label className="filter-control"><span>Ordenar médicos</span>
+          <select value={sort} onChange={event => { move(["0"]); setSort(event.target.value); }}>
+            <option value="name">Nome A–Z</option><option value="-name">Nome Z–A</option>
+            <option value="-createdAt">Registos recentes</option><option value="createdAt">Registos antigos</option>
+          </select>
+        </label>
+      </div>
       {loading ? <div className="admin-state">A carregar médicos…</div> : doctors.length === 0 ? <div className="admin-state"><b>Sem médicos.</b><span>A consulta real não devolveu registos para estes filtros.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row admin-doctor-row heading" role="row"><span>Médico</span><span>Especialidade</span><span>Licença</span><span>Clínicas</span><span>Estado</span><span>Ações</span></div>{doctors.map((doctor) => <div className="admin-user-row admin-doctor-row" role="row" key={doctor.id}><span><b>{doctor.name}</b><small>{doctor.email} · {doctor.phone}</small></span><span>{doctor.specialty}</span><span>{doctor.licenseNumber}</span><span>{doctor.clinics.length ? doctor.clinics.map((clinic) => clinic.name).join(", ") : "Sem associação ativa"}</span><span><i className={`admin-status ${doctor.active ? "active" : "inactive"}`}>{doctor.active ? "Ativo" : "Inativo"}</i></span><span className="admin-row-actions"><button onClick={() => { setSelected(doctor); setMode("edit"); }}>Consultar / editar</button></span></div>)}</div>}
+      {(next || cursors.length > 1) && <nav className="list-pager" aria-label="Médicos">
+        <button className="btn btn-secondary" disabled={loading || cursors.length === 1}
+          onClick={() => move(history => history.slice(0, -1))}>Anterior</button>
+        <span role="status">Página {cursors.length}</span>
+        <button className="btn btn-secondary" disabled={loading || !next}
+          onClick={() => { if (next) { setNext(null); move(history => [...history, next]); } }}>Seguinte</button>
+      </nav>}
     </section>
     {(mode === "create" || mode === "edit") && <div className="admin-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMode("closed"); }}><aside className="admin-user-drawer"><DoctorForm key={`${mode}-${selected?.id || "new"}`} mode={mode} initial={mode === "edit" && selected ? fromDoctor(selected) : emptyForm()} clinics={clinics} busy={busy} onCancel={() => setMode("closed")} onSubmit={save} /></aside></div>}
   </div>;

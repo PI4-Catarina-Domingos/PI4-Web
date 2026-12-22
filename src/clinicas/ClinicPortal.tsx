@@ -202,7 +202,7 @@ export default function ClinicPortal({
             {session.email} · Consulta da entidade clínica e encomendas associadas.
           </p>
         </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div className="private-actions">
           <button
             type="button"
             className="admin-button secondary"
@@ -332,8 +332,8 @@ export default function ClinicPortal({
             <span>Nenhuma encomenda corresponde à pesquisa atual.</span>
           </div>
         ) : (
-          <div className="admin-users-table" role="table">
-            <div className="admin-user-row heading" role="row">
+          <div className="admin-users-table" role="group" aria-label="Encomendas">
+            <div className="admin-user-row heading" aria-hidden="true">
               <span>Referência</span>
               <span>Médico</span>
               <span>Paciente</span>
@@ -345,10 +345,9 @@ export default function ClinicPortal({
               <button
                 className="admin-user-row clinic-order-row"
                 type="button"
-                role="row"
                 key={order.id}
                 onClick={() => void openOrder(order.id)}
-                aria-label={`Consultar encomenda ${order.id}`}
+                aria-label={`Consultar encomenda ${order.id}, ${order.doctor.name}, ${order.patient.name}, ${order.workCount} trabalhos, ${formatDatePt(order.createdAt)}, ${order.status}`}
               >
                 <span>
                   <b>{order.id}</b>

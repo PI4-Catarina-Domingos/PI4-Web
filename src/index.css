@@ -7007,3 +7007,38 @@ details.op-panel:not([open]) { display: block; }
 .work-times li { padding: 8px 0; border-top: 1px solid var(--line); }
 .work-times p { margin: 4px 0; color: var(--muted); line-height: 1.5; }
 .op-panel .work-times small { font-size: 12px; }
+
+.admin-users-page .admin-user-row {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.admin-users-page .admin-user-row.heading,
+.admin-users-page .admin-user-filters label > span,
+.admin-users-page .admin-user-form label > span,
+.admin-users-page .admin-user-kpis small,
+.admin-users-page .admin-role, .admin-users-page .admin-status,
+.admin-users-page .admin-row-actions button,
+.admin-users-page .admin-feedback,
+.admin-users-page .admin-permissions legend,
+.admin-users-page .admin-user-row small { font-size: 11px; }
+.admin-users-page .admin-row-actions { flex-wrap: wrap; }
+.admin-users-page .admin-row-actions button { min-height: 34px; }
+.admin-users-page .admin-close { min-width: 40px; }
+.admin-users-page .admin-user-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.admin-users-page .admin-user-filters label { min-width: 0; }
+.admin-users-page .admin-user-filters select { max-width: 100%; }
+
+.clinic-portal .page-title > div { min-width: 0; }
+.clinic-portal .page-title p, .clinic-directory li, .op-panel p { overflow-wrap: anywhere; }
+.clinic-portal .admin-form-heading > div { min-width: 0; }
+.clinic-portal .clinic-directory { display: grid; gap: .75rem; }
+.clinic-portal .clinic-directory input { width: 100%; }
+@media (max-width: 760px) {
+  .clinic-portal .page-title { grid-template-columns: minmax(0, 1fr); }
+  .clinic-portal .private-actions { margin-bottom: .75rem; }
+  .clinic-portal .op-panel, .clinic-portal .clinic-directory { grid-template-columns: minmax(0, 1fr); }
+  .clinic-portal .op-panel .table-wrap table { min-width: 0; width: 100%; }
+  .clinic-portal .op-panel .table-wrap td { padding: .6rem; white-space: normal; overflow-wrap: anywhere; }
+  .clinic-portal .op-panel .table-wrap td:first-child { width: 50%; }
+  .clinic-portal .op-panel .table-wrap td:last-child { width: 50%; }
+}

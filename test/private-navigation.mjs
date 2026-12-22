@@ -32,6 +32,21 @@ globalThis.fetch = window.fetch = async (input, config) => {
   if (path === "orders/" + sample.id) return json({ ...sample, works: role === "CLINIC" ?
     [{ id: "work", typeName: "Tipo de teste", stages: [{ name: "Etapa privada" }] }] : [] });
   if (path === "work-types" || path === "admin/eligibilities") return json([]);
+  if (path === "admin/doctors") {
+    const next = searchParams.get("cursor") === "15";
+    return json({
+      doctors: [{ id: "doc", name: next ? "Médico B" : "Médico A", clinics: [], active: true }],
+      clinics: [], totals: { all: 16, active: 16, inactive: 0 },
+      page: { hasMore: !next, nextCursor: next ? null : "15" },
+    });
+  }
+  if (path === "admin/users" || path === "admin/collaborators") {
+    const rows = Array.from({ length: 16 }, (_, id) => ({ id, displayName: "Teste " + id, role: "ADMIN", activeSessions: 0 }));
+    return json({
+      users: rows, collaborators: rows.map(account => ({ id: account.id, account, profile: { permissions: {} } })),
+      clinics: [], availableAccounts: [], totals: { all: 16, active: 16, inactive: 0 },
+    });
+  }
   if (path === "admin/works") return json([{ id: "work", orderId: sample.id, typeName: "Tipo de teste", stageCount: 1 }]);
   if (path === "works/work/stages") return json([{ id: "stage", name: "Etapa de teste", position: 1 }]);
   if (path === "works/work/executions") return json([{ id: "exec", stageId: "stage", status: "IN_PROGRESS", activeSeconds: 3723 }]);
@@ -105,6 +120,12 @@ try {
   $("tbody button[aria-expanded]").click();
   await waitFor(() => $(".work-times")?.textContent.includes("01:02:03"), "Tempo ativo");
   assert.match($(".work-times").textContent, /Etapa de teste/);
+  for (const label of ["Médicos", "Colaboradores", "Utilizadores"]) {
+    $('.nav-item[aria-label="' + label + '"]').click();
+    await waitFor(() => $("nav.list-pager")?.getAttribute("aria-label") === label, label);
+    $("nav.list-pager button:last-child").click();
+    await waitFor(() => $(".admin-users-table")?.textContent.includes(label === "Médicos" ? "Médico B" : "Teste 15"), "Página 2 · " + label);
+  }
   calls.length = 0;
   role = "COLLABORATOR";
   mount("admin");
