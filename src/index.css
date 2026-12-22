@@ -6645,6 +6645,95 @@ select:focus {
 .login-copy .eyebrow { color: #bba17c !important; }
 .sidebar.collapsed .user-card, .sidebar.collapsed .brand { flex-direction: column; }
 .sidebar.collapsed .user-card { gap: 8px; }
+
+/* Orders workspace */
+.orders-page-heading { min-height: 166px; margin-bottom: 18px; }
+.orders-page-heading h1 { font-size: clamp(52px, 7vw, 82px); }
+.orders-heading-actions { display: flex; align-items: center; gap: 9px; padding-bottom: 2px; }
+.orders-heading-actions .btn { min-height: 42px; }
+.orders-heading-actions .btn span { font-size: 17px; line-height: 1; }
+.orders-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 34px; }
+.orders-summary-card { min-height: 114px; padding: 17px 19px; border: 1px solid var(--line); background: rgba(255,255,255,.62); text-align: left; display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; transition: background .16s ease, border-color .16s ease, transform .16s ease; }
+.orders-summary-card:hover { background: white; border-color: var(--line-strong); transform: translateY(-2px); }
+.orders-summary-card.selected { border-top: 2px solid var(--accent-dark); padding-top: 16px; background: white; }
+.orders-summary-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.orders-summary-card strong { margin: 8px 0 1px; font-size: 29px; font-weight: 500; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.orders-summary-card small { color: var(--muted-2); font-size: 9px; }
+.orders-list-section { padding-top: 18px; border-top: 1px solid var(--line-strong); }
+.orders-list-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 17px; }
+.orders-list-heading .eyebrow { margin: 0 0 6px; font-family: "IBM Plex Mono", monospace; font-size: 8px !important; }
+.orders-list-heading h2 { margin: 0; font-size: 21px; font-weight: 550; letter-spacing: -.04em; }
+.orders-results-count { padding-bottom: 2px; color: var(--muted); font: 9px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; }
+.orders-toolbar { min-height: 56px; padding: 9px 0; border-top: 1px solid var(--line-strong); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.orders-search { flex: 1; max-width: 470px; height: 38px; padding: 0 11px; display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.72); }
+.orders-search:focus-within { border-color: var(--accent-dark); background: white; }
+.orders-search-icon { color: var(--muted-2); font-size: 18px; transform: rotate(-20deg); }
+.orders-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 11px; }
+.orders-search input::placeholder { color: var(--muted-2); }
+.orders-search button { width: 24px; height: 24px; border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
+.orders-sort { display: flex; align-items: center; gap: 8px; color: var(--muted-2); font: 8px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; }
+.orders-sort select { min-width: 138px; height: 36px; border: 1px solid var(--line); border-radius: 0; padding: 0 9px; background: rgba(255,255,255,.72); color: var(--ink); font: 10px "Manrope", sans-serif; text-transform: none; letter-spacing: 0; }
+.orders-filters { display: flex; overflow-x: auto; gap: 4px; padding-top: 3px; border-bottom: 1px solid var(--line-strong); scrollbar-width: thin; }
+.orders-filters button { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; padding: 11px 12px 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; white-space: nowrap; }
+.orders-filters button:hover { color: var(--ink); }
+.orders-filters button.active { border-bottom-color: var(--accent-dark); color: var(--ink); font-weight: 700; }
+.orders-filters button span { min-width: 19px; height: 19px; padding: 0 5px; border-radius: 12px; background: rgba(9,9,9,.06); display: grid; place-items: center; color: var(--muted); font: 9px "IBM Plex Mono", monospace; }
+.orders-filters button.active span { background: var(--accent-soft); color: var(--accent-dark); }
+.orders-table-wrap { overflow-x: auto; }
+.orders-table { min-width: 760px; background: rgba(255,255,255,.42); }
+.orders-table thead th { height: 39px; padding: 0 14px; background: transparent; color: var(--muted-2); border-bottom: 1px solid var(--line); font: 8px "IBM Plex Mono", monospace; letter-spacing: .08em; }
+.orders-table tbody tr { outline: none; }
+.orders-table tbody tr:focus-visible td { outline: 2px solid var(--accent-dark); outline-offset: -2px; }
+.orders-table tbody td { height: 75px; padding: 12px 14px; border-top: 1px solid rgba(226,222,213,.72); background: transparent; font-size: 11px; }
+.orders-table tbody tr:first-child td { border-top: 0; }
+.orders-table tbody tr:hover td { background: rgba(255,255,255,.82); }
+.orders-table td strong { display: block; max-width: 250px; overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.orders-table td small { display: block; margin-top: 5px; color: var(--muted); font-size: 9px; }
+.orders-id { display: inline-flex; min-width: 67px; padding: 5px 7px; border: 1px solid var(--line); background: rgba(255,255,255,.7); color: var(--muted); font: 9px "IBM Plex Mono", monospace; letter-spacing: .035em; }
+.orders-work-count { display: inline-grid; width: 27px; height: 27px; place-items: center; border-radius: 50%; background: var(--surface-3); font: 10px "IBM Plex Mono", monospace; }
+.orders-table .badge { padding: 6px 9px; font-size: 8px; }
+.orders-row-arrow { color: var(--muted-2); font-size: 17px; transition: transform .16s ease, color .16s ease; }
+.orders-table tbody tr:hover .orders-row-arrow { transform: translateX(3px); color: var(--accent-dark); }
+.orders-table-footer { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line-strong); color: var(--muted-2); font: 8px "IBM Plex Mono", monospace; letter-spacing: .035em; text-transform: uppercase; }
+.orders-empty { min-height: 250px; padding: 36px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(255,255,255,.36); }
+.orders-empty-icon, .orders-feedback-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 20px; }
+.orders-empty h3, .orders-feedback h3 { margin: 14px 0 5px; font-size: 14px; font-weight: 600; }
+.orders-empty p, .orders-feedback p { max-width: 410px; margin: 0 0 16px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.orders-feedback { min-height: 150px; padding: 26px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.55); }
+.orders-feedback-icon { flex: 0 0 auto; background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+.orders-feedback h3 { margin-top: 0; }
+.orders-feedback p { margin-bottom: 0; }
+.orders-feedback .btn { margin-left: auto; }
+.orders-skeleton { display: grid; }
+.orders-skeleton-row { min-height: 75px; padding: 16px 14px; display: grid; grid-template-columns: 1fr 1.3fr 1fr .6fr; gap: 20px; align-items: center; border-bottom: 1px solid var(--line); }
+.orders-skeleton-row i { height: 10px; border-radius: 10px; background: linear-gradient(90deg, #eeeae2, #f8f6f1, #eeeae2); background-size: 200% 100%; animation: orders-shimmer 1.2s ease infinite; }
+.orders-skeleton-row i:first-child { width: 70px; height: 24px; }
+@keyframes orders-shimmer { to { background-position: -200% 0; } }
+@media (max-width: 960px) {
+  .orders-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .orders-page-heading { min-height: 142px; }
+}
+@media (max-width: 760px) {
+  .orders-page-heading { display: flex; flex-direction: column; align-items: stretch; min-height: 0; gap: 22px; padding-bottom: 20px; }
+  .orders-page-heading::before { position: static; }
+  .orders-page-heading h1 { font-size: clamp(45px, 14vw, 68px); }
+  .orders-heading-actions { width: 100%; padding: 0; }
+  .orders-heading-actions .btn { flex: 1; padding: 0 9px; font-size: 10px; }
+  .orders-summary { gap: 8px; margin-bottom: 26px; }
+  .orders-summary-card { min-height: 100px; padding: 12px; }
+  .orders-summary-card.selected { padding-top: 11px; }
+  .orders-summary-label { font-size: 8px; }
+  .orders-summary-card strong { font-size: 24px; }
+  .orders-list-heading h2 { font-size: 18px; }
+  .orders-toolbar { align-items: stretch; flex-direction: column; }
+  .orders-search { max-width: none; width: 100%; }
+  .orders-sort { justify-content: space-between; }
+  .orders-sort select { flex: 1; }
+  .orders-filters button { padding-right: 9px; padding-left: 9px; }
+  .orders-feedback { align-items: flex-start; flex-wrap: wrap; padding: 18px 12px; }
+  .orders-feedback .btn { margin-left: 56px; }
+  .orders-table-footer { font-size: 7px; }
+}
 @media (max-width: 850px) {
   .sidebar .user-card { flex-direction: column; gap: 8px; }
   .sidebar .user-card > .icon-btn { display: grid; }

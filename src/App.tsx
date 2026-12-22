@@ -5,10 +5,11 @@ import AdminUsersPage from "./AdminUsersPage";
 import AdminCollaboratorsPage from "./AdminCollaboratorsPage";
 import AdminDoctorsPage from "./AdminDoctorsPage";
 import EnvironmentStatus from "./EnvironmentStatus";
-import { addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
+import { addOrderWork, createOrder, getOrder, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiOrderWork, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
 
 import AdminClinicsPage from "./clinicas/AdminClinicsPage";
 import ClinicPortal from "./clinicas/ClinicPortal";
+import OrdersPage, { canonicalStatus, statusTone } from "./OrdersPage";
 
 type Role = "admin" | "collaborator" | "client" | "mobile" | "docs";
 type Clinic = { id: string; name: string; email: string; phone: string; address: string; active: boolean };
@@ -251,7 +252,7 @@ function Sidebar({ page, setPage, collapsed, setCollapsed, logout, role, display
     <div className="brand"><LaboratoryLogo />{!collapsed && <span><b>Backoffice</b><small>Laboratório dentário</small></span>}<button className="icon-btn collapse-btn" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expandir menu" : "Recolher menu"} aria-expanded={!collapsed}><Icon name="menu" /></button></div>
     <nav className="nav-list">
       {visibleNav.map(item => <div key={item.page}>
-        <button aria-label={item.label} title={item.label} className={`nav-item ${page === item.page || page.startsWith(item.page + "-") ? "active" : ""}`} onClick={() => setPage(item.page)}>
+        <button aria-label={item.label} title={item.label} className={`nav-item ${page === item.page || page.startsWith(item.page + "-") || (item.page === "orders" && ["order-new", "order-detail"].includes(page)) ? "active" : ""}`} onClick={() => setPage(item.page)}>
           <Icon name={item.icon} />{!collapsed && <><span>{item.label}</span>{item.page === "orders" && pendingCount > 0 && <em>{pendingCount}</em>}</>}
         </button>
         {!collapsed && item.children && (page === item.page || page.startsWith(item.page + "-")) && <div className="subnav">{item.children.map((child, i) => <button key={child} className={i === 0 ? "selected" : ""} onClick={() => setPage(item.page)}>{child}{child === "Por aceitar" && <span>{pendingCount}</span>}</button>)}</div>}
@@ -408,9 +409,9 @@ function PersistedOrderDetail({ orderId, onBack, onWorkAdded }: { orderId: strin
   return <div className="page detail-page">
     <button className="back-link" onClick={onBack}><Icon name="chevron" /> Voltar aos pedidos</button>
     {loading ? <div className="panel empty-state" role="status"><h2>A carregar encomenda…</h2></div> : loadError ? <div className="panel empty-state"><span><Icon name="alert" size={28} /></span><h2>Não foi possível carregar</h2><p role="alert">{loadError}</p><Button variant="secondary" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</Button></div> : order && <>
-      <div className="detail-hero"><div><div className="title-line"><h1>Encomenda {order.id}</h1><Badge tone="neutral">Estado não definido</Badge></div><p>Registada em {new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.createdAt))}</p></div></div>
+      <div className="detail-hero"><div><div className="title-line"><h1>Encomenda {order.id}</h1><Badge tone={statusTone(order.status || "")}>{canonicalStatus(order.status || "Estado n\u00e3o definido")}</Badge></div><p>Registada em {new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.createdAt))}</p></div></div>
       <div className="order-layout"><main>
-        <section className="panel info-panel"><SectionHeader title="Informação persistida" /><div className="meta-grid"><Info label="Clínica" value={order.clinicId ? "Associada" : "Sem clínica associada"} /><Info label="Médico" value={order.doctor.name} /><Info label="Paciente" value={order.patient.name} /></div></section>
+        <section className="panel info-panel"><SectionHeader title="Informação persistida" /><div className="meta-grid"><Info label="Clínica" value={order.clinicName || (order.clinicId ? "Clínica associada" : "Sem clínica associada")} /><Info label="Médico" value={order.doctor.name} /><Info label="Paciente" value={order.patient.name} /></div></section>
         <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} com snapshots de etapas`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p></div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
       </main><aside className="order-aside"><section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot." /><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving}><option value="">Selecionar tipo ativo</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{typesError ? <p className="field-error" role="alert">{typesError} <button className="text-btn" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}{actionError && <p className="field-error" role="alert">{actionError}</p>}<div className="form-actions"><Button icon="plus" onClick={() => void submit()} disabled={!selectedType || typesLoading || saving}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></section></aside></div>
     </>}
@@ -1525,8 +1526,37 @@ function RouteAccessDenied({ area, onLogout }: { area: "admin" | "clinic"; onLog
   </main>;
 }
 
+function PersistedOrders({ openOrder, create }: { openOrder: (id: string) => void; create: () => void }) {
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const [orders, setOrders] = useState<ApiOrderSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setLoading(true); setError("");
+    const timer = setTimeout(() => {
+      void listOrders({ q: query.trim() || undefined, status: status || undefined })
+        .then(value => { if (active) setOrders(value) })
+        .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "NÃ£o foi possÃ­vel carregar os pedidos.") })
+        .finally(() => { if (active) setLoading(false) });
+    }, 250);
+    return () => { active = false; clearTimeout(timer) };
+  }, [query, status, reload]);
+  return <div className="page">
+    <div className="page-title"><div><p className="eyebrow">GESTÃƒO DE PEDIDOS</p><h1>Pedidos</h1><p>Consulte as encomendas persistidas e respetivo estado.</p></div><Button icon="plus" onClick={create}>Nova encomenda</Button></div>
+    <div className="tabs-bar"><button className={!status ? "active" : ""} onClick={() => setStatus("")}>Todos</button>{["Novo", "Por aceitar", "Aceite", "Em processamento", "ConcluÃ­do"].map(value => <button key={value} className={status === value ? "active" : ""} onClick={() => setStatus(value)}>{value}</button>)}</div>
+    <section className="panel table-panel">
+      <div className="filters"><label className="filter-search"><Icon name="search" /><input aria-label="Pesquisar pedidos" value={query} onChange={event => setQuery(event.target.value)} placeholder="Pesquisar por pedido, clÃ­nica, mÃ©dico ou paciente" /></label>{(query || status) && <Button variant="ghost" onClick={() => { setQuery(""); setStatus("") }}>Limpar filtros</Button>}</div>
+      {error ? <div className="admin-state" role="alert"><b>NÃ£o foi possÃ­vel carregar os pedidos.</b><span>{error}</span><Button variant="secondary" onClick={() => setReload(value => value + 1)}>Tentar novamente</Button></div> : loading ? <div className="admin-state" role="status">A carregar pedidos…</div> : <><div className="table-wrap"><table><thead><tr><th>Pedido</th><th>ClÃ­nica / MÃ©dico</th><th>Paciente</th><th>Trabalhos</th><th>Data</th><th>Estado</th><th></th></tr></thead><tbody>{orders.map(order => <tr key={order.id} onClick={() => openOrder(order.id)} tabIndex={0} onKeyDown={event => { if (event.key === "Enter") openOrder(order.id) }}><td><b className="mono">{order.id}</b></td><td><b>{order.clinicName || "Sem clÃ­nica associada"}</b><small>{order.doctor.name}</small></td><td>{order.patient.name}</td><td><span className="count-pill">{order.workCount}</span></td><td className="mono">{new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(order.createdAt))}</td><td><Badge tone={order.status === "Novo" ? "accent" : order.status === "Por aceitar" ? "warning" : "progress"}>{order.status}</Badge></td><td><Icon name="chevron" /></td></tr>)}</tbody></table></div>{orders.length === 0 && <EmptyState title="Sem pedidos" text="A API nÃ£o devolveu encomendas para esta pesquisa." />}<div className="table-footer"><span>{orders.length} pedidos encontrados</span><span>Dados carregados da API</span></div></>}
+    </section>
+  </div>;
+}
+
 export default function App({ area }: { area: "admin" | "clinic" }) {
   const [session, setSession] = useState<SessionUser | null | undefined>(undefined); const [authError, setAuthError] = useState(""); const [page, setPage] = useState("dashboard"); const [collapsed, setCollapsed] = useState(false); const [toast, setToast] = useState("");
+  const [selectedOrderId, setSelectedOrderId] = useState("");
   const sessionRevision = useRef(0);
   useEffect(() => {
     let active = true;
@@ -1563,10 +1593,13 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   else if (page === "employees" && role === "admin") content = <AdminCollaboratorsPage />;
   else if (page === "doctors" && role === "admin") content = <AdminDoctorsPage />;
   else if (page === "dashboard") content = <Dashboard session={session} setPage={setPage} />;
+  else if (page === "orders") content = <OrdersPage openOrder={id => { setSelectedOrderId(id); setPage("order-detail") }} create={() => setPage("order-new")} />;
+  else if (page === "order-new") content = <CreateOrder cancel={() => setPage("orders")} save={async input => { const order = await createOrder(input); setSelectedOrderId(order.id); setPage("order-detail"); notify("Encomenda criada com sucesso.") }} />;
+  else if (page === "order-detail" && selectedOrderId) content = <PersistedOrderDetail orderId={selectedOrderId} onBack={() => setPage("orders")} onWorkAdded={() => notify("Trabalho adicionado à encomenda.")} />;
   else if (page === "users" || page === "employees" || page === "doctors") content = <AccessDenied setPage={setPage} />;
   else if (page === "clients" && role === "admin") content = <AdminClinicsPage />;
   else content = <Placeholder title={nav.find(item => item.page === page)?.label || "Funcionalidade"} setPage={setPage} />;
-  return <div className="app"><a className="app-skip-link" href="#app-content">Saltar para o conteúdo</a><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0} /><div className="shell"><Header title={page === "dashboard" ? "Visão geral" : page === "users" ? "Utilizadores" : page === "employees" ? "Colaboradores" : page === "doctors" ? "Médicos" : undefined} role={role} displayName={session.displayName} /><main id="app-content" className="content" tabIndex={-1}>{content}</main></div>
+  return <div className="app"><a className="app-skip-link" href="#app-content">Saltar para o conteúdo</a><Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} logout={handleLogout} role={role} displayName={session.displayName} pendingCount={0} /><div className="shell"><Header title={page === "dashboard" ? "Visão geral" : page === "users" ? "Utilizadores" : page === "employees" ? "Colaboradores" : page === "doctors" ? "Médicos" : ["orders", "order-new", "order-detail"].includes(page) ? "Pedidos" : undefined} role={role} displayName={session.displayName} /><main id="app-content" className="content" tabIndex={-1}>{content}</main></div>
     {toast && <div className="toast"><span><Icon name="check" /></span><div><b>Operação concluída</b><p>{toast}</p></div><button className="icon-btn" onClick={() => setToast("")} aria-label="Fechar notificação"><Icon name="x" /></button></div>}
   </div>;
 }
