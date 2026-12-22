@@ -6729,6 +6729,72 @@ select:focus {
   background: #f4f0e7;
 }
 .clinic-portal > .laboratory-logo { width: 78px; margin-bottom: 16px; }
+
+.clinic-report-filters { margin-bottom: 18px; }
+.clinic-report-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid rgba(28, 25, 22, .08);
+  background: #f4f0e7;
+}
+.clinic-report-period span {
+  color: var(--muted);
+  font: 9px "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+}
+.clinic-report-section { margin-bottom: 18px; }
+.clinic-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.clinic-report-table { overflow-x: auto; }
+.clinic-report-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.6fr) repeat(5, minmax(90px, .7fr)) minmax(150px, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-width: 920px;
+  padding: 14px 18px;
+  border-top: 1px solid rgba(28, 25, 22, .08);
+}
+.clinic-report-row.heading {
+  border-top: 0;
+  color: var(--muted);
+  font: 9px "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+}
+.clinic-report-row span,
+.clinic-report-simple span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.clinic-report-row small,
+.clinic-report-simple small { color: var(--muted); }
+.clinic-report-simple {
+  display: flex;
+  flex-direction: column;
+}
+.clinic-report-simple > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-top: 1px solid rgba(28, 25, 22, .08);
+}
+.clinic-report-simple > div:first-child { border-top: 0; }
+.clinic-report-simple strong { text-align: right; }
+
+@media (max-width: 900px) {
+  .clinic-report-grid { grid-template-columns: 1fr; }
+  .clinic-report-period { align-items: flex-start; flex-direction: column; }
+}
 .login-copy .eyebrow { color: #bba17c !important; }
 .sidebar.collapsed .user-card, .sidebar.collapsed .brand { flex-direction: column; }
 .sidebar.collapsed .user-card { gap: 8px; }
