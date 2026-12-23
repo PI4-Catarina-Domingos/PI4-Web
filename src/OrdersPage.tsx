@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Pagination, { usePagination } from "./Pagination";
+import { matchesSearch } from "./textSearch";
+import { sortOrders, type OrderSort } from "./orderSort";
 import { listOrders, type ApiOrderSummary } from "./ordersApi";
 
 type StatusFilter = "all" | "Novo" | "Por aceitar" | "Aceite" | "Em processamento" | "Concluído";
@@ -53,9 +55,10 @@ function LoadingRows() {
 export default function OrdersPage({ openOrder, create }: { openOrder: (id: string) => void; create: () => void }) {
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<StatusFilter>("all");
-  const [sort, setSort] = useState("newest");
+  const [sort, setSort] = useState<OrderSort>("newest");
   const [orders, setOrders] = useState<ApiOrderSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
@@ -64,7 +67,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
     setLoading(true);
     setError("");
     void listOrders()
-      .then((result) => { if (active) setOrders(result); })
+      .then((result) => { if (active) { setOrders(result); setHasLoaded(true); } })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Não foi possível carregar os pedidos.");
       })
@@ -73,9 +76,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
   }, [reload]);
 
   const matches = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase("pt-PT");
-    return orders.filter(order => [order.id, order.clinicName, order.patient.name, order.doctor.name]
-      .some(value => value?.toLocaleLowerCase("pt-PT").includes(term)));
+    return orders.filter(order => matchesSearch(query, [order.id, order.clinicName, order.patient.name, order.doctor.name]));
   }, [query, orders]);
 
   const counts = useMemo(() => {
@@ -92,11 +93,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
     const filtered = activeFilter === "all"
       ? [...matches]
       : matches.filter((order) => canonicalStatus(order.status) === activeFilter);
-    return filtered.sort((left, right) => {
-      if (sort === "oldest") return left.createdAt.localeCompare(right.createdAt);
-      if (sort === "patient") return left.patient.name.localeCompare(right.patient.name, "pt-PT");
-      return right.createdAt.localeCompare(left.createdAt);
-    });
+    return sortOrders(filtered, sort);
   }, [matches, activeFilter, sort]);
   const { items, pagination } = usePagination(visibleOrders, JSON.stringify([query, activeFilter, sort]));
 
@@ -119,7 +116,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
       </div>
     </header>
 
-    {!loading && !error && <section className="orders-summary" aria-label="Resumo dos pedidos">
+    {hasLoaded && <section className="orders-summary" aria-label="Resumo dos pedidos">
       <button type="button" className={`orders-summary-card ${activeFilter === "all" ? "selected" : ""}`} onClick={() => setActiveFilter("all")}>
         <span className="orders-summary-label">Total de pedidos</span><strong>{matches.length}</strong><small>Na pesquisa atual</small>
       </button>
@@ -137,7 +134,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
     <section className="orders-list-section" aria-labelledby="orders-list-title">
       <div className="orders-list-heading">
         <div><p className="eyebrow">REGISTOS</p><h2 id="orders-list-title">Lista de encomendas</h2></div>
-        {!loading && !error && <span className="orders-results-count">{visibleOrders.length} {visibleOrders.length === 1 ? "resultado" : "resultados"}</span>}
+        {hasLoaded && <span className="orders-results-count">{visibleOrders.length} {visibleOrders.length === 1 ? "resultado" : "resultados"}</span>}
       </div>
 
       <div className="orders-toolbar">
@@ -147,7 +144,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
           {query && <button type="button" onClick={() => setQuery("")} aria-label="Limpar pesquisa">×</button>}
         </label>
         <label className="orders-sort"><span>Ordenar</span>
-          <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Ordenar pedidos">
+          <select value={sort} onChange={(event) => setSort(event.target.value as OrderSort)} aria-label="Ordenar pedidos">
             <option value="newest">Mais recentes</option><option value="oldest">Mais antigos</option><option value="patient">Paciente A–Z</option>
           </select>
         </label>
@@ -159,11 +156,13 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
         </button>)}
       </nav>
 
-      {error ? <div className="orders-feedback" role="alert">
+      {error && <div className="orders-feedback" role="alert">
         <span className="orders-feedback-icon" aria-hidden="true">!</span>
-        <div><h3>Não foi possível carregar os pedidos</h3><p>{error}</p></div>
+        <div><h3>{hasLoaded ? "Não foi possível atualizar os pedidos" : "Não foi possível carregar os pedidos"}</h3><p>{error}{hasLoaded && " Os últimos resultados continuam disponíveis."}</p></div>
         <button className="btn btn-secondary" type="button" onClick={() => setReload((value) => value + 1)}>Tentar novamente</button>
-      </div> : loading ? <LoadingRows /> : visibleOrders.length === 0 ? <div className="orders-empty">
+      </div>}
+      {loading && hasLoaded && <p role="status">A atualizar pedidos…</p>}
+      {!hasLoaded ? (loading ? <LoadingRows /> : null) : visibleOrders.length === 0 ? <div className="orders-empty">
         <span className="orders-empty-icon" aria-hidden="true">⌂</span>
         <h3>{query || activeFilter !== "all" ? "Nenhum pedido corresponde aos filtros" : "Ainda não existem pedidos"}</h3>
         <p>{query || activeFilter !== "all" ? "Altere a pesquisa ou o estado selecionado para ver outros resultados." : "Crie a primeira encomenda para iniciar o acompanhamento."}</p>
@@ -181,7 +180,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
           </tr>)}</tbody>
         </table>
         </div>}
-      {!error && !loading && <Pagination {...pagination} label="Páginas de pedidos" />}
+      {hasLoaded && <Pagination {...pagination} label="Páginas de pedidos" />}
     </section>
   </div>;
 }

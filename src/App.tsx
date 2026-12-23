@@ -6,16 +6,18 @@ import AdminCollaboratorsPage from "./AdminCollaboratorsPage";
 import AdminDoctorsPage from "./AdminDoctorsPage";
 import EnvironmentStatus from "./EnvironmentStatus";
 import { listClinics, type ClinicRecord } from "./clinicas/clinicsApi";
-import { collectPages } from "./adminUsers";
+import { AdminApiError, collectPages } from "./adminUsers";
 import Trabalhos from "./Trabalhos";
 import PatientRegistry, { OrderProgress, RecordChoice, WorkOdontogramPanel, useFeatures, useOdontogramFeatures } from "./Operations";
 import TiposTrabalho from "./TiposTrabalho";
 import { api } from "./api";
-import { createOrder, associateClinic, statistics, type Statistics, addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
+import { createOrder, associateClinic, statistics, type Statistics, addOrderWork, getOrder, listOrders, listWorkTypes, type ApiOrder, type ApiOrderSummary, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
+import { findOrderCandidates } from "./orderCandidates";
 
 import AdminClinicsPage from "./clinicas/AdminClinicsPage";
 import ClinicPortal from "./clinicas/ClinicPortal";
 import OrdersPage from "./OrdersPage";
+import WorkStagePreview from "./WorkStagePreview";
 import AuditPage from "./AuditPage";
 import { OdontogramPreview } from "./Odontogram";
 import Pagination, { usePagination } from "./Pagination";
@@ -371,37 +373,67 @@ function formatDemoDate(value: string) {
 function ClinicChoice({ value, select }: { value: string; select: (id: string) => void }) {
   const [options, setOptions] = useState<ClinicRecord[]>([]);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [revision, retry] = useState(0);
   useEffect(() => {
     let current = true;
+    setLoading(true); setError("");
     void listClinics().then(rows => { if (current) setOptions(rows.filter(c => c.active)) })
-      .catch(e => { if (current) setError(e.message) });
+      .catch(e => { if (current) setError(e instanceof Error ? e.message : "Não foi possível carregar as clínicas.") })
+      .finally(() => { if (current) setLoading(false) });
     return () => { current = false };
-  }, []);
-  return <label><span>Clínica</span><select value={value} onChange={event => select(event.target.value)}>
-    <option value="">Sem clínica associada</option>
-    {options.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-  </select>{error && <small role="alert">{error}</small>}</label>;
+  }, [revision]);
+  return <div className="clinic-choice"><label><span>Clínica</span><select value={value} disabled={loading} onChange={event => select(event.target.value)}>
+      <option value="">Sem clínica associada</option>
+      {options.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+    </select></label>
+    {loading && <small role="status">A carregar clínicas…</small>}
+    {error && <p role="alert" className="field-error">{error} <button type="button" className="text-btn" onClick={() => retry(n => n + 1)}>Tentar novamente</button></p>}
+    {!loading && !error && !options.length && <small>Não existem clínicas ativas disponíveis.</small>}
+  </div>;
 }
 
 function CreateOrder({ cancel, save }: { cancel: () => void; save: (input: CreateOrderInput) => Promise<void> }) {
   const [clinicId, setClinicId] = useState("");
   const [patientId, setPatientId] = useState("");
   const [doctor, setDoctor] = useState(""); const [patient, setPatient] = useState(""); const [errors, setErrors] = useState<Record<string, string>>({}); const [saving, setSaving] = useState(false);
+  const [saveUncertain, setSaveUncertain] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [candidateResult, setCandidateResult] = useState<{ key: string; rows: ApiOrderSummary[] } | null>(null);
+  const [candidateError, setCandidateError] = useState("");
+  const candidateInput = { clinicId: clinicId || null, doctor: doctor.trim(), patientId, patientName: patient.trim() };
+  const candidateKey = JSON.stringify(candidateInput);
+  const checkCandidates = async () => {
+    if (checking) return;
+    setChecking(true); setCandidateError(""); setCandidateResult(null);
+    try {
+      const rows = await listOrders(patientId ? { patientId } : undefined);
+      setCandidateResult({ key: candidateKey, rows: findOrderCandidates(rows, candidateInput, Boolean(patientId)) });
+    }
+    catch (error) { setCandidateError(error instanceof Error ? error.message : "Não foi possível consultar os pedidos."); }
+    finally { setChecking(false); }
+  };
+  const doctorInput = useRef<HTMLInputElement>(null);
+  const patientInput = useRef<HTMLInputElement>(null);
   const submit = async () => {
+    if (saving) return;
     const next: Record<string, string> = {}; if (!doctor.trim()) next.doctor = "Introduza o nome do médico."; if (!patientId && !patient.trim()) next.patient = "Introduza o nome do paciente.";
-    setErrors(next); if (Object.keys(next).length) return;
-    setSaving(true);
+    setErrors(next); if (Object.keys(next).length) { (next.doctor ? doctorInput : patientInput).current?.focus(); return; }
+    setSaving(true); setSaveUncertain(false); setCandidateResult(null); setCandidateError("");
     try { await save({ clinicId: clinicId || null, doctor: { name: doctor.trim() }, patient: patientId ? { id: patientId } : { name: patient.trim() } }); }
-    catch (error) { setErrors({ form: error instanceof Error ? error.message : "Não foi possível guardar a encomenda." }); }
+    catch (error) {
+      setSaveUncertain(!(error instanceof AdminApiError) || error.status === 0 || error.status >= 500);
+      setErrors({ form: error instanceof Error ? error.message : "Não foi possível guardar a encomenda." });
+    }
     finally { setSaving(false); }
   };
   return <div className="page form-page"><Breadcrumbs items={[{ label: "Encomendas", onClick: cancel }, { label: "Nova encomenda" }]} /><div className="page-title"><div><p className="eyebrow">NOVO REGISTO</p><h1>Nova encomenda</h1><p>Registe médico e paciente como texto livre, sem exigir clínica ou conta no portal.</p></div><Badge tone="success">Gravação na API</Badge></div>
-    <div className="form-layout"><main className="panel form-panel"><SectionHeader title="Intervenientes" subtitle="A clínica é opcional. Adicione trabalhos depois de guardar." /><div className="form-grid">
+    <div className="form-layout"><form className="panel form-panel" onSubmit={event => { event.preventDefault(); void submit(); }} noValidate><SectionHeader title="Intervenientes" subtitle="A clínica é opcional. Adicione trabalhos depois de guardar." /><div className="form-grid">
       <ClinicChoice value={clinicId} select={id => { setClinicId(id); setPatientId(""); setPatient(""); }} />
-      <label><span>Nome do médico <em>Obrigatório</em></span><input value={doctor} onChange={e => { setDoctor(e.target.value); setErrors({ ...errors, doctor: "" }) }} placeholder="Escrever o nome do médico" />{errors.doctor && <small className="field-error">{errors.doctor}</small>}</label>
+      <label><span>Nome do médico <em>Obrigatório</em></span><input ref={doctorInput} aria-invalid={Boolean(errors.doctor)} aria-describedby={errors.doctor ? "order-doctor-error" : undefined} value={doctor} onChange={e => { setDoctor(e.target.value); setErrors({ ...errors, doctor: "" }) }} placeholder="Escrever o nome do médico" />{errors.doctor && <small id="order-doctor-error" className="field-error">{errors.doctor}</small>}</label>
       {clinicId && <RecordChoice clinic={clinicId} key={clinicId} value={patientId} onChange={setPatientId} />}
-      {!patientId && <label><span>Nome do paciente <em>Obrigatório</em></span><input value={patient} onChange={e => { setPatient(e.target.value); setErrors({ ...errors, patient: "" }) }} placeholder="Escrever o nome do paciente" />{errors.patient && <small className="field-error">{errors.patient}</small>}</label>}
-    </div><div className="form-actions">{errors.form && <p className="field-error" role="alert">{errors.form}</p>}<Button variant="secondary" onClick={cancel} disabled={saving}>Cancelar</Button><Button icon="check" onClick={() => void submit()} disabled={saving}>{saving ? "A guardar…" : "Guardar encomenda"}</Button></div></main>
+      {!patientId && <label><span>Nome do paciente <em>Obrigatório</em></span><input ref={patientInput} aria-invalid={Boolean(errors.patient)} aria-describedby={errors.patient ? "order-patient-error" : undefined} value={patient} onChange={e => { setPatient(e.target.value); setErrors({ ...errors, patient: "" }) }} placeholder="Escrever o nome do paciente" />{errors.patient && <small id="order-patient-error" className="field-error">{errors.patient}</small>}</label>}
+    </div><div className="form-actions">{errors.form && <div role="alert" className="field-error"><p>{errors.form}</p>{saveUncertain && <div><p>O pedido pode ter sido guardado. Verifique antes de repetir.</p><button type="button" className="text-btn" disabled={checking || saving} onClick={() => void checkCandidates()}>{checking ? "A consultar…" : "Procurar pedidos semelhantes"}</button>{candidateError && <p role="status">{candidateError}</p>}{candidateResult?.key === candidateKey && <div role="status"><p>{candidateResult.rows.length ? "Possíveis correspondências, mais recentes primeiro." : "Não foram encontradas correspondências exatas."} A pesquisa não confirma se a gravação ocorreu.</p><ul>{candidateResult.rows.map(row => <li key={row.id}><a className="text-btn" href={"/admin?" + new URLSearchParams({ view: "orders", order: row.id })} target="_blank" rel="noopener noreferrer">{row.id} · {new Date(row.createdAt).toLocaleString("pt-PT")}</a></li>)}</ul></div>}<p><a className="text-btn" href="/admin?view=orders" target="_blank" rel="noopener noreferrer">Abrir lista numa nova aba</a></p></div>}</div>}<Button variant="secondary" onClick={cancel} disabled={saving}>Cancelar</Button><Button icon="check" type="submit" disabled={saving}>{saving ? "A guardar…" : "Guardar encomenda"}</Button></div></form>
       <aside className="panel form-help"><p className="eyebrow">DADOS PERSISTIDOS</p><h2>Registo inicial</h2><ul><li>O nome do paciente fica guardado mesmo que a ficha mude.</li><li>Não é criada uma conta de utilizador.</li><li>A morada de envio pertence à clínica.</li><li>O estado inicial é Novo.</li></ul></aside></div>
   </div>;
 }
@@ -495,29 +527,34 @@ function PersistedOrderDetail({ orderId, onBack }: { orderId: string; onBack: ()
   const [loading, setLoading] = useState(true); const [typesLoading, setTypesLoading] = useState(true);
   const [loadError, setLoadError] = useState(""); const [typesError, setTypesError] = useState("");
   const [selectedType, setSelectedType] = useState(""); const [actionError, setActionError] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
+  const selectedWorkType = types.find(type => type.id === selectedType);
   const [saving, setSaving] = useState(false); const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     let active = true;
-    setOrder(null); setTypes([]); setLoadError(""); setTypesError(""); setLoading(true); setTypesLoading(true);
+    setLoadError(""); setTypesError(""); setActionMessage(""); setLoading(true); setTypesLoading(true);
     void getOrder(orderId).then(value => { if (active) setOrder(value) }).catch(error => { if (active) setLoadError(error instanceof Error ? error.message : "Não foi possível carregar a encomenda.") }).finally(() => { if (active) setLoading(false) });
-    void listWorkTypes().then(value => { if (active) setTypes(value) }).catch(error => { if (active) setTypesError(error instanceof Error ? error.message : "Não foi possível carregar os tipos de trabalho.") }).finally(() => { if (active) setTypesLoading(false) });
+    void listWorkTypes().then(value => { if (active) { setTypes(value); setSelectedType(current => value.some(type => type.id === current) ? current : ""); } }).catch(error => { if (active) setTypesError(error instanceof Error ? error.message : "Não foi possível carregar os tipos de trabalho.") }).finally(() => { if (active) setTypesLoading(false) });
     return () => { active = false };
   }, [orderId, reloadKey]);
   const submit = async () => {
-    if (!selectedType || saving) return;
-    setSaving(true); setActionError("");
+    if (!selectedType || saving || typesLoading || typesError) return;
+    setSaving(true); setActionError(""); setActionMessage("");
     try {
       const work = await addOrderWork(orderId, selectedType);
       setOrder(current => current ? { ...current, works: [...current.works, work] } : current);
-      setSelectedType("");
+      setSelectedType(""); setActionMessage(`Trabalho ${work.typeName} adicionado com sucesso. ID ${work.id}.`);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Não foi possível adicionar o trabalho.");
     } finally { setSaving(false); }
   };
   return <div className="page detail-page">
     <button className="back-link" onClick={onBack}><Icon name="chevron" /> Voltar aos pedidos</button>
-    {loading ? <div className="panel empty-state" role="status"><h2>A carregar encomenda…</h2></div> : loadError ? <div className="panel empty-state"><span><Icon name="alert" size={28} /></span><h2>Não foi possível carregar</h2><p role="alert">{loadError}</p><Button variant="secondary" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</Button></div> : order && <>
+    <button className="btn btn-secondary" type="button" disabled={loading || saving} onClick={() => setReloadKey(value => value + 1)}>{loading ? "A atualizar…" : "Atualizar pedido"}</button>
+    {loadError && order && <div role="alert" className="inline-feedback"><span>{loadError} Os últimos dados continuam disponíveis.</span><Button variant="secondary" disabled={loading || saving} onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</Button></div>}
+    {loading && !order ? <div className="panel empty-state" role="status"><h2>A carregar encomenda…</h2></div> : loadError && !order ? <div className="panel empty-state"><span><Icon name="alert" size={28} /></span><h2>Não foi possível carregar</h2><p role="alert">{loadError}</p><Button variant="secondary" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</Button></div> : order && <>
       <div className="detail-hero"><div><div className="title-line"><h1>Encomenda {order.id}</h1><Badge tone="neutral">{order.status}</Badge></div><p>Registada em {new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.createdAt))}</p></div></div>
+      {actionMessage && <div className="inline-feedback" role="status"><Icon name="check" /><span>{actionMessage}</span></div>}
       <div className="order-layout"><main>
         <section className="panel info-panel"><SectionHeader title="Informação persistida" /><div className="meta-grid"><Info label="Clínica" value={order.clinicName || "Sem clínica associada"} /><Info label="Médico" value={order.doctor.name} /><Info label="Paciente" value={order.patient.name} /></div></section>
         {!order.clinicId && <section className="panel form-panel">
@@ -528,9 +565,12 @@ function PersistedOrderDetail({ orderId, onBack }: { orderId: string; onBack: ()
           }}>Associar clínica</Button>
         </section>}
         <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} com snapshots de etapas`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p>{odontoFeatures.odontogram && <WorkOdontogramPanel workId={work.id} editable={odontoFeatures.odontogramWritesEnabled === true && ["Novo", "Por aceitar", "Aceite", "Em processamento"].includes(order.status)} />}</div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages?.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
-        <OrderProgress order={order} onChange={setOrder} saving={saving} setSaving={setSaving} />
+        <OrderProgress order={order} onStart={() => setActionMessage("")} onRefresh={() => setReloadKey(value => value + 1)} onChange={updated => {
+          setOrder(updated);
+          setActionMessage(updated.status === "Aceite" ? "Encomenda aceite com sucesso." : "Encomenda enviada para aceitação.");
+        }} saving={saving} setSaving={setSaving} />
         {actionError && <p role="alert" className="field-error">{actionError}</p>}
-      </main><aside className="order-aside">{["Novo", "Por aceitar"].includes(order.status) && <section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot." /><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving}><option value="">Selecionar tipo ativo</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{typesError ? <p className="field-error" role="alert">{typesError} <button className="text-btn" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}<div className="form-actions"><Button icon="plus" onClick={() => void submit()} disabled={!selectedType || typesLoading || saving}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></section>}</aside></div>
+      </main><aside className="order-aside">{["Novo", "Por aceitar"].includes(order.status) && <section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot." /><form onSubmit={event => { event.preventDefault(); void submit(); }}><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving || Boolean(typesError)}><option value="">{typesLoading ? "A carregar tipos…" : "Selecionar tipo ativo"}</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{selectedWorkType && !typesLoading && !typesError && <WorkStagePreview stages={selectedWorkType.stages} />}{typesError ? <p className="field-error" role="alert">{typesError} <button type="button" className="text-btn" disabled={saving} onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}<div className="form-actions"><Button icon="plus" type="submit" disabled={!selectedType || typesLoading || saving || Boolean(typesError)}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></form></section>}</aside></div>
     </>}
   </div>;
 }

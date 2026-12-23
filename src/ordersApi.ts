@@ -38,11 +38,12 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const createOrder = (input: CreateOrderInput) =>
   request<ApiOrder>("orders", { method: "POST", body: JSON.stringify({ ...input, works: [] }) });
 
-export const listOrders = (filters?: string | { clinicId?: string; q?: string }) => {
+export const listOrders = (filters?: string | { clinicId?: string; q?: string; patientId?: string }) => {
   const options = typeof filters === "string" ? { clinicId: filters } : filters;
   const query = new URLSearchParams();
   if (options?.clinicId) query.set("clinicId", options.clinicId);
   if (options?.q) query.set("q", options.q);
+  if (options?.patientId) query.set("patientId", options.patientId);
   const suffix = query.toString();
   return collectPages<ApiOrderSummary>("/api/v1/orders" + (suffix ? `?${suffix}` : ""));
 };

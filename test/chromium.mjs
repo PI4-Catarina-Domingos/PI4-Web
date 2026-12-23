@@ -72,6 +72,15 @@ try {
   await admin.reload();
   await admin.getByLabel("Nome institucional").waitFor();
   assert.equal(await admin.getByLabel("Nome institucional").inputValue(), "Laboratório sintético");
+  await admin.goto("/admin?view=orders");
+  await admin.getByText("Paciente A", { exact: true }).click();
+  await admin.getByLabel("Tipo de trabalho").selectOption({ label: "Trabalho A" });
+  await admin.locator(".work-stage-preview").getByText("Etapa interna", { exact: true }).waitFor();
+  await admin.getByRole("button", { name: "Adicionar trabalho", exact: true }).click();
+  await admin.getByRole("status").filter({ hasText: /Trabalho Trabalho A adicionado com sucesso/ }).waitFor();
+  await admin.reload();
+  await admin.getByRole("heading", { name: /Trabalhos persistidos/ }).waitFor();
+  assert.equal(await admin.locator(".order-job").count(), 2);
   const clinic = await login("/clinic", process.env.PI4_TEST_CLINIC, 390);
   await clinic.getByText("Paciente A", {exact: true}).first().waitFor();
   assert.doesNotMatch(await clinic.locator("body").innerText(), /Paciente B|Etapa interna|Nota da Web|teste\.pdf/);

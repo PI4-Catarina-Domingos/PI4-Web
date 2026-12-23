@@ -2820,11 +2820,21 @@ select:focus {
   gap: 20px;
 }
 
-.form-grid > label {
+.form-grid > label,
+.clinic-choice > label,
+.record-choice > label {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 7px;
+}
+
+.clinic-choice > p,
+.clinic-choice > small,
+.record-choice > p,
+.record-choice > small {
+  display: block;
+  margin-top: 6px;
 }
 
 .form-grid label > span,

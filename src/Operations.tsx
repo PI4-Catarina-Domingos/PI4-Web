@@ -29,13 +29,15 @@ const TOOTH_STATUS_LABELS: Record<operations.ToothStatus, string> = {
 export function useFeatures() {
   const [features, set] = useState<operations.Features>();
   const [error, fail] = useState("");
+  const [revision, retry] = useState(0);
   useEffect(() => {
     let current = true;
+    fail("");
     operations.capabilities().then(data => { if (current) set(data); })
       .catch(e => { if (current) fail(errorText(e)); });
     return () => { current = false; };
-  }, []);
-  return { features, error };
+  }, [revision]);
+  return { features, error, retry: () => retry(n => n + 1) };
 }
 
 export function useOdontogramFeatures(enabled: boolean) {
@@ -68,24 +70,30 @@ export function useOdontogramFeatures(enabled: boolean) {
 export function RecordChoice({ clinic, value, onChange }: {
   clinic: string; value: string; onChange: (id: string) => void;
 }) {
-  const { features, error } = useFeatures();
+  const { features, error, retry: retryFeatures } = useFeatures();
   const [rows, set] = useState<operations.Patient[]>();
   const [failure, fail] = useState("");
+  const [revision, retry] = useState(0);
   useEffect(() => {
     if (!features?.patientRecords || !clinic) return;
     let current = true;
+    fail(""); set(undefined);
     operations.records(clinic).then(data => { if (current) set(data); })
       .catch(e => { if (current) fail(errorText(e)); });
     return () => { current = false; };
-  }, [features, clinic]);
-  if (failure || error) return <p role="alert">{failure || error}</p>;
+  }, [features, clinic, revision]);
+  if (error) return <div className="record-choice"><p role="alert">{error} <button type="button" className="text-btn" onClick={retryFeatures}>Tentar novamente</button></p></div>;
   if (!features?.patientRecords || !clinic) return null;
-  return <label><span>Ficha de paciente</span>
-    <select value={value} onChange={e => onChange(e.target.value)}>
+  return <div className="record-choice"><label><span>Ficha de paciente</span>
+    <select value={value} disabled={!rows} onChange={e => onChange(e.target.value)}>
       <option value="">{rows ? "Introduzir o nome" : "A carregar fichas…"}</option>
       {rows?.map(row => <option key={row.id} value={row.id}>{row.name} · {row.id.slice(0,8)}</option>)}
     </select>
-  </label>;
+  </label>
+    {failure && <p role="alert" className="field-error">{failure} <button type="button" className="text-btn" onClick={() => retry(n => n + 1)}>Tentar novamente</button></p>}
+    {!rows && !failure && <small role="status">A carregar fichas…</small>}
+    {rows?.length === 0 && <small>Não existem fichas para esta clínica.</small>}
+  </div>;
 }
 
 function PatientOdontogramSection({
@@ -796,18 +804,19 @@ function WorkPanel({work}: { work: ApiOrderWork }) {
   </section>;
 }
 
-export function OrderProgress({order, onChange, saving, setSaving}: {
-  order: ApiOrder; onChange: (value: ApiOrder) => void; saving: boolean; setSaving: (value:boolean) => void;
+export function OrderProgress({order, onChange, saving, setSaving, onStart, onRefresh}: {
+  order: ApiOrder; onChange: (value: ApiOrder) => void; saving: boolean; setSaving: (value:boolean) => void; onStart?: () => void; onRefresh?: () => void;
 }) {
-  const { features, error } = useFeatures();
+  const { features, error, retry } = useFeatures();
   const [failure, fail] = useState("");
-  if (error) return <p role="alert">{error}</p>;
+  if (error) return <p role="alert">{error} <button type="button" className="text-btn" onClick={retry}>Tentar novamente</button></p>;
+  if (!features) return <p role="status">A carregar o fluxo do pedido…</p>;
   if (!features?.workflow) return null;
   const next = order.status === "Novo" ? "Por aceitar" : order.status === "Por aceitar" ? "Aceite" : undefined;
   async function advance() {
     if (!next || saving) return;
     if (next === "Aceite" && !window.confirm("Aceitar a encomenda e disponibilizar os trabalhos à equipa? A lista de trabalhos ficará fechada.")) return;
-    setSaving(true); fail("");
+    onStart?.(); setSaving(true); fail("");
     try { onChange(await operations.transition(order.id, next)); }
     catch (e) { fail(errorText(e)); }
     finally { setSaving(false); }
@@ -816,9 +825,11 @@ export function OrderProgress({order, onChange, saving, setSaving}: {
   return <section className="panel form-panel op-panel">
     <h2>Aceitação</h2>
     {!order.works.length && <p>Adicione um trabalho para poder aceitar esta encomenda.</p>}
-    <button className="btn btn-primary" onClick={() => void advance()} disabled={saving || (!order.works.length && next === "Aceite")}>
-      {next === "Aceite" ? "Aceitar encomenda" : "Enviar para aceitação"}
+    <button type="button" className="btn btn-primary" onClick={() => void advance()} disabled={saving || (!order.works.length && next === "Aceite")}>
+      {saving ? "A guardar…" : next === "Aceite" ? "Aceitar encomenda" : "Enviar para aceitação"}
     </button>
-    {failure && <p role="alert">{failure}</p>}
+    {failure && <div role="alert"><p>{failure}</p>
+      {onRefresh && <button type="button" className="text-btn" disabled={saving} onClick={() => { fail(""); onRefresh(); }}>Atualizar pedido</button>}
+    </div>}
   </section>;
 }
