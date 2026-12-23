@@ -1,5 +1,5 @@
 import LaboratoryLogo from "../LaboratoryLogo";
-import PatientRegistry from "../Operations";
+import PatientRegistry, { WorkOdontogramPanel, useFeatures, useOdontogramFeatures } from "../Operations";
 import Pagination, { usePagination } from "../Pagination";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SessionUser } from "../auth";
@@ -68,6 +68,8 @@ export default function ClinicPortal({
   orderId: string;
 }) {
   const clinicId = session.clinicId;
+  const { features } = useFeatures();
+  const odontoFeatures = useOdontogramFeatures(Boolean(features?.patientRecords));
   const [clinic, setClinic] = useState<ClinicRecord | null>(null);
   const [reports, setReports] = useState<ClinicReportsPayload | null>(null);
   const portalRequest = useRef(0);
@@ -419,6 +421,12 @@ export default function ClinicPortal({
                         <span>{String(index + 1).padStart(2, "0")}</span>
                         <div>
                           <b>{work.typeName}</b>
+                          {odontoFeatures.odontogram && (
+                            <WorkOdontogramPanel
+                              workId={work.id}
+                              editable={["Novo", "Por aceitar"].includes(selectedOrder.status)}
+                            />
+                          )}
                         </div>
                       </article>
                     ))}

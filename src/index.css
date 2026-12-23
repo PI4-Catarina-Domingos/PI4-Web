@@ -7042,3 +7042,48 @@ details.op-panel:not([open]) { display: block; }
   .clinic-portal .op-panel .table-wrap td:first-child { width: 50%; }
   .clinic-portal .op-panel .table-wrap td:last-child { width: 50%; }
 }
+
+.fdi-section { container-type: inline-size; }
+.patient-detail-card {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  display: grid;
+  gap: 18px;
+}
+.patient-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.patient-section-head h3 { margin: 2px 0 4px; font-size: 18px; }
+.patient-section-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.patient-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.patient-meta-grid small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+.patient-meta-grid b { font-size: 13px; }
+.patient-meta-grid .full-field { grid-column: 1 / -1; }
+.patient-meta-grid .full-field p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
+.tooth-notes-list { display: grid; gap: 8px; margin-top: 14px; }
+.tooth-notes-list h4 { margin: 0; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.tooth-note-row {
+  display: grid;
+  grid-template-columns: 44px minmax(140px, 180px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 680px) {
+  .tooth-note-row { grid-template-columns: 44px minmax(0, 1fr); }
+  .tooth-note-row input { grid-column: 1 / -1; }
+}

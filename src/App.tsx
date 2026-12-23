@@ -8,7 +8,7 @@ import EnvironmentStatus from "./EnvironmentStatus";
 import { listClinics, type ClinicRecord } from "./clinicas/clinicsApi";
 import { collectPages } from "./adminUsers";
 import Trabalhos from "./Trabalhos";
-import PatientRegistry, { OrderProgress, RecordChoice, useFeatures } from "./Operations";
+import PatientRegistry, { OrderProgress, RecordChoice, WorkOdontogramPanel, useFeatures, useOdontogramFeatures } from "./Operations";
 import TiposTrabalho from "./TiposTrabalho";
 import { api } from "./api";
 import { createOrder, associateClinic, statistics, type Statistics, addOrderWork, getOrder, listWorkTypes, type ApiOrder, type ApiWorkType, type CreateOrderInput } from "./ordersApi";
@@ -488,6 +488,8 @@ function OrderDetail({ setPage, onAccept, order, updateClinic, openWork }: { set
 }
 
 function PersistedOrderDetail({ orderId, onBack }: { orderId: string; onBack: () => void }) {
+  const { features } = useFeatures();
+  const odontoFeatures = useOdontogramFeatures(Boolean(features?.patientRecords));
   const [association, setAssociation] = useState("");
   const [order, setOrder] = useState<ApiOrder | null>(null); const [types, setTypes] = useState<ApiWorkType[]>([]);
   const [loading, setLoading] = useState(true); const [typesLoading, setTypesLoading] = useState(true);
@@ -525,7 +527,7 @@ function PersistedOrderDetail({ orderId, onBack }: { orderId: string; onBack: ()
             void associateClinic(order.id, association).then(setOrder).catch(e => setActionError(e.message)).finally(() => setSaving(false));
           }}>Associar clínica</Button>
         </section>}
-        <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} com snapshots de etapas`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p></div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages?.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
+        <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} com snapshots de etapas`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p>{odontoFeatures.odontogram && <WorkOdontogramPanel workId={work.id} editable={["Novo", "Por aceitar", "Aceite", "Em processamento"].includes(order.status)} />}</div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages?.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
         <OrderProgress order={order} onChange={setOrder} saving={saving} setSaving={setSaving} />
         {actionError && <p role="alert" className="field-error">{actionError}</p>}
       </main><aside className="order-aside">{["Novo", "Por aceitar"].includes(order.status) && <section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot." /><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving}><option value="">Selecionar tipo ativo</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{typesError ? <p className="field-error" role="alert">{typesError} <button className="text-btn" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}<div className="form-actions"><Button icon="plus" onClick={() => void submit()} disabled={!selectedType || typesLoading || saving}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></section>}</aside></div>
