@@ -1,0 +1,28 @@
+name: Web & CMS CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - run: node test/website.mjs
+      - run: node test/website-seo.mjs
+      - run: node test/private-navigation.mjs
+      - run: node --experimental-transform-types test/patients-odontogram.mjs
+      - run: node src/website/brand/generate.mjs

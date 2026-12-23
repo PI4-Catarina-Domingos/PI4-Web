@@ -2,7 +2,7 @@
 
 ## Publicar no ambiente local
 
-Em `PI4-Web`, executar `npm ci` e `npm run dev`. O Vite usa a porta 8443 por omissão e encaminha `/api` para Django local. Para ensaios, confirmar que **o Django aponta para PostgreSQL isolado com dados sintéticos** e a migration 014. Um endereço local no browser, por si só, não identifica a base usada pela API.
+Em `PI4-Web`, executar `npm ci` e `npm run dev`. O Vite usa a porta 8443 por omissão e encaminha `/api` para Django local. Para ensaios, confirmar que **o Django aponta para PostgreSQL isolado com dados sintéticos** e a migration 015 (`015_site_revisions.sql`, após `014_patient_details_odontogram.sql`). Um endereço local no browser, por si só, não identifica a base usada pela API.
 
 1. Abrir `/admin` com uma conta administrativa e selecionar **Website**. O formulário começa com uma versão mínima quando ainda não existe uma revisão.
 2. Em **Identidade e SEO**, preencher o nome, o título e a descrição. O PNG aprovado mantém-se até se fornecer outro logótipo. A troca de logótipo requer validação visual.
