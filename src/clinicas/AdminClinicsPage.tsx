@@ -1,3 +1,4 @@
+import Pagination, { usePagination } from "../Pagination";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   AdminApiError,
@@ -276,6 +277,8 @@ export default function AdminClinicsPage() {
     return haystack.includes(normalizedQuery);
   });
 
+  const { items, pagination } = usePagination(filtered, JSON.stringify([query, statusFilter]));
+
   const save = async (form: FormState) => {
     const trimmedName = form.name.trim();
     if (!trimmedName) {
@@ -423,7 +426,7 @@ export default function AdminClinicsPage() {
               <span>Estado</span>
               <span>Ações</span>
             </div>
-            {filtered.map((clinic) => {
+            {items.map((clinic) => {
               const summary = reportsById[clinic.id];
               return (
                 <div className="admin-user-row" role="row" key={clinic.id}>
@@ -463,6 +466,7 @@ export default function AdminClinicsPage() {
             })}
           </div>
         )}
+        {!loading && <Pagination {...pagination} label="Clínicas" />}
       </section>
 
       {(mode === "create" || mode === "edit") && (

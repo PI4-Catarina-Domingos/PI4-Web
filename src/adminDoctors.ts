@@ -21,6 +21,7 @@ export type DoctorTotals = { all: number; active: number; inactive: number };
 type ListResponse = {
   data: {
     doctors: AdminDoctor[];
+    page: { hasMore: boolean; nextCursor: string | null };
     clinics: DoctorClinicOption[];
     totals: DoctorTotals;
   };
@@ -31,8 +32,10 @@ export async function listAdminDoctors(filters: {
   query?: string;
   active?: string;
   clinicId?: string;
+  cursor?: string;
+  sort?: string;
 }) {
-  const query = new URLSearchParams();
+  const query = new URLSearchParams({ limit: "15", cursor: filters.cursor ?? "0", sort: filters.sort ?? "name" });
   if (filters.query) query.set("q", filters.query);
   if (filters.active) query.set("active", filters.active);
   if (filters.clinicId) query.set("clinicId", filters.clinicId);

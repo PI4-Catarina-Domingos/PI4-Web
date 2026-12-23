@@ -12,6 +12,12 @@ export default function SculpturalTooth() {
       <svg viewBox="0 0 600 650" role="img" aria-labelledby="df-object-title">
         <title id="df-object-title">Estudo escultórico ilustrativo de uma coroa dentária em cerâmica</title>
         <defs>
+          <linearGradient id="df-chrome" x1="0" x2="1" y1="0" y2=".45">
+            <stop stopColor="#747981"/><stop offset=".2" stopColor="#feffff"/>
+            <stop offset=".4" stopColor="#a8acb4"/><stop offset=".55" stopColor="#434953"/>
+            <stop offset=".58" stopColor="#f4f4f5"/><stop offset=".86" stopColor="#abb7c4"/>
+            <stop offset="1" stopColor="#f5f6f7"/>
+          </linearGradient>
           <linearGradient id="df-ceramic" x1="0" y1="0" x2="1" y2=".6"><stop stopColor="#fffdf5"/><stop offset=".3" stopColor="#e6dfcf"/><stop offset=".58" stopColor="#a9a394"/><stop offset=".8" stopColor="#ece7dc"/><stop offset="1" stopColor="#49483f"/></linearGradient>
           <radialGradient id="df-cusp"><stop stopColor="#fffef8"/><stop offset=".55" stopColor="#e6e0d3"/><stop offset="1" stopColor="#868173"/></radialGradient>
           <linearGradient id="df-neck" x2="0" y2="1"><stop stopColor="#eee9df"/><stop offset="1" stopColor="#676458"/></linearGradient>
@@ -35,10 +41,10 @@ export default function SculpturalTooth() {
           <path d="M224 270C241 236 270 216 291 192C312 222 334 240 351 252C337 278 318 308 288 308C258 306 240 295 224 270Z" fill="url(#df-cusp)"/>
           <path d="M213 267Q252 263 287 185M288 190Q314 242 365 247M287 300Q320 276 358 253" fill="none" stroke="#6c685b" strokeWidth="3" opacity=".35"/>
         </g>
-        <g className="df-mesh" clipPath="url(#df-clip)" fill="none" stroke="#b89b5e" strokeWidth=".8">
+        <g className="df-mesh" clipPath="url(#df-clip)" fill="none" stroke="url(#df-chrome)" strokeWidth="1.25">
           {Array.from({length: 20}, (_, i) => <path key={i} d={`M110 ${140+i*17} Q300 ${245+i*10} 480 ${125+i*18} M${135+i*17} 110 Q${80+i*22} 280 ${180+i*12} 470`}/>)}
         </g>
-        <use href="#df-crown" fill="none" stroke="#f5f3ee" strokeOpacity=".3"/>
+        <use href="#df-crown" fill="none" stroke="url(#df-chrome)" strokeWidth="1.6"/>
         <g fill="#bdb5a4" fontFamily="monospace" fontSize="9" letterSpacing="2"><text x="62" y="174">SURFACE / 01</text><text x="435" y="425">MORFOLOGIA</text><text x="235" y="535">ESTUDO DE FORMA</text></g>
       </svg>
     </div>

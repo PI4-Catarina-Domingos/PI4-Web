@@ -1,4 +1,9 @@
 
+// Shared cookie changes can invalidate the user previously rendered in another tab.
+// Only invalidation signals cross tab boundaries. The identity always comes from Django.
+export const sessionInvalidated = "pi4-session-invalidated";
+export const sessionChannel = "pi4-web-session";
+
 export type SessionUser = {
   id: string;
   email: string;

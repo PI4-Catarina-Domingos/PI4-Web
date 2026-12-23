@@ -35,6 +35,14 @@ O portal apresenta a ficha, os indicadores e as encomendas da clínica autentica
 
 Para validar o contrato HTTP e a navegação React em jsdom, instalar as dependências neste projeto e executar `python scripts/test-core-postgres.py --web` no ambiente virtual de PI4-Django. O teste utiliza Django e PostgreSQL isolados.
 
+### Fichas completas de pacientes e odontograma (FDI)
+
+Quando `/api/v1/odontogram/capabilities` indica `patientDetails` e `odontogram` ativos (`PI4-Database` com migration `014`):
+
+- **Backoffice (`ADMIN`)**: em Pacientes, cria/edita fichas com sexo, idade, data de nascimento, NIF, telefone, email e notas clínicas, filtra por género/pesquisa, consulta e edita o odontograma clínico por paciente (dentição permanente e decídua, estados `INTERVENED`, `PLANNED`, `MISSING`, `COMPLETED` e notas por dente) e gere os dentes associados a cada trabalho nas encomendas.
+- **Portal da Clínica (`CLINIC`)**: consulta as fichas, os dados clínicos e o odontograma dos pacientes da própria clínica, e seleciona/guarda dentes por trabalho enquanto a encomenda se encontra em `Novo` ou `Por aceitar`.
+- Testes dedicados em jsdom/Vite: `node test/patients-odontogram.mjs`.
+
 ## Identidade visual e conteúdos
 
 A assinatura institucional aprovada e o favicon estão em `public/brand/`. Os metadados são configurados em `.figma/make/site.json`. O inventário e os rascunhos de WEB-01/WEB-02 estão em `planning/content/ANA-COSTA-WEB-01-02.md`. Serviços, contactos, equipa e direitos de imagem permanecem pendentes de validação do laboratório; não publicar os rascunhos como factos aprovados.

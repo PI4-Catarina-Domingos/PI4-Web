@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
-type State = "loading" | "neon" | "local" | "database-down" | "api-down" | "unknown";
+type State = "loading" | "neon" | "staging" | "local" | "database-down" | "api-down" | "unknown";
 
 const labels: Record<State, string> = {
   loading: "Estado da ligação desconhecido",
+  staging: "Neon staging — Ligado",
   neon: "Neon development — Ligado",
   local: "PostgreSQL local — Não ligado à Neon",
   "database-down": "Base de dados indisponível",
@@ -22,6 +23,7 @@ export default function EnvironmentStatus() {
         if (!active) return;
         if (!response.ok || body.database !== "up") setState("database-down");
         else if (body.environment === "neon-development") setState("neon");
+        else if (body.environment === "neon-staging") setState("staging");
         else if (body.environment === "postgresql-local") setState("local");
         else setState("unknown");
       } catch { if (active) setState("api-down"); }
