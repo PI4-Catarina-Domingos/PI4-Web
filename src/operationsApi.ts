@@ -2,7 +2,12 @@ import { collectPages } from "./adminUsers.ts";
 import { request, type ApiOrder, type ApiOrderSummary } from "./ordersApi.ts";
 
 export type Features = { patientRecords: boolean; workflow: boolean };
-export type OdontogramFeatures = { patientRecords: boolean; patientDetails: boolean; odontogram: boolean };
+export type OdontogramFeatures = {
+  patientRecords: boolean;
+  patientDetails: boolean;
+  odontogram: boolean;
+  odontogramWritesEnabled?: boolean;
+};
 export type PatientGender = "Feminino" | "Masculino" | "Outro";
 export type PatientDetailsInput = {
   gender?: PatientGender | null;

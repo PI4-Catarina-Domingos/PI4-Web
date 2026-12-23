@@ -43,6 +43,7 @@ export function useOdontogramFeatures(enabled: boolean) {
     patientRecords: enabled,
     patientDetails: false,
     odontogram: false,
+    odontogramWritesEnabled: false,
   });
   useEffect(() => {
     if (!enabled) return;
@@ -50,7 +51,14 @@ export function useOdontogramFeatures(enabled: boolean) {
     operations.odontogramCapabilities()
       .then(data => { if (current) set(data); })
       .catch(() => {
-        if (current) set({ patientRecords: true, patientDetails: false, odontogram: false });
+        if (current) {
+          set({
+            patientRecords: true,
+            patientDetails: false,
+            odontogram: false,
+            odontogramWritesEnabled: false,
+          });
+        }
       });
     return () => { current = false; };
   }, [enabled]);
@@ -637,7 +645,7 @@ export default function PatientRegistry({ clinic, openOrder }: {
         {showOdontoUI && (
           <PatientOdontogramSection
             patient={inspected}
-            editable={!clinic}
+            editable={!clinic && odontoFeatures.odontogramWritesEnabled === true}
             openOrder={openOrder}
           />
         )}

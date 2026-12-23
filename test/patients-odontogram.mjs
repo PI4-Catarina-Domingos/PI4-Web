@@ -33,7 +33,9 @@ globalThis.fetch = window.fetch = async (input, config = {}) => {
   if (p === "auth/csrf") return Response.json({ csrfToken: "test-csrf" });
   if (p === "/api/health") return Response.json({ database: "up", environment: "postgresql-local" });
   if (p === "operations/capabilities") return json({ patientRecords: true, workflow: true });
-  if (p === "odontogram/capabilities") return json({ patientRecords: true, patientDetails: true, odontogram: true });
+  if (p === "odontogram/capabilities") {
+    return json({ patientRecords: true, patientDetails: true, odontogram: true, odontogramWritesEnabled: true });
+  }
   if (p === "clinics") return json([{ id: clinicId, name: "Clínica Viseu", active: true }]);
   if (p === "patients") return json([]);
   if (p === "patient-records" && method === "GET") return json(patients);

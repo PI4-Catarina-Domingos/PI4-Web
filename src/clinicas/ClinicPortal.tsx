@@ -424,7 +424,7 @@ export default function ClinicPortal({
                           {odontoFeatures.odontogram && (
                             <WorkOdontogramPanel
                               workId={work.id}
-                              editable={["Novo", "Por aceitar"].includes(selectedOrder.status)}
+                              editable={odontoFeatures.odontogramWritesEnabled === true && ["Novo", "Por aceitar"].includes(selectedOrder.status)}
                             />
                           )}
                         </div>
