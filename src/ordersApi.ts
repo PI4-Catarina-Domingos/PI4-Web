@@ -38,8 +38,14 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const createOrder = (input: CreateOrderInput) =>
   request<ApiOrder>("orders", { method: "POST", body: JSON.stringify({ ...input, works: [] }) });
 
-export const listOrders = (clinicId?: string) =>
-  collectPages<ApiOrderSummary>("/api/v1/orders" + (clinicId ? "?clinicId=" + encodeURIComponent(clinicId) : ""));
+export const listOrders = (filters?: string | { clinicId?: string; q?: string }) => {
+  const options = typeof filters === "string" ? { clinicId: filters } : filters;
+  const query = new URLSearchParams();
+  if (options?.clinicId) query.set("clinicId", options.clinicId);
+  if (options?.q) query.set("q", options.q);
+  const suffix = query.toString();
+  return collectPages<ApiOrderSummary>("/api/v1/orders" + (suffix ? `?${suffix}` : ""));
+};
 
 export const getOrder = (id: string) => request<ApiOrder>(`orders/${encodeURIComponent(id)}`);
 
