@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Pagination, { usePagination } from "./Pagination";
 import { listOrders, type ApiOrderSummary } from "./ordersApi";
 
 type StatusFilter = "all" | "Novo" | "Por aceitar" | "Aceite" | "Em processamento" | "Concluído";
@@ -60,39 +61,44 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
 
   useEffect(() => {
     let active = true;
-    const timer = window.setTimeout(() => {
-      setLoading(true);
-      setError("");
-      void listOrders({ q: query.trim() || undefined })
-        .then((result) => { if (active) setOrders(result); })
-        .catch((reason: unknown) => {
-          if (active) setError(reason instanceof Error ? reason.message : "Não foi possível carregar os pedidos.");
-        })
-        .finally(() => { if (active) setLoading(false); });
-    }, 220);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [query, reload]);
+    setLoading(true);
+    setError("");
+    void listOrders()
+      .then((result) => { if (active) setOrders(result); })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Não foi possível carregar os pedidos.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [reload]);
+
+  const matches = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("pt-PT");
+    return orders.filter(order => [order.id, order.clinicName, order.patient.name, order.doctor.name]
+      .some(value => value?.toLocaleLowerCase("pt-PT").includes(term)));
+  }, [query, orders]);
 
   const counts = useMemo(() => {
     const result = new Map<string, number>();
-    result.set("all", orders.length);
-    for (const order of orders) {
+    result.set("all", matches.length);
+    for (const order of matches) {
       const state = canonicalStatus(order.status);
       result.set(state, (result.get(state) || 0) + 1);
     }
     return result;
-  }, [orders]);
+  }, [matches]);
 
   const visibleOrders = useMemo(() => {
     const filtered = activeFilter === "all"
-      ? [...orders]
-      : orders.filter((order) => canonicalStatus(order.status) === activeFilter);
+      ? [...matches]
+      : matches.filter((order) => canonicalStatus(order.status) === activeFilter);
     return filtered.sort((left, right) => {
       if (sort === "oldest") return left.createdAt.localeCompare(right.createdAt);
       if (sort === "patient") return left.patient.name.localeCompare(right.patient.name, "pt-PT");
       return right.createdAt.localeCompare(left.createdAt);
     });
-  }, [orders, activeFilter, sort]);
+  }, [matches, activeFilter, sort]);
+  const { items, pagination } = usePagination(visibleOrders, JSON.stringify([query, activeFilter, sort]));
 
   const resetFilters = () => { setQuery(""); setActiveFilter("all"); };
 
@@ -115,7 +121,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
 
     {!loading && !error && <section className="orders-summary" aria-label="Resumo dos pedidos">
       <button type="button" className={`orders-summary-card ${activeFilter === "all" ? "selected" : ""}`} onClick={() => setActiveFilter("all")}>
-        <span className="orders-summary-label">Total de pedidos</span><strong>{orders.length}</strong><small>Na pesquisa atual</small>
+        <span className="orders-summary-label">Total de pedidos</span><strong>{matches.length}</strong><small>Na pesquisa atual</small>
       </button>
       <button type="button" className={`orders-summary-card ${activeFilter === "Por aceitar" ? "selected" : ""}`} onClick={() => setActiveFilter("Por aceitar")}>
         <span className="orders-summary-label">Por aceitar</span><strong>{counts.get("Por aceitar") || 0}</strong><small>A aguardar validação</small>
@@ -165,7 +171,7 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
       </div> : <div className="orders-table-wrap">
         <table className="orders-table">
           <thead><tr><th>Encomenda</th><th>Clínica e médico</th><th>Paciente</th><th>Trabalhos</th><th>Estado</th><th aria-label="Abrir detalhe" /></tr></thead>
-          <tbody>{visibleOrders.map((order) => <tr key={order.id} tabIndex={0} onClick={() => openOrder(order.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openOrder(order.id); } }} aria-label={`Abrir pedido ${order.id}`}>
+          <tbody>{items.map((order) => <tr key={order.id} tabIndex={0} onClick={() => openOrder(order.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openOrder(order.id); } }} aria-label={`Abrir pedido ${order.id}`}>
             <td><span className="orders-id">{order.id.slice(0, 8).toUpperCase()}</span><small>{dateLabel(order.createdAt)}</small></td>
             <td><strong>{order.clinicName || "Sem clínica associada"}</strong><small>{order.doctor.name}</small></td>
             <td><strong>{order.patient.name}</strong></td>
@@ -174,8 +180,8 @@ export default function OrdersPage({ openOrder, create }: { openOrder: (id: stri
             <td><span className="orders-row-arrow" aria-hidden="true">→</span></td>
           </tr>)}</tbody>
         </table>
-        <footer className="orders-table-footer"><span>A mostrar {visibleOrders.length} {visibleOrders.length === 1 ? "pedido" : "pedidos"}</span><span>Informação sincronizada com a API</span></footer>
-      </div>}
+        </div>}
+      {!error && !loading && <Pagination {...pagination} label="Páginas de pedidos" />}
     </section>
   </div>;
 }

@@ -1,0 +1,85 @@
+// Called only by PI4-Django/scripts/test-core-postgres.py --final --chromium.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+
+const api = process.env.PI4_TEST_ORIGIN;
+assert.match(api, /^http:\/\/127\.0\.0\.1:\d+$/);
+process.env.PI4_DJANGO_PORT = new URL(api).port;
+const server = await createServer({
+  server: { host: "127.0.0.1", port: 0, strictPort: false, open: false },
+});
+let browser;
+try {
+  await server.listen();
+  const baseURL = "http://127.0.0.1:" + server.httpServer.address().port;
+  browser = await chromium.launch({ executablePath: process.env.PI4_CHROMIUM });
+  const errors = [];
+  async function pageFor(width) {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(15000);
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("**/*", route => new URL(route.request().url()).origin === baseURL ?
+      route.continue() : route.abort());
+    return page;
+  }
+  async function fits(page) {
+    const excess = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(excess <= 1, new URL(page.url()).pathname + " overflows by " + excess);
+  }
+  async function capture(page, name) {
+    if (process.env.PI4_BROWSER_OUT) {
+      await page.screenshot({path: process.env.PI4_BROWSER_OUT + "/" + name + ".png"});
+    }
+  }
+  async function login(path, email, width) {
+    const page = await pageFor(width);
+    await page.goto(path);
+    await page.getByLabel("Email", {exact: true}).fill(email);
+    await page.getByLabel("Palavra-passe").fill(process.env.PI4_TEST_PASSWORD);
+    await page.locator("form button[type=submit]").click();
+    return page;
+  }
+
+  const visitor = await pageFor(390);
+  await visitor.goto("/");
+  await visitor.getByRole("link", { name: "Teste — início" }).first().waitFor();
+  await fits(visitor);
+  await visitor.keyboard.press("Tab");
+  assert.match(await visitor.locator(":focus").innerText(), /Saltar/i);
+  await visitor.goto("/src/website/brand/index.html");
+  await visitor.waitForFunction(() => document.images.length === 3 && [...document.images].every(i => i.naturalWidth));
+  await visitor.setViewportSize({width: 1200, height: 700});
+  await capture(visitor, "brand");
+  const admin = await login("/admin?view=website", process.env.PI4_TEST_EMAIL, 1440);
+  await admin.getByLabel("Nome institucional").fill("Laboratório sintético");
+  await admin.getByRole("button", {name: "Pré-visualizar", exact: true}).click();
+  await admin.getByRole("dialog").waitFor();
+  await admin.keyboard.press("Escape");
+  await admin.getByRole("button", {name: "Guardar rascunho"}).click();
+  await admin.getByText("Rascunho guardado.", {exact: true}).waitFor();
+  await fits(admin);
+  await capture(admin, "cms");
+  await visitor.goto("/");
+  await visitor.getByRole("link", { name: "Teste — início" }).first().waitFor();
+  admin.once("dialog", dialog => dialog.accept());
+  await admin.getByRole("button", {name: "Publicar", exact: true}).click();
+  await admin.getByText("Website publicado.", {exact: true}).waitFor();
+  await visitor.reload();
+  await visitor.getByRole("link", { name: "Laboratório sintético — início" }).first().waitFor();
+  await fits(visitor);
+  await capture(visitor, "website");
+  await admin.reload();
+  await admin.getByLabel("Nome institucional").waitFor();
+  assert.equal(await admin.getByLabel("Nome institucional").inputValue(), "Laboratório sintético");
+  const clinic = await login("/clinic", process.env.PI4_TEST_CLINIC, 390);
+  await clinic.getByText("Paciente A", {exact: true}).first().waitFor();
+  assert.doesNotMatch(await clinic.locator("body").innerText(), /Paciente B|Etapa interna|Nota da Web|teste\.pdf/);
+  await fits(clinic);
+  await capture(clinic, "clinic");
+  assert.deepEqual(errors, []);
+  console.log("Chromium", browser.version(), "CMS, public, keyboard, 390/1440, clinic isolation passed");
+} finally {
+  await browser?.close();
+  await server.close();
+}

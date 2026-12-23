@@ -1,3 +1,4 @@
+import Pagination, { usePagination } from "./Pagination";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -96,7 +97,7 @@ export default function AdminCollaboratorsPage() {
       if (current !== revision.current) return;
       setItems(data.collaborators); setAccounts(data.availableAccounts); setTotals(data.totals);
     } catch (cause) {
-      if (current === revision.current) setError(errorMessage(cause));
+      if (current === revision.current) { setItems([]); setError(errorMessage(cause)); }
     } finally {
       if (current === revision.current) setLoading(false);
     }
@@ -104,9 +105,10 @@ export default function AdminCollaboratorsPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(); }, 180);
-    return () => window.clearTimeout(timer);
+    return () => { revision.current++; window.clearTimeout(timer); };
   }, [load]);
 
+  const { items: visible, pagination } = usePagination(items, JSON.stringify([query, active, permission]));
   const announce = (message: string) => {
     setSuccess(message); window.setTimeout(() => setSuccess(""), 4000);
   };
@@ -135,8 +137,10 @@ export default function AdminCollaboratorsPage() {
     {error && <div className="admin-feedback error" role="alert">{error}</div>}
     {success && <div className="admin-feedback success" role="status">{success}</div>}
     <section className="panel admin-users-panel">
-      <div className="admin-user-filters"><label><span>Pesquisar</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome ou email" /></label><label><span>Permissão</span><select value={permission} onChange={(event) => setPermission(event.target.value)}><option value="">Todas</option><option value="orders">Criar encomendas</option><option value="works">Criar trabalhos</option></select></label><label><span>Estado</span><select value={active} onChange={(event) => setActive(event.target.value)}><option value="">Todos</option><option value="true">Ativo</option><option value="false">Inativo</option></select></label></div>
-      {loading ? <div className="admin-state">A carregar colaboradores…</div> : items.length === 0 ? <div className="admin-state"><b>Sem colaboradores.</b><span>A consulta real não devolveu registos para estes filtros.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row admin-collaborator-row heading" role="row"><span>Colaborador / conta</span><span>Encomendas</span><span>Trabalhos</span><span>Estado</span><span>Sessões</span><span>Ações</span></div>{items.map((item) => <div className="admin-user-row admin-collaborator-row" role="row" key={item.id}><span><b>{item.account.displayName}</b><small>{item.account.email}</small></span><span>{item.profile.permissions.canCreateOrders ? <i className="admin-status active">Permitido</i> : <i className="admin-status inactive">Não</i>}</span><span>{item.profile.permissions.canCreateWorks ? <i className="admin-status active">Permitido</i> : <i className="admin-status inactive">Não</i>}</span><span><i className={`admin-status ${item.account.active ? "active" : "inactive"}`}>{item.account.active ? "Ativo" : "Inativo"}</i></span><span>{item.account.activeSessions}</span><span className="admin-row-actions"><button onClick={() => { setSelected(item); setMode("edit"); }}>Consultar / editar</button></span></div>)}</div>}
+      <div className="admin-user-filters"><label><span>Pesquisar</span><input type="search" maxLength={200} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome ou email" /></label><label><span>Permissão</span><select value={permission} onChange={(event) => setPermission(event.target.value)}><option value="">Todas</option><option value="orders">Criar encomendas</option><option value="works">Criar trabalhos</option></select></label><label><span>Estado</span><select value={active} onChange={(event) => setActive(event.target.value)}><option value="">Todos</option><option value="true">Ativo</option><option value="false">Inativo</option></select></label></div>
+      {loading ? <div className="admin-state">A carregar colaboradores…</div> : items.length === 0 ? <div className="admin-state"><b>Sem colaboradores.</b><span>A consulta real não devolveu registos para estes filtros.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row admin-collaborator-row heading" role="row"><span>Colaborador / conta</span><span>Encomendas</span><span>Trabalhos</span><span>Estado</span><span>Sessões</span><span>Ações</span></div>{visible.map((item) => <div className="admin-user-row admin-collaborator-row" role="row" key={item.id}><span><b>{item.account.displayName}</b><small>{item.account.email}</small></span><span>{item.profile.permissions.canCreateOrders ? <i className="admin-status active">Permitido</i> : <i className="admin-status inactive">Não</i>}</span><span>{item.profile.permissions.canCreateWorks ? <i className="admin-status active">Permitido</i> : <i className="admin-status inactive">Não</i>}</span><span><i className={`admin-status ${item.account.active ? "active" : "inactive"}`}>{item.account.active ? "Ativo" : "Inativo"}</i></span><span>{item.account.activeSessions}</span><span className="admin-row-actions"><button onClick={() => { setSelected(item); setMode("edit"); }}>Consultar / editar</button></span></div>)}</div>}
+      {!loading && items.length === 500 && <p role="status">São apresentados até 500 registos. Refine a pesquisa para localizar os restantes.</p>}
+      {!loading && <Pagination {...pagination} label="Colaboradores" />}
     </section>
     {(mode === "create" || mode === "edit") && <div className="admin-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMode("closed"); }}><aside className="admin-user-drawer"><CollaboratorForm key={`${mode}-${selected?.id || "new"}`} mode={mode} initial={mode === "edit" && selected ? fromCollaborator(selected) : emptyForm()} accounts={accounts} busy={busy} onCancel={() => setMode("closed")} onSubmit={save} /></aside></div>}
   </div>;

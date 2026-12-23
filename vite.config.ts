@@ -7,7 +7,15 @@ import siteConfiguration from './.figma/make/site.json' with { type: 'json' }
 
 
 // Vite config — https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
+  // A preview never inherits the indexable site's canonical origin.
+  const indexable = process.env.PI4_PUBLIC_INDEX === 'true' && command === 'build' &&
+    mode === 'production' && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production')
+  const origin = indexable ? process.env.PI4_SITE_ORIGIN : undefined
+  if (indexable && (!origin || !/^https:\/\/[a-z\d-]+(?:\.[a-z\d-]+)+$/i.test(origin) ||
+    new URL(origin).origin !== origin)) {
+    throw new Error('PI4_SITE_ORIGIN deve ser uma origem HTTPS pública sem caminho nem barra final.')
+  }
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
   const djangoPort = process.env.PI4_DJANGO_PORT || '8000'
@@ -24,7 +32,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
 react(),
       tailwindcss(),
-      figmaSiteConfiguration(siteConfiguration),
+      figmaSiteConfiguration({ ...siteConfiguration, robots: { index: indexable } }, origin),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -82,7 +90,7 @@ type FigmaSiteConfiguration = {
 }
 
 /** Applies /.figma/make/site.json to the generated document shell. */
-function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
+function figmaSiteConfiguration(config: FigmaSiteConfiguration, origin?: string): Plugin {
   function sanitizeHtmlValue(value: string | undefined): string {
     return value?.replace(/[^a-zA-Z0-9_-]/g, '') || ''
   }
@@ -96,14 +104,17 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
   const title = config.title ?? "Catarina Domingos"
   const description = config.description ?? ''
   const favicon = config.icons?.icon ?? ''
-  const socialImage = config.openGraph?.image ?? ''
+  const imagePath = config.openGraph?.image ?? ''
+  const socialImage = origin && imagePath ? new URL(imagePath, origin).href : imagePath
   const language = sanitizeHtmlValue(config.language) || 'en'
   const googleAnalyticsId = sanitizeHtmlValue(config.analytics?.googleAnalyticsId)
   const headStart = config.customScripts?.headStart ?? ''
   const headEnd = config.customScripts?.headEnd ?? ''
   const bodyStart = config.customScripts?.bodyStart ?? ''
   const bodyEnd = config.customScripts?.bodyEnd ?? ''
-  const robotsTxt = config.robots?.index === false ? 'User-agent: *\nDisallow: /\n' : ''
+  const robotsTxt = origin
+    ? 'User-agent: *\nDisallow: /admin\nDisallow: /clinic\nDisallow: /api/\nSitemap: ' + origin + '/sitemap.xml\n'
+    : 'User-agent: *\nDisallow: /\n'
 
   return {
     name: 'figma-site-configuration',
@@ -116,8 +127,15 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
       })
     },
     generateBundle() {
-      if (!robotsTxt) return
-
+      if (origin) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: '<?xml version="1.0" encoding="UTF-8"?>\n' +
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+            '<url><loc>' + origin + '/</loc></url></urlset>\n',
+        })
+      }
       this.emitFile({
         type: 'asset',
         fileName: 'robots.txt',
@@ -135,7 +153,16 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
         result = replaceHtmlCommentSlot(result, 'figma:body-start', bodyStart)
         result = replaceHtmlCommentSlot(result, 'figma:body-end', bodyEnd)
 
-        const tags: HtmlTagDescriptor[] = []
+        const tags: HtmlTagDescriptor[] = [
+          { tag: 'meta', attrs: { property: 'og:locale', content: 'pt_PT' }, injectTo: 'head' },
+          { tag: 'meta', attrs: { property: 'og:type', content: 'website' }, injectTo: 'head' },
+        ]
+        if (origin) {
+          tags.push(
+            { tag: 'link', attrs: { rel: 'canonical', href: origin + '/' }, injectTo: 'head' },
+            { tag: 'meta', attrs: { property: 'og:url', content: origin + '/' }, injectTo: 'head' },
+          )
+        }
         if (description) {
           tags.push({ tag: 'meta', attrs: { name: 'description', content: description }, injectTo: 'head' })
         }

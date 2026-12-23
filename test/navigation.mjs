@@ -47,6 +47,9 @@ try {
       document.querySelector(".page h1")?.textContent === label &&
       document.querySelector("tbody")?.textContent.includes(expected));
   }
+  document.querySelector('.nav-item[aria-label="Auditoria"]').click();
+  await waitFor("Auditoria", () => document.querySelector("tbody")?.textContent.includes("CREATE"));
+  assert.equal(window.location.search, "?view=audit");
   const {workflow} = await capabilities();
   document.querySelector('.nav-item[aria-label="Pacientes"]').click();
   await waitFor("Pacientes", () => document.body.textContent.includes("Paciente sintético"));
@@ -59,6 +62,8 @@ try {
     document.querySelector(".op-panel button[aria-expanded]").click();
     await waitFor("Acompanhamento", () => document.body.textContent.includes("Nota da Web"));
     assert.match(document.body.textContent, /teste.pdf/);
+    assert.match(document.querySelector(".work-times").textContent, /Tempo ativo total/);
+    assert.match(window.location.search, /^\?view=orders&order=[0-9a-f-]{36}$/);
     assert.doesNotMatch(document.body.textContent, /Adicionar trabalho/);
   }
   root.unmount();
@@ -70,6 +75,8 @@ try {
   root = createRoot(document.querySelector("#root"));
   root.render(createElement(App, { area: "clinic" }));
   await waitFor("Portal da Clínica", () => document.body.textContent.includes("Paciente A"));
+  await waitFor("Médicos da clínica", () => document.querySelector(".clinic-directory")?.textContent.includes("Dra. Clínica A"));
+  assert.doesNotMatch(document.body.textContent, /Dra\. Clínica B/);
   if (workflow) {
     await waitFor("Ficha da clínica", () => document.querySelector(".op-panel .op-tools button"));
     document.querySelector(".op-panel .op-tools button").click();
@@ -80,6 +87,8 @@ try {
   }
   await waitFor("Trabalhos da clínica", () => document.body.textContent.includes("Trabalho A"));
   assert.doesNotMatch(document.body.textContent, /Paciente B|Paciente sintético|Trabalho B|Etapa interna|Nota da Web|teste.pdf/);
+  assert.ok(document.querySelector(".clinic-timeline"));
+  assert.match(window.location.search, /^\?order=[0-9a-f-]{36}$/);
   console.log("React navigation passed for ADMIN and CLINIC");
 } finally {
   root?.unmount();
