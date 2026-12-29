@@ -73,6 +73,8 @@ try {
   await admin.getByLabel("Nome institucional").waitFor();
   assert.equal(await admin.getByLabel("Nome institucional").inputValue(), "Laboratório sintético");
   await admin.goto("/admin?view=orders");
+  await admin.getByText("Paciente A", { exact: true }).waitFor();
+  await capture(admin, "admin-orders");
   await admin.getByText("Paciente A", { exact: true }).click();
   await admin.getByLabel("Tipo de trabalho").selectOption({ label: "Trabalho A" });
   await admin.locator(".work-stage-preview").getByText("Etapa interna", { exact: true }).waitFor();
@@ -81,11 +83,19 @@ try {
   await admin.reload();
   await admin.getByRole("heading", { name: /Trabalhos persistidos/ }).waitFor();
   assert.equal(await admin.locator(".order-job").count(), 2);
+  await fits(admin);
+  await capture(admin, "admin-detail");
   const clinic = await login("/clinic", process.env.PI4_TEST_CLINIC, 390);
   await clinic.getByText("Paciente A", {exact: true}).first().waitFor();
   assert.doesNotMatch(await clinic.locator("body").innerText(), /Paciente B|Etapa interna|Nota da Web|teste\.pdf/);
   await fits(clinic);
   await capture(clinic, "clinic");
+  await clinic.setViewportSize({width: 1440, height: 900});
+  await clinic.getByRole("button", {name: /Consultar encomenda .*Paciente A/}).first().click();
+  await clinic.locator(".clinic-timeline").waitFor();
+  await fits(clinic);
+  assert.doesNotMatch(await clinic.locator(".clinic-order-detail").innerText(), /Paciente B|Etapa interna|Nota da Web/);
+  await capture(clinic, "clinic-detail");
   assert.deepEqual(errors, []);
   console.log("Chromium", browser.version(), "CMS, public, keyboard, 390/1440, clinic isolation passed");
 } finally {

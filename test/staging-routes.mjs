@@ -1,0 +1,34 @@
+// Local contract only. Vercel must still be checked after deployment.
+import { readFile, readdir } from "node:fs/promises"
+import assert from "node:assert/strict"
+
+const { routes } = JSON.parse(await readFile("vercel.json", "utf8"))
+const files = await readdir("dist", { recursive: true })
+const matches = (rule, path) => new RegExp("^" + rule.src + "$").test(path)
+for (const path of ["/api", "/api/health", "/api/v1/auth/session", "/api/v1/orders?limit=1"]) {
+  assert.ok(matches(routes[0], new URL(path, "https://local.invalid").pathname))
+}
+assert.equal(routes[0].status, 503)
+assert.equal(routes[0].headers["Cache-Control"], "no-store")
+assert.equal(JSON.parse(await readFile("dist" + routes[0].dest, "utf8")).error.code, "API_UNAVAILABLE")
+assert.equal(routes[1].handle, "filesystem")
+for (const path of ["/admin", "/clinic/", "/website", "/admin/"]) {
+  assert.ok(matches(routes[2], path))
+  assert.equal(routes[2].dest, "/index.html")
+}
+for (const path of ["/apix", "/admin/unknown", "/missing"]) {
+  assert.ok(!matches(routes[0], path) && !matches(routes[2], path))
+  assert.ok(matches(routes[3], path))
+  assert.equal(routes[3].status, 404)
+}
+assert.match(await readFile("dist/index.html", "utf8"), /noindex, nofollow/)
+assert.match(await readFile("dist/robots.txt", "utf8"), /Disallow: \/\s*$/)
+assert.ok(!files.includes("sitemap.xml"))
+for (const name of files.filter(f => /\.(js|html|css|json|svg)$/.test(f))) {
+  assert.doesNotMatch(await readFile("dist/" + name, "utf8"), /https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|10\.0\.2\.2|\[::1\])/i, name)
+}
+for (const icon of ["catarina-domingos.png", "catarina-domingos-icon.png"]) {
+  const file = await readFile("dist/brand/" + icon)
+  assert.equal(file.subarray(0, 8).toString("hex"), "89504e470d0a1a0a")
+}
+console.log("Staging routes, API 503, indexing, asset signatures and local URL scan passed")
