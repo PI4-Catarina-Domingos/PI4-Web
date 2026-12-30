@@ -6776,8 +6776,20 @@ select:focus {
   height: auto;
   flex-shrink: 0;
   box-sizing: border-box;
-  padding: 4px;
-  background: #f4f0e7;
+}
+/* Trim only the transparent margins of the team's 595 × 420 SVG. */
+.laboratory-logo-dark {
+  position: relative;
+  aspect-ratio: 365 / 215;
+  overflow: hidden;
+}
+.laboratory-logo-dark img {
+  position: absolute;
+  width: 163%;
+  max-width: none;
+  height: auto;
+  left: -31.5%;
+  top: -50%;
 }
 .clinic-portal > .laboratory-logo { width: 78px; margin-bottom: 16px; }
 

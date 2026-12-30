@@ -9,8 +9,11 @@ function chapter(number: number) {
 }
 
 function Brand({ name, logo }: { name: string; logo: string }) {
+  const [failedLogo, setFailedLogo] = useState("")
   return <a href="#df-top" className="df-brand" aria-label={name + " — início"}>
-    {logo ? <img className="df-custom-logo" src={logo} alt="" /> : <LaboratoryLogo decorative />}
+    {logo && failedLogo !== logo
+      ? <img className="df-custom-logo" src={logo} alt="" onError={() => setFailedLogo(logo)} />
+      : <LaboratoryLogo dark decorative />}
     <span>{name}<small>Laboratório de Prótese Dentária</small></span>
   </a>
 }
