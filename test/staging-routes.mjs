@@ -6,11 +6,13 @@ const { routes } = JSON.parse(await readFile("vercel.json", "utf8"))
 const files = await readdir("dist", { recursive: true })
 const matches = (rule, path) => new RegExp("^" + rule.src + "$").test(path)
 for (const path of ["/api", "/api/health", "/api/v1/auth/session", "/api/v1/orders?limit=1"]) {
-  assert.ok(matches(routes[0], new URL(path, "https://local.invalid").pathname))
+  const pathname = new URL(path, "https://local.invalid").pathname
+  const route = new RegExp("^" + routes[0].src + "$")
+  assert.equal(pathname.replace(route, routes[0].dest), "https://catarinadomingoslab-api.onrender.com" + pathname)
 }
-assert.equal(routes[0].status, 503)
-assert.equal(routes[0].headers["Cache-Control"], "no-store")
-assert.equal(JSON.parse(await readFile("dist" + routes[0].dest, "utf8")).error.code, "API_UNAVAILABLE")
+assert.equal(routes[0].status, undefined)
+assert.equal(routes[0].headers["Cache-Control"], "private, no-store")
+assert.ok(!files.includes("api-unavailable.json"))
 assert.equal(routes[1].handle, "filesystem")
 for (const path of ["/admin", "/clinic/", "/website", "/admin/"]) {
   assert.ok(matches(routes[2], path))
@@ -31,4 +33,4 @@ for (const icon of ["catarina-domingos.png", "catarina-domingos-icon.png"]) {
   const file = await readFile("dist/brand/" + icon)
   assert.equal(file.subarray(0, 8).toString("hex"), "89504e470d0a1a0a")
 }
-console.log("Staging routes, API 503, indexing, asset signatures and local URL scan passed")
+console.log("Staging routes, same-origin API proxy, indexing, asset signatures and local URL scan passed")
