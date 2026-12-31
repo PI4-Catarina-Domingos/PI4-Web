@@ -148,3 +148,5 @@
 # Small, required web assets must survive a checkout without Git LFS.
 public/brand/catarina-domingos.png -filter -diff -merge -text
 public/brand/catarina-domingos-icon.png -filter -diff -merge -text
+public/bite.webp -filter -diff -merge -text
+public/study.webp -filter -diff -merge -text
