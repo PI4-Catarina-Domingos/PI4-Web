@@ -65,9 +65,9 @@ export type Execution = {
   pauseReason: string | null; completedAt: string | null;
   startedAt: string | null; pausedAt: string | null; activeSeconds: number | null;
 };
-type WorkEvent = { id: string; actorId: string; operation: string; occurredAt: string; reason?: string };
+export type WorkEvent = { id: string; actorId: string; operation: string; occurredAt: string; reason?: string };
 type Note = { id: string; authorName: string; createdAt: string; content: string };
-type Document = { id: string; authorName: string; name: string; sizeBytes: number };
+type Document = { id: string; authorName: string; name: string; mediaType:string; createdAt:string; sizeBytes: number };
 const json = (method: string, data: object) => ({ method, body: JSON.stringify(data) });
 
 export const capabilities = () => request<Features>("operations/capabilities");
@@ -106,11 +106,13 @@ export const setEligible = (id: string, active: boolean) =>
 export const executionsFor = (workId: string) =>
   request<Execution[]>("works/" + encodeURIComponent(workId) + "/executions");
 
+export const eventsFor = (id:string) => collectPages<WorkEvent>("/api/v1/works/"+encodeURIComponent(id)+"/events");
+
 export async function progress(workId: string) {
   const path = "works/" + workId;
   const [executions, events, notes, documents] = await Promise.all([
     executionsFor(workId),
-    collectPages<WorkEvent>("/api/v1/" + path + "/events"),
+    eventsFor(workId),
     collectPages<Note>("/api/v1/" + path + "/notes"),
     collectPages<Document>("/api/v1/" + path + "/documents"),
   ]);

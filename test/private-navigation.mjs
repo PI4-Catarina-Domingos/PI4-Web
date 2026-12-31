@@ -56,6 +56,9 @@ globalThis.fetch = window.fetch = async (input, config) => {
   }
   if (path === "admin/works") return json([{ id: "work", orderId: sample.id, typeName: "Tipo de teste", stageCount: 1 }]);
   if (path === "works/work/stages") return json([{ id: "stage", name: "Etapa de teste", position: 1 }]);
+  if (path === "works/work/events") return json([{
+    id:"event", actorId:"operator", operation:"START", occurredAt:sample.createdAt
+  }]);
   if (path === "works/work/executions") return json([{ id: "exec", stageId: "stage", status: "IN_PROGRESS", activeSeconds: 3723 }]);
   if (path === "admin/audit") return json([{
     id: "a", entityType: "CLINIC", operation: "UPDATE", changedFields: ["name"],
@@ -125,6 +128,8 @@ try {
   $('.nav-item[aria-label="Trabalhos"]').click();
   await waitFor(() => $("tbody button[aria-expanded]")?.textContent.includes("tempos"), "Produção");
   $("tbody button[aria-expanded]").click();
+  await waitFor(()=>$(".os-drawer .os-timeline") && $(".os-drawer")?.textContent.includes("Histórico (1)"), "Histórico de execução");
+  assert.match($(".os-drawer").textContent,/operator/);
   await waitFor(() => $(".work-times")?.textContent.includes("01:02:03"), "Tempo ativo");
   assert.match($(".work-times").textContent, /Etapa de teste/);
   for (const label of ["Médicos", "Colaboradores", "Utilizadores"]) {

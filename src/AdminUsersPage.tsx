@@ -95,7 +95,7 @@ function UserForm({
       <label><span>Email</span><input required type="email" maxLength={254} autoComplete="off" value={form.email} onChange={(e) => update("email", e.target.value)} /></label>
       {mode === "create" && <label><span>Palavra-passe inicial</span><input required minLength={12} type="password" autoComplete="new-password" value={form.password} onChange={(e) => update("password", e.target.value)} /><small>12+ caracteres, com maiúscula, minúscula, número e símbolo.</small></label>}
       <label><span>Role</span><select value={form.role} onChange={(e) => update("role", e.target.value as AdminRole)}><option value="ADMIN">Administrador</option><option value="COLLABORATOR">Colaborador</option><option value="CLINIC">Clínica</option></select></label>
-      {form.role === "CLINIC" && <label><span>Clínica associada</span><select required value={form.clinicId} onChange={(e) => update("clinicId", e.target.value)}><option value="">Selecionar clínica</option>{clinics.map((clinic) => <option value={clinic.id} key={clinic.id}>{clinic.name}</option>)}</select>{clinics.length === 0 && <small>Sem clínicas persistidas disponíveis.</small>}</label>}
+      {form.role === "CLINIC" && <label><span>Clínica associada</span><select required value={form.clinicId} onChange={(e) => update("clinicId", e.target.value)}><option value="">Selecionar clínica</option>{clinics.map((clinic) => <option value={clinic.id} key={clinic.id}>{clinic.name}</option>)}</select>{clinics.length === 0 && <small>Sem clínicas disponíveis.</small>}</label>}
       {form.role === "COLLABORATOR" && <fieldset className="admin-permissions"><legend>Permissões</legend><label><input type="checkbox" checked={form.canCreateOrders} onChange={(e) => update("canCreateOrders", e.target.checked)} /><span>Criar encomendas</span></label><label><input type="checkbox" checked={form.canCreateWorks} onChange={(e) => update("canCreateWorks", e.target.checked)} /><span>Criar trabalhos</span></label></fieldset>}
       {mode === "edit" && <label className="admin-active-toggle"><input type="checkbox" checked={form.active} onChange={(e) => update("active", e.target.checked)} /><span>Conta ativa</span></label>}
       <div className="admin-form-actions"><button type="button" className="admin-button secondary" onClick={onCancel}>Cancelar</button><button type="submit" className="admin-button" disabled={busy}>{busy ? "A guardar…" : "Guardar"}</button></div>
@@ -171,10 +171,10 @@ export default function AdminUsersPage() {
     try {
       if (mode === "create") {
         await createAdminUser(payload(form, true));
-        announce("Utilizador criado e persistido na base de dados.");
+        announce("Utilizador criado com sucesso.");
       } else if (selectedCurrent) {
         await updateAdminUser(selectedCurrent.id, payload(form, false));
-        announce("Alterações persistidas e sessões afetadas revogadas.");
+        announce("Alterações guardadas e sessões afetadas revogadas.");
       }
       setMode("closed"); setSelected(null); await load();
     } catch (cause) { setError(message(cause)); }
@@ -197,7 +197,7 @@ export default function AdminUsersPage() {
   };
 
   return <div className="page admin-users-page">
-    <div className="page-title"><div><p className="eyebrow">ADMINISTRAÇÃO / PERSISTENTE</p><h1>Utilizadores</h1><p>Identidades, roles, permissões e sessões armazenadas na PostgreSQL.</p></div><button className="admin-button" onClick={() => { setSelected(null); setMode("create"); }}>+ Novo utilizador</button></div>
+    <div className="page-title"><div><p className="eyebrow">ADMINISTRAÇÃO / ACESSOS</p><h1>Utilizadores</h1><p>Consulte os perfis, as permissões e as sessões de cada conta.</p></div><button className="admin-button" onClick={() => { setSelected(null); setMode("create"); }}>+ Novo utilizador</button></div>
     <div className="admin-user-kpis"><div><small>Total</small><strong>{totals.all}</strong></div><div><small>Ativos</small><strong>{totals.active}</strong></div><div><small>Inativos</small><strong>{totals.inactive}</strong></div></div>
     {error && <div className="admin-feedback error" role="alert">{error}</div>}
     {success && <div className="admin-feedback success" role="status">{success}</div>}

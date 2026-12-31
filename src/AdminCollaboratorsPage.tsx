@@ -121,10 +121,10 @@ export default function AdminCollaboratorsPage() {
       if (mode === "create") {
         const account = form.source === "existing" ? { userId: form.userId } : { email: form.email, displayName: form.displayName, password: form.password };
         await createAdminCollaborator({ account, permissions });
-        announce("Colaborador criado e persistido na base de dados.");
+        announce("Colaborador criado com sucesso.");
       } else if (selected) {
         await updateAdminCollaborator(selected.id, { account: { email: form.email, displayName: form.displayName, active: form.active }, permissions });
-        announce("Perfil atualizado e alterações persistidas.");
+        announce("Perfil atualizado.");
       }
       setMode("closed"); setSelected(null); await load();
     } catch (cause) { setError(errorMessage(cause)); }
@@ -132,7 +132,7 @@ export default function AdminCollaboratorsPage() {
   };
 
   return <div className="page admin-users-page">
-    <div className="page-title"><div><p className="eyebrow">ADMINISTRAÇÃO / EQUIPA</p><h1>Colaboradores</h1><p>Contas autenticáveis e permissões profissionais persistidas na PostgreSQL.</p></div><button className="admin-button" onClick={() => { setSelected(null); setMode("create"); }}>+ Novo colaborador</button></div>
+    <div className="page-title"><div><p className="eyebrow">ADMINISTRAÇÃO / EQUIPA</p><h1>Colaboradores</h1><p>Consulte as contas e defina as permissões dos colaboradores.</p></div><button className="admin-button" onClick={() => { setSelected(null); setMode("create"); }}>+ Novo colaborador</button></div>
     <div className="admin-user-kpis"><div><small>Total</small><strong>{totals.all}</strong></div><div><small>Ativos</small><strong>{totals.active}</strong></div><div><small>Inativos</small><strong>{totals.inactive}</strong></div></div>
     {error && <div className="admin-feedback error" role="alert">{error}</div>}
     {success && <div className="admin-feedback success" role="status">{success}</div>}

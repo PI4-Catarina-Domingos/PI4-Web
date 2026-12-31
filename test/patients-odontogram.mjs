@@ -133,6 +133,8 @@ try {
   root = createRoot($("#root"));
   root.render(createElement(App, { area: "admin" }));
 
+  await waitFor(() => $$("button").some(b=>b.textContent==="Nova ficha"), "Patient list");
+  $$("button").find(b=>b.textContent==="Nova ficha").click();
   await waitFor(() => $$("label").some(l => l.textContent.includes("NIF")), "Patient details form");
   const findControl = labelText => {
     const lbl = $$("label").find(l => l.textContent.trim().startsWith(labelText));
