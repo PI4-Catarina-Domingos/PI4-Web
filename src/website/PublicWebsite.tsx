@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import {complete,demoContent} from "./edition"
 import SiteView from "./SiteView"
 import { contentError, defaultSite, mediaPath, type SiteContent } from "./content"
 
@@ -21,7 +22,9 @@ export default function PublicWebsite() {
   const [site, setSite] = useState<SiteContent>(defaultSite)
   const [unavailable, setUnavailable] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const sample=new URLSearchParams(window.location.search).get("estudo")==="couture"
   useEffect(() => {
+    if(sample)return
     const controller = new AbortController()
     async function load() {
       const response = await fetch("/api/v1/public/site", {
@@ -37,9 +40,10 @@ export default function PublicWebsite() {
     setUnavailable(false)
     load().catch(() => { if (!controller.signal.aborted) setUnavailable(true) })
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt,sample])
   return <>
-    <SiteView site={site} />
+    {sample&&<div className="df-offline">Demonstração editorial · textos, equipa, serviços, instalações e contactos sujeitos a confirmação.</div>}
+    <SiteView site={sample?demoContent(complete(defaultSite)):site} />
     {unavailable && <div className="df-offline" role="status">
       Os conteúdos do laboratório estão temporariamente indisponíveis.
       <button onClick={() => setAttempt(attempt + 1)}>Tentar novamente</button>

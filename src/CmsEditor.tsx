@@ -1,3 +1,4 @@
+import {complete,editorial} from "./website/edition"
 import { useState } from "react"
 import { adminRequest } from "./adminUsers"
 import {
@@ -118,6 +119,8 @@ export default function CmsEditor({ site, change, run }: {
   }
   return <div className="cms-layout">
     <div className="cms-index">
+        <button type="button" disabled={complete(site).sections.length>20 || complete(site).sections.length===sections.length} onClick={()=>{change(complete(site));setSelected(-1)}}>Completar capítulos Dental Couture</button>
+        <small>Acrescenta modelos editáveis ao rascunho. Reveja os textos e oculte capítulos sem aprovação antes de publicar.</small>
       <button aria-pressed={!active} onClick={() => setSelected(-1)}>Identidade e SEO</button>
       {sections.map((entry, index) =>
         <button key={index} aria-pressed={selected === index} onClick={() => setSelected(index)}>
@@ -140,9 +143,9 @@ export default function CmsEditor({ site, change, run }: {
       <label>Nome institucional
         <input required value={site.name} maxLength={160} onChange={event => change({ ...site, name: event.target.value })} />
       </label>
-      <MediaPicker logo label="Logótipo" run={run} value={{ url: site.logo, kind: "image" }}
+      <MediaPicker logo label="Imagem de partilha (SEO)" run={run} value={{ url: site.logo, kind: "image" }}
         onChange={file => change({ ...site, logo: file.url })} />
-      <p>Sem ficheiro, o website mantém o logótipo aprovado.</p>
+      <p>Sem imagem, a partilha utiliza o logótipo. A assinatura do site mantém a geometria original.</p>
       <label>Título nos motores de pesquisa
         <input value={site.seoTitle} maxLength={160} onChange={event => change({ ...site, seoTitle: event.target.value })} />
       </label>
@@ -151,7 +154,8 @@ export default function CmsEditor({ site, change, run }: {
           onChange={event => change({ ...site, seoDescription: event.target.value })} />
       </label>
     </div> : <div className="cms-fields">
-      <h2>{sectionKinds[active.kind][0]}</h2>
+      <h2>{editorial[active.kind]} · {sectionKinds[active.kind][0]}</h2>
+      <p>{({home:"O primeiro elemento com ligação, na primeira posição, define o botão da capa. Os outros destacam serviços.",about:"Use os elementos para história, missão, visão, valores e fotografias.",services:"Adicione especialidades, materiais, acabamentos e imagens aprovadas.",process:"Um elemento por etapa, na ordem de execução.",materials:"Descreva apenas os equipamentos e processos confirmados.",portfolio:"Inclui o explorador 3D. Adicione a galeria aprovada abaixo.",team:"Indique o nome, função, biografia e fotografia autorizada de cada pessoa.",contacts:"Adicione morada, telefone, email, horários e redes sociais. Use ligações tel:, mailto: ou HTTPS."} as Record<string,string>)[active.kind] }</p>
       <Position name="secção" index={selected} total={sections.length}
         onMove={to => { change({ ...site, sections: move(sections, selected, to) }); setSelected(to) }}
         onRemove={() => {
