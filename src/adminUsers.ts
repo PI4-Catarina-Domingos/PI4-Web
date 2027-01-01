@@ -104,10 +104,16 @@ export async function updateAdminUser(
   })).data.user;
 }
 
-export async function resetAdminUserPassword(id: string, password: string): Promise<number> {
+export async function resetAdminUserPassword(
+  id: string,
+  password: string,
+  confirmationPassword: string,
+  adminPassword: string,
+  reason: string,
+): Promise<number> {
   return (await adminRequest<ActionResponse>(`/api/v1/admin/users/${id}/password`, {
     method: "POST",
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ password, confirmationPassword, adminPassword, reason }),
   })).data.sessionsRevoked;
 }
 
