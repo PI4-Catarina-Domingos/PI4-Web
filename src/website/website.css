@@ -75,7 +75,7 @@
 .df-skip { position:fixed; top:10px; left:10px; padding:15px; background:#0a0a0a; z-index:100; transform:translateY(-160%); }
 .df-skip:focus { transform:translateY(0); }
 @keyframes df-trace { from { stroke-dashoffset:1600; } to { stroke-dashoffset:0; } }
-@keyframes df-reveal { from { opacity:0; clip-path:inset(0 0 100% 0); transform:translateY(18px); } to { opacity:1; clip-path:inset(0); transform:translateY(0); } }
+@keyframes df-reveal { from { opacity:0; clip-path:inset(0 0 100% 0); transform:translateY(18px); } to { opacity:1; clip-path:inset(-20%); transform:translateY(0); } }
 @media (prefers-reduced-motion:no-preference) { .df-visible { animation:df-reveal .9s cubic-bezier(.22,1,.36,1) both; } .df-hero-copy h1 { animation:df-reveal 1.2s ease both; } }
 @media (min-width:1600px) { .df-hero-grid { max-width:1500px; margin:auto; } }
 @media (max-width:1100px) { .df-header nav { gap:15px; } .df-header .df-access { margin-left:0; padding:12px; } .df-brand { font-size:14px; gap:12px; } .df-brand small { font-size:12px; } .df-hero-grid { min-height:560px; } .df-section { padding:80px 6%; } .df-editorial { gap:6%; } }

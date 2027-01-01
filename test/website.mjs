@@ -143,6 +143,12 @@ try {
   await click("Guardar rascunho")
   assert.match(document.querySelector("[role=alert]").textContent, /Conflito/)
   assert.equal(document.querySelector(".cms-fields input").value, "Rascunho local")
+  await click("Completar capítulos Dental Couture")
+  await click("Pré-visualizar")
+  assert.equal(document.querySelectorAll("dialog .df-site main>section").length, 8)
+  assert.ok(document.querySelector("dialog .dc-study"))
+  await click("Fechar")
+  assert.equal(publishedVersion, 4)
   publicOnly = true
   unavailable = true
   await act(async () => root.render(createElement(PublicWebsite)))

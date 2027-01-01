@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from "react"
 import LaboratoryLogo from "../LaboratoryLogo"
-import SculpturalTooth from "./SculpturalTooth"
+import Piece from "./Piece"
+import {editorial} from "./edition"
 import { mediaPath, safeLink, sectionKinds, type SiteContent, type SiteItem, type SiteSection } from "./content"
 import "./website.css"
+import "./couture.css"
 
 function chapter(number: number) {
   return String(number).padStart(2, "0")
 }
 
-function Brand({ name, logo }: { name: string; logo: string }) {
-  const [failedLogo, setFailedLogo] = useState("")
+function Brand({name}:{name:string}) {
   return <a href="#df-top" className="df-brand" aria-label={name + " — início"}>
-    {logo && failedLogo !== logo
-      ? <img className="df-custom-logo" src={logo} alt="" onError={() => setFailedLogo(logo)} />
-      : <LaboratoryLogo dark decorative />}
+    <LaboratoryLogo dark decorative />
     <span>{name}<small>Laboratório de Prótese Dentária</small></span>
   </a>
 }
@@ -85,21 +84,23 @@ function Hero({ section, id, preview, next }: {
 }) {
   return <section id={id} className="df-hero">
     <div className="df-hero-top">
-      <p className="df-label">DENTAL COUTURE — THE ART OF THE BITE.</p>
-      <span className="df-edition">FORMA / MATÉRIA / RIGOR</span>
+      <p className="df-label">01  /  THE BITE · Início</p>
+      <span className="df-edition">DENTAL COUTURE — THE ART OF THE BITE</span>
     </div>
     <div className="df-hero-grid">
       <div className="df-hero-copy">
         <h1><DisplayTitle title={section.title} /></h1>
         {section.text && <p>{section.text}</p>}
-        {next
+        {section.items[0]?.link && safeLink(section.items[0].link)
+          ? <a className="df-button" href={safeLink(section.items[0].link)}>{section.items[0].title} ↗</a>
+          : next
           ? <a className="df-button" href={"#" + next.id}>{next.label} <span>↓</span></a>
           : <a className="df-button" href="/clinic">Aceder ao portal da clínica <span>↗</span></a>}
       </div>
-      <SculpturalTooth />
+      <Piece />
     </div>
     <div className="df-hero-bottom"><span>PRECISION HAS A SHAPE.</span><span aria-hidden="true">01 / CD</span></div>
-    <Collection section={section} preview={preview} />
+    <Collection section={section.items[0]?.link&&!section.items[0].media&&!section.items[0].text?{...section,items:section.items.slice(1)}:section} preview={preview} />
   </section>
 }
 
@@ -108,12 +109,14 @@ function Editorial({ chapter: { id, label, section }, index, preview }: {
 }) {
   const light = ["about", "materials", "team", "location"].includes(section.kind)
   return <section id={id} className={"df-section " + (light ? "df-ivory" : "df-process")}>
-    <p className="df-label">{chapter(index + 1)} / {label}</p>
+    <p className="df-label">{chapter(index + 1)} / {editorial[section.kind]} · {label}</p>
     <div className="df-editorial" data-reveal>
       {index === 0 ? <h1><DisplayTitle title={section.title} /></h1> : <h2><DisplayTitle title={section.title} /></h2>}
       {section.text && <div className="df-prose"><span className="df-small-rule" /><p>{section.text}</p></div>}
     </div>
+    {section.kind==="portfolio"&&<Piece study />}
     <Collection section={section} preview={preview} />
+    {section.kind==="contacts"&&<a className="df-text-link" href="/clinic">Portal da clínica ↗</a>}
   </section>
 }
 
@@ -127,7 +130,7 @@ export default function SiteView({ site, preview = false }: { site: SiteContent;
     return { section, label: count === 1 ? label : label + " " + count, id: count === 1 ? anchor : anchor + "-" + count }
   })
   const navigation = chapters.filter(chapter => chapter.id !== "inicio")
-  const brand = <Brand name={site.name} logo={mediaPath(site.logo, preview)} />
+  const brand = <Brand name={site.name} />
 
   useEffect(() => {
     if (!preview && window.location.hash) {
@@ -146,6 +149,9 @@ export default function SiteView({ site, preview = false }: { site: SiteContent;
   }, [site, preview])
 
   return <div id="df-top" className="df-site" ref={root} onClick={event => {
+    if(event.target instanceof Element && event.target.closest('a[href^="#"]') && !preview && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
+      root.current?.querySelectorAll(".dc-bite").forEach(piece=>piece.animate?.([{transform:"scaleY(0)"},{transform:"scaleY(1)",offset:.45},{transform:"scaleY(0)"}],{duration:420,easing:"ease-in-out"}))
+    }
     // Previews stay in the dialog and never change the address of the Backoffice.
     if (!preview || !(event.target instanceof Element)) return
     const link = event.target.closest("a")
@@ -153,12 +159,13 @@ export default function SiteView({ site, preview = false }: { site: SiteContent;
     event.preventDefault()
     if (link.hash) document.getElementById(link.hash.slice(1))?.scrollIntoView()
   }}>
+    <i className="dc-bite" aria-hidden="true"/><i className="dc-bite" aria-hidden="true"/>
     <a className="df-skip" href="#df-main">Saltar para o conteúdo</a>
     <PublicHeader chapters={navigation} brand={brand} />
     <main id="df-main" tabIndex={-1}>
       {chapters.length === 0 && <section className="df-section"><h1>{site.name}</h1></section>}
       {chapters.map((chapter, index) => index === 0 && chapter.section.kind === "home"
-        ? <Hero key={chapter.id} {...chapter} next={chapters[1]} preview={preview} />
+        ? <Hero key={chapter.id} {...chapter} next={chapters.find(c=>c.section.kind==="contacts")??chapters[1]} preview={preview} />
         : <Editorial key={chapter.id} chapter={chapter} index={index} preview={preview} />)}
     </main>
     <footer className="df-footer">
