@@ -173,3 +173,152 @@ body:has(.os-drawer[open]) {overflow:hidden}
   .app #app-content .os-records .btn {width:100%}
   .app #app-content .filter-search {height:auto;width:100%}
 }
+
+/* Shared work surfaces for the laboratory and the clinic. */
+.clinic-workspace {display:block;background:#f7f6f2}
+.clinic-workspace #app-content .page {max-width:1320px}
+.clinic-workspace .clinic-account {max-width:1120px;margin:auto;padding-top:20px}
+.clinic-account>.btn {margin-inline:var(--os-pad)}
+.app #app-content .portal-head {
+  display:flex;align-items:center;gap:16px;margin-bottom:26px;
+  padding-bottom:16px;border-bottom:1px solid var(--line-strong);
+  font:500 12px/1.5 var(--os-mono);text-transform:uppercase;letter-spacing:.09em
+}
+.portal-head .laboratory-logo {width:72px;height:55px;object-fit:contain}
+.portal-head .btn {margin-left:auto}
+.clinic-workspace #app-content .clinic-portal>.page-title {border:0;margin:0;padding:0 0 18px}
+.clinic-workspace .page-title .private-actions {margin:0}
+.clinic-portal nav.private-actions {display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:18px}
+.clinic-portal nav.private-actions a {font-size:14px;font-weight:600;color:#624922;padding-block:9px}
+.clinic-portal section[id] {scroll-margin-top:16px}
+.app #app-content :is(.clinic-portal,.clinic-report-section) .panel,
+.app #app-content .clinic-report-section,
+.app #app-content .patient-history {padding:var(--os-pad)}
+.app #app-content .clinic-portal .panel {margin:16px 0}
+.app #app-content .panel .page-title {padding:0 0 12px;min-height:auto;margin-bottom:12px}
+.app #app-content .clinic-profile {padding:4px 0;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px}
+.clinic-profile dd {font-size:15px;font-weight:550}
+.clinic-portal .clinic-directory label {display:grid;gap:7px;max-width:34rem}
+.clinic-portal .clinic-directory [role=status],.app .op-panel>p:not([role=alert]),
+.app .patient-history>p,.app .admin-state {
+  border-radius:8px;display:grid;place-content:center;gap:6px;text-align:center;
+  padding:22px 16px;min-height:88px;color:#56534d;background:#f8f7f4;
+  font:400 14px/1.5 system-ui;border:1px dashed #d6d1c7
+}
+.app .admin-state::before,.clinic-directory [role=status]::before {
+  content:"";justify-self:center;width:22px;height:17px;border:1.5px solid #887356;
+  border-radius:4px;background:linear-gradient(#887356,#887356) center / 10px 1.5px no-repeat
+}
+.app .admin-state {margin:var(--os-pad)}
+.app .admin-feedback {border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.5}
+.app .admin-feedback.error {color:#852b22;background:#fff2ef}
+.app #app-content .admin-user-kpis {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px
+}
+.app .admin-user-kpis>div {border-radius:10px;padding:16px 18px;gap:12px;min-width:0}
+.app #app-content .admin-user-kpis small {font:600 12px/1.5 system-ui;color:#595953;letter-spacing:.035em}
+.app .admin-user-kpis strong {font-variant-numeric:tabular-nums;white-space:nowrap}
+.app #app-content :is(.admin-button,.admin-row-actions button,.admin-close) {
+  font:600 13px/1.3 system-ui;text-transform:none;letter-spacing:normal;border-radius:7px;
+  padding:10px 14px;min-height:40px;white-space:normal
+}
+.app #app-content .admin-button:not(.secondary) {background:#151515;border-color:#151515;color:white}
+.app #app-content .admin-button.secondary {background:white;color:var(--ink)}
+.app #app-content .admin-row-actions button {padding:7px 10px;font-size:12px;min-height:35px}
+.app #app-content .admin-close {font-size:22px;line-height:1;padding:8px;background:#f5f4f1}
+.app #app-content :is(.admin-button,.admin-row-actions button,.admin-close):hover:not(:disabled) {box-shadow:inset 0 0 0 1px #907349}
+.app #app-content :is(.admin-user-form,.admin-user-filters,.admin-password-modal) label>span,
+.app #app-content .admin-permissions legend,.app .admin-user-row.heading,
+.app .clinic-report-row.heading,.app .admin-user-row small,.app .admin-user-row i {
+  color:#524e47;font:550 12px/1.45 system-ui;letter-spacing:.015em;text-transform:none
+}
+.app .admin-user-row,.app .clinic-report-row {font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.app .admin-user-row.heading,.app .clinic-report-row.heading {background:#f6f5f1}
+.app .admin-users-table,.app .clinic-report-table {scrollbar-width:thin}
+.app .admin-users-panel:has(>.admin-user-filters) {overflow:hidden}
+.app #app-content .admin-user-filters {padding:16px var(--os-pad);gap:14px;align-items:end}
+.app #app-content .admin-user-filters label {min-width:0}
+.app #app-content .admin-user-filters :is(input,select) {width:100%;height:auto}
+.app #app-content .clinic-portal .admin-user-filters {padding:8px 0 16px}
+.app #app-content .filters .filter-search {flex:1 1 270px;max-width:480px}
+.app #app-content .table-panel>.filter-search {margin:16px;max-width:min(400px,calc(100% - 32px))}
+.app #app-content .patient-history>.filter-search {margin:16px 0;max-width:min(400px,100%)}
+.app .patient-history {display:grid;gap:4px}
+.app .table-panel,.app .admin-users-panel {overflow:hidden}
+.app #app-content .table-panel .filters {padding:16px var(--os-pad);margin:0}
+.app #app-content :is(.admin-status,.admin-role) {padding:4px 9px;border-radius:20px}
+.app #app-content .admin-status.active {color:#205137;background:#e4f3ea}
+.app #app-content .admin-unavailable-note {border-radius:8px;background:#f6f5f1;font-size:14px;line-height:1.5;padding:16px}
+.app #app-content .admin-unavailable-note p {margin-top:5px;color:#595953}
+.app #app-content .admin-user-drawer {width:min(510px,100%);padding:var(--os-pad)}
+.app #app-content .admin-form-heading {gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.app #app-content .admin-form-heading h2 {margin-top:5px;font-size:21px}
+dialog.admin-drawer-backdrop {border:0;margin:0;padding:0;max-width:none;max-height:none;width:100%;height:100dvh;color:var(--ink);background:transparent}
+dialog.admin-drawer-backdrop:not([open]) {display:none}
+dialog.admin-drawer-backdrop::backdrop {background:#09090970}
+body:has(.app dialog[open]) {overflow:hidden}
+.app #app-content .admin-password-modal {
+  width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 28px);overflow:auto;
+  border-radius:14px;padding:var(--os-pad);gap:12px;overscroll-behavior:contain
+}
+.app #app-content .admin-password-modal>* {flex-shrink:0}
+.app #app-content .admin-password-modal .admin-reset-confirm {display:flex;flex-direction:row;align-items:center;gap:10px;cursor:pointer}
+.app #app-content input[type=checkbox] {width:18px;height:18px;flex-shrink:0;accent-color:#262626}
+.app .admin-password-user,.app .admin-password-warning {font-size:14px;line-height:1.4;border-radius:7px;overflow-wrap:anywhere}
+.app .admin-form-actions {flex-wrap:wrap}
+.app #app-content .admin-user-form label>input {width:100%}
+.app #app-content .admin-user-form .admin-active-toggle input {width:18px}
+.app .clinic-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.app .clinic-form>* {grid-column:1/-1}
+.app .clinic-form>label:nth-of-type(3),.app .clinic-form>label:nth-of-type(4) {grid-column:auto}
+.app .admin-permissions {border-radius:8px}
+.app .admin-permissions label {padding:5px 0}
+.app .os-drawer progress {width:100%;height:9px;accent-color:#276649}
+.app #app-content .os-drawer {font-size:14px;line-height:1.5}
+.app .os-drawer summary,.app .os-reference summary {min-height:36px}
+.app #app-content .clinic-order-dialog .admin-user-drawer {width:100%}
+.app #app-content .clinic-order-dialog .clinic-work-list article {min-width:0;gap:12px}
+.app #app-content .clinic-order-row .os-code {font-size:13px}
+.app .clinic-timeline li {font-size:14px;line-height:1.5}
+@media (max-width:740px) {
+  .app #app-content .clinic-profile {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app #app-content .portal-head {gap:10px;font-size:11px;letter-spacing:.03em}
+  .portal-head .laboratory-logo {width:50px}
+  .app #app-content .admin-user-filters {grid-template-columns:minmax(0,1fr)}
+  .app #app-content .admin-user-kpis {grid-template-columns:1fr}
+  .app #app-content .admin-user-kpis>div {padding:12px 16px}
+  .app #app-content .admin-user-kpis strong {font-size:20px}
+  .app .admin-form-actions>* {flex:1 1 120px}
+  .app #app-content .admin-button {min-height:44px}
+  .app #app-content .clinic-portal .page-title>.private-actions {display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  .app #app-content .filters .filter-search {max-width:100%;min-width:0}
+}
+@media(max-width:480px) {
+  .app .clinic-form {grid-template-columns:1fr}
+  .app #app-content .clinic-profile {grid-template-columns:1fr;gap:12px}
+  .app #app-content .portal-head>span {display:none}
+  .app #app-content .admin-password-modal {padding:16px}
+}
+
+/* Make actions reachable without horizontal scrolling on narrow lists. */
+.app .admin-users-table,.app .clinic-report-table {container-type:inline-size}
+@container (max-width:960px) {
+  .app #app-content :is(.admin-users-table,.clinic-report-table) .heading {
+    position:absolute;width:1px;height:1px;min-width:0;clip-path:inset(50%);overflow:hidden
+  }
+  .app #app-content :is(.admin-user-row,.clinic-report-row):not(.heading),
+  .app #app-content .clinic-portal #orders .clinic-order-row {
+    grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
+    min-width:0;width:100%;padding:16px;gap:12px;align-items:start;
+    border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left
+  }
+  .app #app-content :is(.admin-user-row,.clinic-report-row)>span {min-width:0;overflow-wrap:anywhere;white-space:normal}
+  .app #app-content :is(.admin-user-row,.clinic-report-row)>span:first-child,
+  .app #app-content .admin-row-actions {grid-column:1/-1}
+  .app #app-content :is(.admin-user-row,.clinic-report-row)>[data-label]::before {
+    content:attr(data-label);display:block;font:500 11px/1.5 var(--os-mono);
+    color:#64563f;letter-spacing:.04em;margin-bottom:4px
+  }
+  .app #app-content .admin-row-actions button {min-height:42px}
+  .app #app-content .admin-row-actions {justify-content:flex-start;display:flex;flex-wrap:wrap;gap:8px}
+}

@@ -1,3 +1,4 @@
+import { AdminDialog } from "../Clinical";
 import Pagination, { usePagination } from "../Pagination";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -78,7 +79,7 @@ function ClinicForm({
 
   return (
     <form
-      className="admin-user-form"
+      className="admin-user-form clinic-form"
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
         void onSubmit(form);
@@ -419,37 +420,37 @@ export default function AdminClinicsPage() {
         ) : (
           <div className="admin-users-table" role="table">
             <div className="admin-user-row heading" role="row">
-              <span>Clínica</span>
-              <span>NIF</span>
-              <span>Contactos</span>
-              <span>Atividade</span>
-              <span>Estado</span>
-              <span>Ações</span>
+              <span role="columnheader">Clínica</span>
+              <span role="columnheader">NIF</span>
+              <span role="columnheader">Contactos</span>
+              <span role="columnheader">Atividade</span>
+              <span role="columnheader">Estado</span>
+              <span role="columnheader">Ações</span>
             </div>
             {items.map((clinic) => {
               const summary = reportsById[clinic.id];
               return (
                 <div className="admin-user-row" role="row" key={clinic.id}>
-                  <span>
+                  <span role="cell" data-label="Clínica">
                     <b>{clinic.name}</b>
                     <small>{clinic.address || "Morada não indicada"}</small>
                   </span>
-                  <span>{clinic.nif || "—"}</span>
-                  <span>
+                  <span role="cell" data-label="NIF">{clinic.nif || "—"}</span>
+                  <span role="cell" data-label="Contactos">
                     <b>{clinic.email || "Sem email"}</b>
                     <small>{clinic.phone || "Sem telefone"}</small>
                   </span>
-                  <span>
+                  <span role="cell" data-label="Atividade">
                     {summary
                       ? `${summary.totalOrders} ped. · ${summary.totalWorks} trab.`
                       : "Sem resumo"}
                   </span>
-                  <span>
+                  <span role="cell" data-label="Estado">
                     <i className={`admin-status ${clinic.active ? "active" : "inactive"}`}>
                       {clinic.active ? "Ativa" : "Inativa"}
                     </i>
                   </span>
-                  <span className="admin-row-actions">
+                  <span role="cell" className="admin-row-actions">
                     <button
                       type="button"
                       onClick={() => {
@@ -470,16 +471,10 @@ export default function AdminClinicsPage() {
       </section>
 
       {(mode === "create" || mode === "edit") && (
-        <div
-          className="admin-drawer-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !busy) {
-              setMode("closed");
-              setSelected(null);
-            }
-          }}
-        >
+        <AdminDialog title="Clínica" busy={busy} close={() => setMode("closed")}>
           <aside className="admin-user-drawer">
+            {error && <div role="alert" className="admin-feedback error">{error}</div>}
+
             <ClinicForm
               key={`${mode}-${selected?.id || "new"}`}
               mode={mode}
@@ -493,7 +488,7 @@ export default function AdminClinicsPage() {
               onSubmit={save}
             />
           </aside>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );
