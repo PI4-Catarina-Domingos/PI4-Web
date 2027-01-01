@@ -117,6 +117,10 @@ export default function AdminUsersPage() {
   const [mode, setMode] = useState<"closed" | "create" | "edit" | "password">("closed");
   const [selected, setSelected] = useState<AdminUser | null>(null);
   const [newPassword, setNewPassword] = useState("");
+  const [confirmationPassword, setConfirmationPassword] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [resetReason, setResetReason] = useState("");
+  const [resetConfirmed, setResetConfirmed] = useState(false);
   const revision = useRef(0);
 
   const load = useCallback(async () => {
@@ -190,10 +194,41 @@ export default function AdminUsersPage() {
   const resetPassword = async (event: FormEvent) => {
     event.preventDefault();
     if (!selectedCurrent) return;
+    if (newPassword !== confirmationPassword) {
+      setError("A confirmação da palavra-passe não coincide.");
+      return;
+    }
+    if (resetReason.trim().length < 10) {
+      setError("Indique um motivo com pelo menos 10 caracteres.");
+      return;
+    }
+    if (!resetConfirmed) {
+      setError("Confirme a reposição final.");
+      return;
+    }
     setBusy(true); setError("");
-    try { await resetAdminUserPassword(selectedCurrent.id, newPassword); setNewPassword(""); setMode("closed"); setSelected(null); announce("Palavra-passe redefinida e sessões revogadas."); await load(); }
+    try {
+      await resetAdminUserPassword(selectedCurrent.id, newPassword, confirmationPassword, adminPassword, resetReason.trim());
+      setNewPassword("");
+      setConfirmationPassword("");
+      setAdminPassword("");
+      setResetReason("");
+      setResetConfirmed(false);
+      setMode("closed"); setSelected(null);
+      announce("Palavra-passe redefinida e todas as sessões existentes revogadas.");
+      await load();
+    }
     catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
+  };
+
+  const generatePassword = () => {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+    const values = new Uint32Array(20);
+    window.crypto.getRandomValues(values);
+    const generated = Array.from(values, (value) => alphabet[value % alphabet.length]).join("");
+    setNewPassword(generated);
+    setConfirmationPassword(generated);
   };
 
   return <div className="page admin-users-page">
@@ -203,11 +238,11 @@ export default function AdminUsersPage() {
     {success && <div className="admin-feedback success" role="status">{success}</div>}
     <section className="panel admin-users-panel">
       <div className="admin-user-filters"><label><span>Pesquisar</span><input type="search" maxLength={200} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome ou email" /></label><label><span>Role</span><select value={role} onChange={(e) => setRole(e.target.value)}><option value="">Todas</option><option value="ADMIN">Administrador</option><option value="COLLABORATOR">Colaborador</option><option value="CLINIC">Clínica</option></select></label><label><span>Estado</span><select value={active} onChange={(e) => setActive(e.target.value)}><option value="">Todos</option><option value="true">Ativo</option><option value="false">Inativo</option></select></label></div>
-      {loading ? <div className="admin-state">A carregar informação…</div> : users.length === 0 ? <div className="admin-state"><b>Sem registos.</b><span>A consulta real não devolveu utilizadores para estes filtros.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row heading" role="row"><span>Utilizador</span><span>Role</span><span>Associação</span><span>Estado</span><span>Sessões</span><span>Ações</span></div>{visible.map((user) => <div className="admin-user-row" role="row" key={user.id}><span><b>{user.displayName}</b><small>{user.email}</small></span><span><i className={`admin-role ${user.role.toLowerCase()}`}>{roleLabel[user.role]}</i></span><span>{user.clinic?.name || (user.role === "COLLABORATOR" ? `${user.permissions.canCreateOrders ? "Encomendas" : "—"} · ${user.permissions.canCreateWorks ? "Trabalhos" : "—"}` : "Sem informação")}</span><span><i className={`admin-status ${user.active ? "active" : "inactive"}`}>{user.active ? "Ativo" : "Inativo"}</i></span><span>{user.activeSessions}</span><span className="admin-row-actions"><button onClick={() => { setSelected(user); setMode("edit"); }}>Editar</button><button onClick={() => { setSelected(user); setMode("password"); setNewPassword(""); }}>Password</button><button disabled={busy || user.activeSessions === 0} onClick={() => void revoke(user)}>Revogar</button></span></div>)}</div>}
+      {loading ? <div className="admin-state">A carregar informação…</div> : users.length === 0 ? <div className="admin-state"><b>Sem registos.</b><span>A consulta real não devolveu utilizadores para estes filtros.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row heading" role="row"><span>Utilizador</span><span>Role</span><span>Associação</span><span>Estado</span><span>Sessões</span><span>Ações</span></div>{visible.map((user) => <div className="admin-user-row" role="row" key={user.id}><span><b>{user.displayName}</b><small>{user.email}</small></span><span><i className={`admin-role ${user.role.toLowerCase()}`}>{roleLabel[user.role]}</i></span><span>{user.clinic?.name || (user.role === "COLLABORATOR" ? `${user.permissions.canCreateOrders ? "Encomendas" : "—"} · ${user.permissions.canCreateWorks ? "Trabalhos" : "—"}` : "Sem informação")}</span><span><i className={`admin-status ${user.active ? "active" : "inactive"}`}>{user.active ? "Ativo" : "Inativo"}</i></span><span>{user.activeSessions}</span><span className="admin-row-actions"><button onClick={() => { setSelected(user); setMode("edit"); }}>Editar</button><button onClick={() => { setSelected(user); setMode("password"); setNewPassword(""); setConfirmationPassword(""); setAdminPassword(""); setResetReason(""); setResetConfirmed(false); }}>Repor palavra-passe</button><button disabled={busy || user.activeSessions === 0} onClick={() => void revoke(user)}>Revogar</button></span></div>)}</div>}
       {!loading && users.length === 500 && <p role="status">São apresentados até 500 registos. Refine a pesquisa para localizar os restantes.</p>}
       {!loading && <Pagination {...pagination} label="Utilizadores" />}
     </section>
     {(mode === "create" || mode === "edit") && <div className="admin-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMode("closed"); }}><aside className="admin-user-drawer"><UserForm mode={mode} initial={mode === "edit" && selectedCurrent ? fromUser(selectedCurrent) : emptyForm()} clinics={clinics} busy={busy} onCancel={() => setMode("closed")} onSubmit={save} /></aside></div>}
-    {mode === "password" && selectedCurrent && <div className="admin-drawer-backdrop"><form className="admin-password-modal" onSubmit={resetPassword}><p className="eyebrow">OPERAÇÃO SENSÍVEL</p><h2>Redefinir palavra-passe</h2><p>{selectedCurrent.displayName} · todas as sessões serão revogadas.</p><label><span>Nova palavra-passe</span><input autoFocus required minLength={12} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label><div className="admin-form-actions"><button type="button" className="admin-button secondary" onClick={() => setMode("closed")}>Cancelar</button><button className="admin-button" disabled={busy}>{busy ? "A guardar…" : "Redefinir"}</button></div></form></div>}
+    {mode === "password" && selectedCurrent && <div className="admin-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMode("closed"); }}><form className="admin-password-modal" onSubmit={resetPassword}><p className="eyebrow">OPERAÇÃO SENSÍVEL</p><h2>Repor palavra-passe</h2><div className="admin-password-user"><b>{selectedCurrent.displayName}</b><span>{selectedCurrent.email}</span><span>Perfil: {roleLabel[selectedCurrent.role]}</span></div><label><span>Nova palavra-passe temporária</span><input autoFocus required minLength={12} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label><button type="button" className="admin-button secondary" onClick={generatePassword}>Gerar palavra-passe segura</button><label><span>Confirmar palavra-passe</span><input required minLength={12} type="password" autoComplete="new-password" value={confirmationPassword} onChange={(e) => setConfirmationPassword(e.target.value)} /></label><label><span>Motivo obrigatório</span><textarea required minLength={10} maxLength={500} value={resetReason} onChange={(e) => setResetReason(e.target.value)} /></label><label><span>Confirmar identidade do administrador</span><input required type="password" autoComplete="current-password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} /></label><div className="admin-password-warning"><b>Esta operação revoga todas as sessões existentes</b><span>Inclui Backoffice, Portal da Clínica e aplicações móveis desta conta.</span></div><label className="admin-reset-confirm"><input type="checkbox" checked={resetConfirmed} onChange={(e) => setResetConfirmed(e.target.checked)} /><span>Confirmo a reposição desta palavra-passe.</span></label><div className="admin-form-actions"><button type="button" className="admin-button secondary" onClick={() => setMode("closed")}>Cancelar</button><button className="admin-button" disabled={busy || !resetConfirmed}>{busy ? "A guardar…" : "Repor palavra-passe"}</button></div></form></div>}
   </div>;
 }

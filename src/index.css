@@ -6640,6 +6640,56 @@ select:focus {
 
 .admin-password-modal > p { color: var(--muted); }
 
+.admin-password-modal textarea {
+  width: 100%;
+  min-height: 82px;
+  resize: vertical;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.admin-password-user {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.admin-password-user span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-password-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-left: 3px solid #a77b46;
+  background: color-mix(in srgb, #a77b46 10%, var(--surface));
+}
+
+.admin-password-warning span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-reset-confirm {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-reset-confirm input {
+  width: 16px;
+  min-height: 16px;
+}
+
 .clinic-order-filters {
   grid-template-columns: minmax(240px, 420px);
   background: var(--surface);
