@@ -1,3 +1,4 @@
+import { Drawer, FileUpload } from "./Clinical";
 import { useEffect, useState } from "react";
 import Odontogram, { type Dentition } from "./Odontogram";
 import Pagination, { usePagination } from "./Pagination";
@@ -411,6 +412,8 @@ export default function PatientRegistry({ clinic, openOrder }: {
   const [saving, busy] = useState(false);
   const [revision, refresh] = useState(0);
   const [links, showLinks] = useState<ApiOrderSummary[]>();
+  const [editing, edit] = useState(false);
+  const [pendingStatus, askStatus] = useState<operations.Patient>();
   const [linked, link] = useState("");
 
   useEffect(() => {
@@ -461,7 +464,9 @@ export default function PatientRegistry({ clinic, openOrder }: {
     setNotes("");
   }
 
+  function closeEditor(){ reset(); fail(""); edit(false); }
   function loadForEdit(row: operations.Patient) {
+    edit(true); fail("");
     select(row);
     rename(row.name);
     setClinic(row.clinicId);
@@ -489,7 +494,7 @@ export default function PatientRegistry({ clinic, openOrder }: {
   }
 
   async function save(change?: operations.Patient) {
-    if (saving || (change && !window.confirm("Alterar o estado desta ficha?"))) return;
+    if (saving) return;
     busy(true); fail(""); notify("");
     try {
       if (change) {
@@ -506,7 +511,7 @@ export default function PatientRegistry({ clinic, openOrder }: {
           odontoFeatures.patientDetails ? buildDetails(false) : undefined,
         );
       }
-      reset(); notify("Ficha guardada."); refresh(v => v + 1);
+      closeEditor(); notify("Ficha guardada."); refresh(v => v + 1);
     } catch (e) { fail(errorText(e)); }
     finally { busy(false); }
   }
@@ -515,15 +520,25 @@ export default function PatientRegistry({ clinic, openOrder }: {
   const showOdontoUI = odontoFeatures.odontogram;
 
   return <section className="panel form-panel op-panel">
-    <h2>Fichas de pacientes</h2>
-    {!clinic && <form onSubmit={event => { event.preventDefault(); void save(); }}>
+    <div className="os-bar"><h2>Fichas de pacientes</h2>
+      {!clinic && <button className="btn btn-primary" onClick={()=>{reset();fail("");notify("");edit(true)}}>Nova ficha</button>}
+    </div>
+    {pendingStatus && <Drawer title={pendingStatus.active?"Desativar ficha?":"Ativar ficha?"} busy={saving} close={()=>askStatus(undefined)}>
+      <p>{pendingStatus.name} · {pendingStatus.id.slice(0,8)}</p>
+      <button className="btn btn-primary" disabled={saving} onClick={()=>{askStatus(undefined);void save(pendingStatus)}}>Confirmar alteração</button>
+    </Drawer>}
+    {!clinic && editing && <Drawer title={selected?"Editar ficha":"Nova ficha"} busy={saving} close={closeEditor}>
+    <form onSubmit={event => { event.preventDefault(); void save(); }}>
       <div className="form-grid">
+        <h3 className="full-field">Associação à clínica · obrigatória</h3>
         <label>Clínica<select required disabled={!!selected || saving} value={clinicId} onChange={e => setClinic(e.target.value)}>
           <option value="">Escolher clínica</option>
           {clinics.filter(c => c.active || c.id === clinicId).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select></label>
-        <label>Nome do paciente<input required maxLength={200} disabled={saving} value={name} onChange={e => rename(e.target.value)} /></label>
+        <h3 className="full-field">Identificação</h3>
+        <label>Nome do paciente · obrigatório<input required maxLength={200} disabled={saving} value={name} onChange={e => rename(e.target.value)} /></label>
         {showDetailsUI && <>
+          <h3 className="full-field">Informação complementar · opcional</h3>
           <label>Sexo
             <select disabled={saving} value={gender} onChange={e => setGender(e.target.value as "" | operations.PatientGender)}>
               <option value="">Não indicado</option>
@@ -541,25 +556,25 @@ export default function PatientRegistry({ clinic, openOrder }: {
           <label>NIF
             <input maxLength={9} pattern="[0-9]{9}" disabled={saving} value={nif} onChange={e => setNif(e.target.value)} placeholder="9 dígitos" />
           </label>
+          <h3 className="full-field">Contactos · opcionais</h3>
           <label>Telefone
             <input maxLength={30} disabled={saving} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+351 9xx xxx xxx" />
           </label>
           <label>Email
             <input type="email" maxLength={254} disabled={saving} value={email} onChange={e => setEmail(e.target.value)} placeholder="paciente@exemplo.pt" />
           </label>
-          <label className="full-field">Notas clínicas
+          <label className="full-field">Notas clínicas · opcionais
             <textarea maxLength={4000} disabled={saving} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Alergias, oclusão, notas protéticas..." />
           </label>
         </>}
       </div>
       <div className="form-actions">
-        {selected && <button type="button" className="btn btn-secondary" onClick={reset}>Cancelar</button>}
+        {error && <p role="alert">{error}</p>}
         <button className="btn btn-primary" disabled={saving || !clinicId || !name.trim()}>
           {selected ? "Guardar ficha" : "Criar ficha"}
         </button>
       </div>
-    </form>}
-
+    </form></Drawer>}
     <div className="filters" style={{ marginTop: "10px" }}>
       <label className="filter-search">Pesquisar fichas
         <input type="search" value={query} onChange={e => search(e.target.value)} placeholder="Nome, NIF, contacto ou referência…" />
@@ -576,10 +591,10 @@ export default function PatientRegistry({ clinic, openOrder }: {
       )}
     </div>
 
-    {error && <p role="alert">{error} <button className="text-btn" onClick={() => { reset(); fail(""); refresh(v => v + 1); }}>Atualizar</button></p>}
+    {error && !editing && <p role="alert">{error} <button className="text-btn" onClick={() => { reset(); fail(""); refresh(v => v + 1); }}>Atualizar</button></p>}
     {feedback && <p role="status">{feedback}</p>}
     {!visible && !error ? <p>A carregar…</p> : visible?.length === 0 ? <p>Sem fichas para mostrar.</p> :
-      <div className="table-wrap"><table><thead><tr>
+      <div className="table-wrap os-records"><table><thead><tr>
         <th>Nome e referência</th>
         {showDetailsUI && <th>Demografia / NIF</th>}
         {showDetailsUI && <th>Contactos</th>}
@@ -587,16 +602,16 @@ export default function PatientRegistry({ clinic, openOrder }: {
         <th>Ações</th>
       </tr></thead>
         <tbody>{records.map(row => <tr key={row.id}>
-          <td>{row.name} {!row.active && "· Inativa"}<small className="mono">{row.id.slice(0,8)}</small></td>
-          {showDetailsUI && <td>
+          <td data-label="Paciente">{row.name} {!row.active && "· Inativa"}<small className="mono">{row.id.slice(0,8)}</small></td>
+          {showDetailsUI && <td data-label="Dados">
             {[row.age != null ? `${row.age} anos` : null, row.gender].filter(Boolean).join(" · ") || "—"}
             {row.nif && <small className="mono">NIF {row.nif}</small>}
           </td>}
-          {showDetailsUI && <td>
+          {showDetailsUI && <td data-label="Contactos">
             {row.phone || "—"}
             {row.email && <small>{row.email}</small>}
           </td>}
-          {!clinic && <td>{clinics.find(c => c.id === row.clinicId)?.name}</td>}
+          {!clinic && <td data-label="Clínica">{clinics.find(c => c.id === row.clinicId)?.name}</td>}
           <td><div className="op-tools">
             {clinic && (
               <button className="text-btn" onClick={() => { showLinks(undefined); link(row.id === linked ? "" : row.id); }}>
@@ -610,7 +625,7 @@ export default function PatientRegistry({ clinic, openOrder }: {
             )}
             {!clinic && <>
               <button disabled={saving} className="text-btn" onClick={() => loadForEdit(row)}>Editar</button>
-              <button disabled={saving} className="text-btn" onClick={() => void save(row)}>{row.active ? "Desativar" : "Ativar"}</button>
+              <button disabled={saving} className="text-btn" onClick={() => askStatus(row)}>{row.active ? "Desativar" : "Ativar"}</button>
               <button className="text-btn" onClick={() => { showLinks(undefined); link(row.id === linked ? "" : row.id); }}>
                 {linked === row.id ? "Fechar" : "Ver encomendas"}
               </button>
@@ -720,9 +735,9 @@ export function ExecutionSummary({ stages, executions }: {
     <h3>Execução das etapas</h3>
     <p>{completed} de {executions.length} concluídas · Tempo ativo total {duration(active)}</p>
     <progress aria-label="Etapas concluídas" max={executions.length} value={completed} />
-    <ol>{executions.map(e => <li key={e.id}>
-      <b>{stages?.find(s => s.id === e.stageId)?.name}</b> · {labels[e.status] || e.status}
-      {e.assigneeId && " · " + e.assigneeId.slice(0,8)}
+    <ol className="os-timeline">{executions.map(e => <li key={e.id} data-status={e.status}>
+      <b>{stages?.find(s => s.id === e.stageId)?.name}</b> <span className="badge">{labels[e.status] || e.status}</span>
+      {e.assigneeId && <p title={e.assigneeId}>Responsável · {e.assigneeId.slice(0,8)}</p>}
       {e.startedAt && <p>Início · {date(e.startedAt)}</p>}
       {e.pausedAt && <p>Pausa · {date(e.pausedAt)} {e.pauseReason && " · " + e.pauseReason}</p>}
       {e.completedAt && <p>Conclusão · {date(e.completedAt)}</p>}
@@ -730,6 +745,17 @@ export function ExecutionSummary({ stages, executions }: {
     </li>)}</ol>
     <small>Tempos calculados pelo servidor no momento da consulta, excluindo pausas.</small>
   </section>;
+}
+
+export function EventHistory({events}:{events:operations.WorkEvent[]}) {
+  return <details><summary>Histórico ({events.length})</summary>
+    {events.length===0 && <p>Sem eventos registados.</p>}
+    <ol className="os-timeline">{[...events].sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt)).map(event =>
+      <li key={event.id}><b>{labels[event.operation] || event.operation}</b>
+        <p>{date(event.occurredAt)} · {event.actorId.slice(0,8)}</p>
+        {event.reason && <p>{event.reason}</p>}
+      </li>)}</ol>
+  </details>
 }
 
 function WorkPanel({work}: { work: ApiOrderWork }) {
@@ -748,12 +774,15 @@ function WorkPanel({work}: { work: ApiOrderWork }) {
     return () => { current = false; };
   }, [work.id, revision, opened]);
 
+  const [success,confirm]=useState("");
   async function submit(file?: File) {
+    confirm("");
     if (busy) return;
     setBusy(true); fail("");
     try {
       if (file) await operations.upload(work.id, file);
       else { await operations.addNote(work.id, text.trim()); setText(""); }
+      confirm(file?"Documento enviado.":"Nota guardada.");
       refresh(v => v + 1);
     } catch (e) { fail(errorText(e)); }
     finally { setBusy(false); }
@@ -768,18 +797,14 @@ function WorkPanel({work}: { work: ApiOrderWork }) {
     </div>
     {opened && <>
       {failure && <p role="alert">{failure}</p>}
+      {success && <p role="status">{success}</p>}
       {!failure && !detail && <p role="status">A carregar execução…</p>}
       {detail && <>
         <ExecutionSummary stages={work.stages} executions={detail.executions} />
-        <details><summary>Histórico ({detail.events.length})</summary>
-          {detail.events.map(event => <p key={event.id}>
-            {date(event.occurredAt)} · {labels[event.operation] || event.operation} · {event.actorId.slice(0,8)}
-            {event.reason && " · " + event.reason}
-          </p>)}
-        </details>
+        <EventHistory events={detail.events}/>
         <h3>Notas internas</h3>
         {!detail.notes.length && <p>Sem notas internas.</p>}
-        {detail.notes.map(note => <div key={note.id}>
+        {[...detail.notes].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)).map(note => <div className="os-note" key={note.id}>
           <small>{note.authorName} · {date(note.createdAt)}</small><p>{note.content}</p>
         </div>)}
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>
@@ -788,16 +813,10 @@ function WorkPanel({work}: { work: ApiOrderWork }) {
         </form>
         <h3>Documentos privados</h3>
         {!detail.documents.length && <p>Sem documentos anexados.</p>}
-        {detail.documents.map(doc => <p key={doc.id}>
-          <a download href={"/api/v1/works/" + work.id + "/documents/" + doc.id}>{doc.name}</a> · {doc.authorName} · {Math.ceil(doc.sizeBytes/1024)} KB
+        {detail.documents.map(doc => <p className="os-file" key={doc.id}>
+          <a download href={"/api/v1/works/" + work.id + "/documents/" + doc.id}>{doc.name}</a> · {doc.authorName} · {doc.mediaType} · {Math.ceil(doc.sizeBytes/1024)} KB · {date(doc.createdAt)}
         </p>)}
-        <label>Anexar PDF, JPG, PNG ou STL até 50 MB
-          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.stl" disabled={busy} onChange={event => {
-            const file = event.target.files?.[0]; event.target.value = "";
-            if (file && file.size > 50 * 1024 * 1024) fail("O ficheiro excede o limite de 50 MB.");
-            else if (file) void submit(file);
-          }}/>
-        </label>
+        <FileUpload busy={busy} fail={message=>{confirm("");fail(message)}} send={file=>void submit(file)}/>
         {busy && <p role="status">A guardar…</p>}
       </>}
     </>}

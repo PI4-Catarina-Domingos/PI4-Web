@@ -1,3 +1,6 @@
+import Account, { Recovery } from "./Account";
+import { Reference } from "./Clinical";
+import { statusTone } from "./OrdersPage";
 import LaboratoryLogo from "./LaboratoryLogo";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AuthApiError, currentSession, sessionChannel, sessionInvalidated, login as loginApi, logout as logoutApi, type SessionUser } from "./auth";
@@ -269,16 +272,17 @@ function Sidebar({ page, setPage, collapsed, setCollapsed, logout, role, display
       </div>)}
     </nav>
     <div className="user-card">
+      <button className="os-profile" title="A minha conta" aria-label="A minha conta" onClick={()=>setPage("account")}>
       <Avatar initials={userInitials(displayName)} small />
       {!collapsed && <div><b>{displayName}</b><small>{role === "admin" ? "Administrador" : "Colaborador"}</small></div>}
-      <button className="icon-btn" onClick={logout} aria-label="Terminar sessão"><Icon name="logout" /></button>
+      </button><button className="icon-btn" onClick={logout} aria-label="Terminar sessão"><Icon name="logout" /></button>
     </div>
   </aside>
 }
 
 function Header({ title, role, displayName }: { title?: string; role: Role; displayName: string }) {
   return <header className="topbar">
-    <div className="topbar-context">{title && <span>{title}</span>}</div>
+    <nav aria-label="Localização" className="topbar-context">{title && <span>Backoffice　/　<strong>{title}</strong></span>}</nav>
     <EnvironmentStatus />
     <span className="role-switch"><span>Perfil</span><b>{role === "admin" ? "Administrador" : "Colaborador"}</b></span>
     <Avatar initials={userInitials(displayName)} small />
@@ -342,19 +346,25 @@ function SystemSettings({ setPage }: { setPage: (page: string) => void }) {
   return <div className="page">
     <div className="page-title"><div><p className="eyebrow">ADMINISTRAÇÃO</p><h1>Definições</h1>
       <p>As funcionalidades disponíveis dependem da configuração do servidor.</p></div></div>
-    <section className="panel form-panel">
-      <SectionHeader title="Serviços do laboratório" />
-      {error ? <p role="alert">{error}</p> : !features ? <p role="status">A carregar configuração…</p> :
-        <div className="meta-grid">
-          <Info label="Fichas de pacientes" value={features.patientRecords ? "Disponíveis" : "Indisponíveis"} />
-          <Info label="Execução de trabalhos" value={features.workflow ? "Ativa" : "Inativa"} />
-        </div>}
-      <div className="private-actions">
-        <Button variant="secondary" onClick={() => setPage("work-types")}>Configurar etapas</Button>
-        <Button variant="secondary" onClick={() => setPage("users")}>Gerir acessos</Button>
+    <div className="os-columns">
+      {[
+        ["Conta pessoal","Dados de acesso e sessões","account","A minha conta"],
+        ["Serviços do laboratório","Catálogo e etapas de produção","work-types","Configurar etapas"],
+        ["Acessos e permissões","Contas, perfis e autorizações","users","Gerir acessos"],
+        ["Segurança","Registo das ações administrativas","audit","Consultar auditoria"]
+      ].map(([label,desc,key,cta])=><section key={key} className="panel form-panel">
+        <SectionHeader title={label} subtitle={desc}/><Button variant="secondary" onClick={()=>setPage(key)}>{cta}</Button>
+      </section>)}
+      <section className="panel form-panel"><SectionHeader title="Configuração operacional" subtitle="Controlada pelo servidor"/>
+        {error ? <p role="alert">{error}</p> : !features ? <p role="status">A carregar configuração…</p> :
+          <div className="meta-grid"><Info label="Fichas de pacientes" value={features.patientRecords ? "Disponíveis" : "Indisponíveis"} />
+          <Info label="Execução de trabalhos" value={features.workflow ? "Ativa" : "Inativa"} /></div>}
         {features?.workflow && <Button variant="secondary" onClick={() => setPage("jobs")}>Gerir elegibilidade</Button>}
-      </div>
-    </section>
+      </section>
+      <section className="panel form-panel"><SectionHeader title="Funcionalidades técnicas" subtitle="Pré-visualização local"/>
+        <p>Experimente o odontograma abaixo. A seleção de teste não grava dados clínicos.</p>
+      </section>
+    </div>
     <OdontogramPreview />
   </div>;
 }
@@ -553,10 +563,10 @@ function PersistedOrderDetail({ orderId, onBack }: { orderId: string; onBack: ()
     <button className="btn btn-secondary" type="button" disabled={loading || saving} onClick={() => setReloadKey(value => value + 1)}>{loading ? "A atualizar…" : "Atualizar pedido"}</button>
     {loadError && order && <div role="alert" className="inline-feedback"><span>{loadError} Os últimos dados continuam disponíveis.</span><Button variant="secondary" disabled={loading || saving} onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</Button></div>}
     {loading && !order ? <div className="panel empty-state" role="status"><h2>A carregar encomenda…</h2></div> : loadError && !order ? <div className="panel empty-state"><span><Icon name="alert" size={28} /></span><h2>Não foi possível carregar</h2><p role="alert">{loadError}</p><Button variant="secondary" onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</Button></div> : order && <>
-      <div className="detail-hero"><div><div className="title-line"><h1>Encomenda {order.id}</h1><Badge tone="neutral">{order.status}</Badge></div><p>Registada em {new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.createdAt))}</p></div></div>
+      <div className="detail-hero"><div><div className="title-line"><h1>Pedido <span className="os-code">{order.id.slice(0,8).toUpperCase()}</span></h1><span className={"badge badge-"+statusTone(order.status)}>{order.status}</span></div><p>Registada em {new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.createdAt))}</p></div></div>
       {actionMessage && <div className="inline-feedback" role="status"><Icon name="check" /><span>{actionMessage}</span></div>}
-      <div className="order-layout"><main>
-        <section className="panel info-panel"><SectionHeader title="Informação persistida" /><div className="meta-grid"><Info label="Clínica" value={order.clinicName || "Sem clínica associada"} /><Info label="Médico" value={order.doctor.name} /><Info label="Paciente" value={order.patient.name} /></div></section>
+      <div className="order-layout os-order"><main>
+        <section className="panel info-panel"><SectionHeader title="Dados do pedido" /><div className="meta-grid"><Info label="Clínica" value={order.clinicName || "Sem clínica associada"} /><Info label="Médico" value={order.doctor.name} /><Info label="Paciente" value={order.patient.name} /></div></section>
         {!order.clinicId && <section className="panel form-panel">
           <ClinicChoice value={association} select={setAssociation} />
           <Button disabled={saving || !association} onClick={() => {
@@ -564,13 +574,19 @@ function PersistedOrderDetail({ orderId, onBack }: { orderId: string; onBack: ()
             void associateClinic(order.id, association).then(setOrder).catch(e => setActionError(e.message)).finally(() => setSaving(false));
           }}>Associar clínica</Button>
         </section>}
-        <section className="panel jobs-panel"><SectionHeader title="Trabalhos persistidos" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} com snapshots de etapas`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><p>ID {work.id}</p>{odontoFeatures.odontogram && <WorkOdontogramPanel workId={work.id} editable={odontoFeatures.odontogramWritesEnabled === true && ["Novo", "Por aceitar", "Aceite", "Em processamento"].includes(order.status)} />}</div><div className="order-job-meta"><small>ETAPAS SNAPSHOT</small>{work.stages?.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
+        <section className="panel jobs-panel"><SectionHeader title="Trabalhos do pedido" subtitle={`${order.works.length} ${order.works.length === 1 ? "trabalho" : "trabalhos"} no pedido`} />{order.works.length ? order.works.map((work, index) => <article className="order-job" key={work.id}><span className="job-number">{String(index + 1).padStart(2, "0")}</span><div><h3>{work.typeName}</h3><Reference id={work.id}/>{odontoFeatures.odontogram && <WorkOdontogramPanel workId={work.id} editable={odontoFeatures.odontogramWritesEnabled === true && ["Novo", "Por aceitar", "Aceite", "Em processamento"].includes(order.status)} />}</div><div className="order-job-meta"><small>ETAPAS DE PRODUÇÃO</small>{work.stages?.map(stage => <b key={stage.id}>{stage.position}. {stage.name}</b>)}</div></article>) : <EmptyState title="Sem trabalhos" text="Esta encomenda ainda não tem trabalhos associados." />}</section>
         <OrderProgress order={order} onStart={() => setActionMessage("")} onRefresh={() => setReloadKey(value => value + 1)} onChange={updated => {
           setOrder(updated);
           setActionMessage(updated.status === "Aceite" ? "Encomenda aceite com sucesso." : "Encomenda enviada para aceitação.");
         }} saving={saving} setSaving={setSaving} />
         {actionError && <p role="alert" className="field-error">{actionError}</p>}
-      </main><aside className="order-aside">{["Novo", "Por aceitar"].includes(order.status) && <section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O nome do tipo e as etapas atuais ficam guardados como snapshot." /><form onSubmit={event => { event.preventDefault(); void submit(); }}><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving || Boolean(typesError)}><option value="">{typesLoading ? "A carregar tipos…" : "Selecionar tipo ativo"}</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{selectedWorkType && !typesLoading && !typesError && <WorkStagePreview stages={selectedWorkType.stages} />}{typesError ? <p className="field-error" role="alert">{typesError} <button type="button" className="text-btn" disabled={saving} onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}<div className="form-actions"><Button icon="plus" type="submit" disabled={!selectedType || typesLoading || saving || Boolean(typesError)}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></form></section>}</aside></div>
+      </main><aside className="order-aside">
+        <section className="panel form-panel os-overview">
+          <p className="eyebrow">Resumo operacional</p>
+          <div><strong>{order.works.length}</strong> Trabalhos</div>
+          <div><strong>{order.works.reduce((sum,w)=>sum+(w.stages?.length??0),0)}</strong> Etapas previstas</div>
+          <Reference id={order.id}/>
+        </section>{["Novo", "Por aceitar"].includes(order.status) && <section className="panel form-panel"><SectionHeader title="Adicionar trabalho" subtitle="O trabalho mantém as etapas definidas no momento da criação." /><form onSubmit={event => { event.preventDefault(); void submit(); }}><label><span>Tipo de trabalho <em>Obrigatório</em></span><select value={selectedType} onChange={event => { setSelectedType(event.target.value); setActionError("") }} disabled={typesLoading || saving || Boolean(typesError)}><option value="">{typesLoading ? "A carregar tipos…" : "Selecionar tipo ativo"}</option>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>{selectedWorkType && !typesLoading && !typesError && <WorkStagePreview stages={selectedWorkType.stages} />}{typesError ? <p className="field-error" role="alert">{typesError} <button type="button" className="text-btn" disabled={saving} onClick={() => setReloadKey(value => value + 1)}>Tentar novamente</button></p> : !typesLoading && !types.length ? <p className="field-hint">Não existem tipos de trabalho ativos disponíveis.</p> : null}<div className="form-actions"><Button icon="plus" type="submit" disabled={!selectedType || typesLoading || saving || Boolean(typesError)}>{saving ? "A guardar…" : "Adicionar trabalho"}</Button></div></form></section>}</aside></div>
     </>}
   </div>;
 }
@@ -1659,7 +1675,9 @@ function Login({ onLogin, initialError, area }: { onLogin: (email: string, passw
     catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível iniciar sessão."); }
     finally { setPending(false); }
   };
-  return <div className="login-page"><div className="login-brand"><a href="/" aria-label="Voltar ao website"><LaboratoryLogo dark decorative /></a><span><b>Catarina Domingos</b><small>{area === "clinic" ? "Portal da Clínica" : "Backoffice administrativo"}</small></span></div><div className="login-panel"><div className="login-copy"><div className="login-system"><span>SISTEMA / 01</span><span>VISEU / PT</span><span>GESTÃO INTEGRADA</span></div><p className="eyebrow">ACESSO AUTENTICADO</p><h1>Prótese<br />dentária.</h1><p>Precisão digital e mestria manual, coordenadas num único sistema de produção.</p></div><form className="login-card" onSubmit={event => { event.preventDefault(); void submit() }}><div><p className="eyebrow">ÁREA RESERVADA</p><h2>Entrar</h2><p>O perfil é determinado pela conta autenticada.</p></div><label><span>Email</span><input value={email} onChange={event => setEmail(event.target.value)} type="email" autoComplete="username" disabled={pending} /></label><label><span>Palavra-passe</span><input value={password} onChange={event => setPassword(event.target.value)} type="password" autoComplete="current-password" disabled={pending} /></label>{error && <p className="login-error" role="alert">{error}</p>}<button className="btn btn-primary" type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar →"}</button><p className="login-help">O acesso externo pertence à clínica. Os médicos não têm credenciais autónomas.</p></form></div><p className="login-footer">© 2026 Catarina Domingos · Laboratório de Prótese Dentária</p></div>;
+  const [recover,setRecover]=useState(false);
+  if(recover) return <Recovery exit={()=>setRecover(false)}/>;
+  return <div className="login-page"><div className="login-brand"><a href="/" aria-label="Voltar ao website"><LaboratoryLogo dark decorative /></a><span><b>Catarina Domingos</b><small>{area === "clinic" ? "Portal da Clínica" : "Backoffice administrativo"}</small></span></div><div className="login-panel"><div className="login-copy"><div className="login-system"><span>SISTEMA / 01</span><span>VISEU / PT</span><span>GESTÃO INTEGRADA</span></div><p className="eyebrow">ACESSO AUTENTICADO</p><h1>Prótese<br />dentária.</h1><p>Precisão digital e mestria manual, coordenadas num único sistema de produção.</p></div><form className="login-card" onSubmit={event => { event.preventDefault(); void submit() }}><div><p className="eyebrow">ÁREA RESERVADA</p><h2>Entrar</h2><p>O perfil é determinado pela conta autenticada.</p></div><label><span>Email</span><input value={email} onChange={event => setEmail(event.target.value)} type="email" autoComplete="username" disabled={pending} /></label><label><span>Palavra-passe</span><input value={password} onChange={event => setPassword(event.target.value)} type="password" autoComplete="current-password" disabled={pending} /></label>{error && <p className="login-error" role="alert">{error}</p>}<button className="btn btn-primary" type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar →"}</button><button type="button" className="text-btn" onClick={()=>setRecover(true)}>Esqueci-me da palavra-passe</button><p className="login-help">O acesso externo pertence à clínica. Os médicos não têm credenciais autónomas.</p></form></div><p className="login-footer">© 2026 Catarina Domingos · Laboratório de Prótese Dentária</p></div>;
 }
 
 function OrderWorkspace({ page, setPage, orderId, openOrder }: {
@@ -1714,10 +1732,11 @@ function RouteAccessDenied({ area, onLogout }: { area: "admin" | "clinic"; onLog
 export default function App({ area }: { area: "admin" | "clinic" }) {
   const [session, setSession] = useState<SessionUser | null | undefined>(undefined); const [authError, setAuthError] = useState(""); const { page, orderId, navigate: setPage, openOrder } = usePrivateNavigation(area);
   const [collapsed, setCollapsed] = useState(false); const [toast, setToast] = useState("");
+  const [changed, setChanged]=useState(false);
   const sessionRevision = useRef(0);
   const channel = useRef<BroadcastChannel | null>(null);
   const activePage = ["order-new", "order-detail"].includes(page) ? "orders" : page;
-  const title = nav.find(item => item.page === activePage)?.label;
+  const title = page==="account"?"A minha conta":nav.find(item => item.page === activePage)?.label;
   useEffect(() => {
     const name = area === "clinic" ? "Portal da Clínica" : "Backoffice";
     const prefix = session?.role === "ADMIN" && area === "admin" && title ? title + " · " : "";
@@ -1792,11 +1811,15 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   const notify = (message: string) => { setToast(message); setTimeout(() => setToast(""), 4000) };
   let content: React.ReactNode;
   if (session === undefined) return <div className="login-page"><div className="login-card" role="status">A verificar sessão…</div></div>;
+  if (session === null && changed) return <div className="login-page"><section className="login-card"><h2>Palavra-passe alterada</h2><p role="status">As sessões anteriores foram terminadas.</p><button className="btn btn-primary" onClick={()=>setChanged(false)}>Voltar ao acesso</button></section></div>;
   if (session === null) return <Login onLogin={handleLogin} initialError={authError} area={area} />;
   if (!(area === "clinic" ? session.role === "CLINIC" : session.role === "ADMIN" || session.role === "COLLABORATOR")) return <RouteAccessDenied area={area} onLogout={handleLogout} />;
   if (role === "client") return <ClinicPortal key={session.id + ":" + session.clinicId} session={session} onLogout={handleLogout}
     openOrder={openOrder} orderId={orderId} closeOrder={() => setPage("dashboard", "", true)} logoutError={toast} />;
-  if (page === "users" && role === "admin") content = <AdminUsersPage />;
+  if (page === "account") content = <Account user={session} logout={handleLogout} changed={()=>{
+    sessionRevision.current++; setChanged(true); setSession(null); setPage("dashboard","",true);
+  }}/>;
+  else if (page === "users" && role === "admin") content = <AdminUsersPage />;
   else if (page === "employees" && role === "admin") content = <AdminCollaboratorsPage />;
   else if (page === "doctors" && role === "admin") content = <AdminDoctorsPage />;
   else if (page === "dashboard") content = <Dashboard session={session} setPage={setPage} />;

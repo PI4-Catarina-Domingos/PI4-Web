@@ -1,0 +1,175 @@
+@font-face { font-family: 'OS Plex'; font-weight:400; font-display:swap; src:url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2') }
+
+/* Private workspaces only. The public website has its own typography and scale. */
+.app,.login-page {
+  --ink:#090909;
+  --surface:#fff;
+  --accent:#bba17c;
+  --muted:#595953;
+  --muted-2:#66635e;
+  --line:#e4e1da;
+  --line-strong:#c6c1b6;
+  --os-mono:"OS Plex",monospace;
+  --os-pad:clamp(16px,1.55vw,24px);
+}
+.app .shell,.app #app-content { background:#f7f6f2;min-width:0 }
+.app .topbar {background:#fff;border-bottom:1px solid var(--line)}
+.app #app-content .page {width:100%;margin-inline:auto;max-width:1640px;padding:clamp(18px,2.4vw,36px);min-width:0}
+.app .page::before,.app .page-title::before {content:none}
+.app #app-content .page-title,.app .detail-hero {
+  min-height:0;display:flex;flex-flow:row wrap;gap:16px;justify-content:space-between;
+  align-items:center;padding:0 0 20px;margin:0 0 22px;border:0;border-bottom:1px solid #d5d0c6;text-align:left
+}
+.app .page-title>div:first-child,.app .page-title>.btn {align-self:center;min-width:0}
+.app #app-content h1,.login-page .login-copy h1 {
+  font-size:clamp(28px,2.35vw,36px);font-weight:650;line-height:1.13;
+  letter-spacing:-.043em;margin:4px 0 7px;text-transform:none;text-align:left
+}
+.app #app-content :is(.page-title,.detail-hero) p:not(.eyebrow),.app .os-password p:not(.eyebrow),.app .os-identity p {
+  color:var(--muted);font-weight:400;font-size:14px;line-height:1.53;letter-spacing:normal
+}
+.app #app-content .eyebrow,.os-drawer header small {font:400 11px/1.5 var(--os-mono);letter-spacing:.13em;color:#70552f;text-transform:uppercase}
+.app #app-content h2 {margin:0;font-size:18px;font-weight:650;letter-spacing:-.025em;line-height:1.3}
+.app #app-content h3 {font-size:15px;line-height:1.4;letter-spacing:-.015em}
+.app #app-content .panel {border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 3px #241d1005;background:white;min-width:0}
+.app .page>.panel+.panel,.app .page>.panel+h2,.app .page>h2+.panel {margin-top:18px}
+.app #app-content .form-panel {padding:var(--os-pad);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
+.app .form-panel :is(.section-header,.form-grid,.form-actions,.meta-grid) {padding:0 0 12px;margin:0}
+.app .form-panel .form-actions {padding:12px 0 0}
+.app #app-content .form-panel>form,.app .op-panel form,.app .os-identity {display:grid;gap:14px;min-width:0}
+.app #app-content :is(label,.filter-control) {font-size:13px;font-weight:550;min-width:0;line-height:1.45}
+.app .form-panel label,.app .os-drawer label,.app .op-panel label,.os-password label {display:grid;gap:6px;min-width:0}
+.app #app-content :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color]),textarea,select),
+.login-card.os-password input {
+  border:1px solid var(--line-strong);background-color:#fff;min-height:40px;padding:9px 12px;
+  max-width:100%;min-width:0;border-radius:7px;font:400 14px/1.45 system-ui;color:#262626
+}
+.app #app-content .form-panel :is(input:not([type=checkbox],[type=radio]),select,textarea),.os-password input {width:100%}
+.app #app-content textarea {min-height:90px;resize:vertical}
+.app #app-content select {
+  appearance:none;padding-right:32px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23262626' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-position:right 10px center;background-size:16px;background-repeat:no-repeat
+}
+.app #app-content :is(.filters,.orders-filters){display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.app #app-content :is(.filter-search,.orders-search) {position:relative;min-width:min(100%,180px);flex:1}
+.app #app-content :is(.filter-search,.orders-search):has(svg) input{padding-left:36px}
+.app .table-wrap {width:100%;overflow-x:auto;min-width:0}
+.app #app-content table {font-size:13px;border-spacing:0;width:100%}
+.app #app-content table th {background:#f6f5f1;color:#57534d;text-transform:uppercase;font:600 11px/1.45 system-ui;letter-spacing:.06em;padding:13px 15px}
+.app #app-content table td {font-size:13px;line-height:1.5;padding:15px;vertical-align:middle;border-bottom:1px solid var(--line)}
+.app #app-content tbody tr:hover {background:#faf9f5}
+.app .badge {font-size:12px;font-weight:600;letter-spacing:.01em;border-radius:30px;padding:5px 10px;line-height:1.3}
+.app .btn,.login-page .btn {min-height:39px;border-radius:7px;font:600 13px/1.3 system-ui;text-transform:none;letter-spacing:0;white-space:normal;padding:10px 15px;max-width:100%}
+.app .btn-primary,.login-page .btn-primary {background:#101010;color:#fff}
+.app .btn-primary:hover:not(:disabled),.login-page .btn-primary:hover:not(:disabled) {background:#40382a;color:white}
+.app .btn-secondary {background:white;color:#262626;border:1px solid #d8d3c8}
+.app .btn-secondary:hover:not(:disabled) {border-color:#9c876b;background:#faf8f3}
+.app .text-btn,.login-page .text-btn {color:#624922;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.app :is(button,input,select):disabled {cursor:not-allowed;opacity:.63}
+:is(.app,.login-page) :focus-visible,.os-drop:focus-within {outline:3px solid #86632e;outline-offset:3px}
+.app .sidebar :focus-visible {outline-color:#f4f0e7}
+.os-profile {display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:4px;text-align:left;cursor:pointer;background:transparent;color:white;border:0;border-radius:6px}
+.os-profile:hover {background:#262626}
+.os-profile>div {display:grid;min-width:0}
+.sidebar.collapsed .os-profile {flex:none}
+.app .os-profile small {color:#cbc5b9}
+.os-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;margin-block:18px}
+.os-columns .btn {justify-self:start}
+.os-identity {border-left:4px solid var(--accent)!important;overflow-wrap:anywhere}
+.os-bar,.os-legend,.os-drawer header {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.app summary {cursor:pointer;font-weight:600;font-size:14px;padding-block:6px}
+.app .os-reference {max-width:100%;color:#605b53}
+.app .os-reference :is(summary,code),.app .os-code,.app .orders-id {font:400 12px/1.55 var(--os-mono);overflow-wrap:anywhere}
+.app .os-reference code {user-select:all;white-space:normal}
+.app .os-code {font-size:.84em;color:#665134;letter-spacing:-.04em}
+.app .detail-page>.back-link {margin:0 15px 20px 0;font-size:12px}
+.app .detail-page>.btn {float:right}
+.app .detail-hero {clear:both}
+.app .os-order {grid-template-columns:minmax(0,1fr) clamp(285px,26%,390px);align-items:start;gap:20px}
+.app .os-order :is(.order-aside,.order-job,.order-job-meta,main,.meta-grid>*) {min-width:0;overflow-wrap:anywhere}
+.app .os-order .meta-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:18px}
+.app .os-order .order-job {cursor:default;padding:17px 22px;gap:16px;flex-wrap:wrap}
+.app .os-order .order-job-meta {display:grid;gap:6px;text-align:left;font-size:13px}
+.app .os-overview>div {display:flex;align-items:center;gap:12px;font-size:14px}
+.os-overview strong {min-width:36px;font:400 23px var(--os-mono)}
+.os-drawer {
+  position:fixed;inset:0 0 0 auto;margin:0;width:min(580px,100vw);height:100dvh;
+  max-height:100dvh;max-width:100vw;padding:24px;border:0;box-shadow:-15px 0 60px #09090918;
+  background:white;color:#262626;text-align:left;white-space:normal;overflow:auto;overscroll-behavior:contain
+}
+.os-drawer::backdrop {background:#15141270}
+body:has(.os-drawer[open]) {overflow:hidden}
+.app .os-drawer header {border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:16px}
+.app .os-drawer .form-grid {padding:0;gap:16px}
+.app .os-drawer .full-field {grid-column:1/-1}
+.app .os-drawer h3 {border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.app .work-times {display:grid;gap:12px;margin-block:14px}
+.app .work-times progress {width:100%;accent-color:#38624e;height:9px}
+.app .os-timeline {list-style:none;padding:0 0 0 10px;margin:14px 0}
+.app .os-timeline li {position:relative;border-left:1px solid #c9c1b3;padding:0 0 22px 22px;font-size:14px}
+.app .os-timeline li:before {position:absolute;content:"";left:-6px;top:5px;width:11px;height:11px;border:2px solid white;box-shadow:0 0 0 1px #bba17c;background:#bba17c;border-radius:50%}
+.app .os-timeline li[data-status=COMPLETED]:before {background:#276649}
+.app .os-timeline .badge {background:#f4f0e7;color:#614515}
+.app .os-timeline [data-status=COMPLETED] .badge {background:#e5f4ed;color:#21503d}
+.app .os-timeline p {font-size:13px;margin:5px 0;color:#57554e}
+.os-note,.os-file,.os-legend {padding:14px;background:#f7f6f2;border-radius:8px;overflow-wrap:anywhere;font-size:13px}
+.os-note small {color:var(--muted)}
+.os-file a {text-decoration:underline}
+.os-drop {position:relative;place-items:center;cursor:pointer;padding:22px;border:1px dashed #948266;background:#fbfaf8;border-radius:10px;text-align:center}
+.os-drop input {position:absolute;opacity:0;width:1px;height:1px}
+.os-drop:hover,.os-drop[data-over=true] {background:#f4f0e7}
+.app .fdi-teeth button {border-radius:8px;min-height:70px;font-family:var(--os-mono)}
+.app .fdi-teeth button[aria-pressed=true] svg {fill:none;stroke:#f4f0e7}
+.app .fdi-teeth button:hover:not(:disabled) {box-shadow:0 0 0 2px #bba17c}
+.app .fdi-preview {container-type:inline-size}
+.app .op-panel [role=alert],.app .os-password [role=alert] {color:#8e2924;background:#fff2ee;padding:12px;border-radius:6px}
+.app .op-panel [role=status],.os-password [role=status] {padding:12px;background:#f2f6f3;color:#254630;border-radius:6px}
+.app .empty-state {padding:32px 18px;text-align:center}
+.app .toast {border-radius:10px;box-shadow:0 8px 26px #09090919}
+@media(max-width:1050px){
+  .app .os-order,.os-columns {grid-template-columns:minmax(0,1fr)}
+  .os-profile>div {display:none}
+  .os-profile {justify-content:center}
+}
+@media(max-width:740px){
+  .app #app-content .page {padding:18px 12px 40px}
+  .app .detail-page>.btn {float:none;margin-bottom:14px}
+  .app .os-order .order-job {display:grid;grid-template-columns:minmax(0,1fr);padding:16px}
+  .os-drawer {padding:16px}
+  .app #app-content .form-grid,.app #app-content .filters {display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+  .app #app-content .filters>* {max-width:100%}
+  .app .os-profile {flex:none}
+  .app .sidebar .user-card {flex-direction:column;gap:6px}
+}
+
+
+/* Keep controls reachable on narrow work surfaces. */
+.app #app-content .filters {height:auto;min-height:0;padding:14px;align-items:end}
+.app #app-content .form-panel .filters {padding-inline:0;margin:0}
+.app #app-content .filter-search {height:auto;padding:0;border:0;background:transparent;display:grid;gap:7px;align-items:center}
+.app #app-content .filter-search svg {position:absolute;left:11px;bottom:12px}
+.app #app-content .filter-search input {width:100%}
+.app #app-content .orders-search {height:auto;min-height:42px;border-radius:7px;background:white}
+.app #app-content .orders-search input {border:none;padding-inline:4px}
+.app #app-content .orders-sort {height:auto;min-height:40px}
+.app #app-content .text-btn {letter-spacing:0;text-transform:none;font-family:inherit;font-weight:600;line-height:1.55}
+.app #app-content .text-btn::after {display:none}
+.app #app-content .section-header p,.app .form-panel small,.app #app-content td small {font-size:12px;line-height:1.52;letter-spacing:0}
+.app #app-content .admin-row-actions button,.app #app-content .page-title button {border-radius:7px;font:600 13px/1.4 system-ui;text-transform:none;letter-spacing:normal}
+.app #app-content input[type=file]::file-selector-button {color:white;background:#262626;border:0;padding:9px 14px;border-radius:6px;margin-right:10px;cursor:pointer}
+.app #app-content .form-grid>label:has([required]) {grid-column:1/-1}
+.login-page .login-card h2 {font-size:clamp(26px,3vw,34px);line-height:1.12;letter-spacing:-.03em;text-transform:none}
+.login-page .os-password {display:grid;gap:16px;align-content:center}
+.login-page .os-password input {margin:0}
+@media(max-width:760px) {
+  .app #app-content .os-records :is(table,tbody,tr,td) {display:block;width:100%;height:auto;min-width:0;white-space:normal;overflow-wrap:anywhere;max-width:none;text-align:left}
+  .app #app-content .os-records thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .app #app-content .os-records tr {border-bottom:1px solid var(--line);padding:10px}
+  .app #app-content .os-records td {border:0;padding:6px}
+  .app #app-content .os-records td[data-label]::before {content:attr(data-label);display:block;text-transform:uppercase;letter-spacing:.07em;color:#68635a;font-size:10px}
+  .app #app-content .os-records .op-tools {display:flex;flex-flow:row wrap;gap:10px}
+  .app #app-content .os-records .text-btn {min-height:34px}
+  .app #app-content .os-records .btn {width:100%}
+  .app #app-content .filter-search {height:auto;width:100%}
+}

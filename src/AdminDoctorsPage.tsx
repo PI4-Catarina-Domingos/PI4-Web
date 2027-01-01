@@ -75,7 +75,7 @@ function DoctorForm({
     <label><span>Telefone</span><input required maxLength={30} value={form.phone} onChange={(event) => update("phone", event.target.value)} /></label>
     <label><span>Número de licença</span><input required maxLength={50} value={form.licenseNumber} onChange={(event) => update("licenseNumber", event.target.value)} /></label>
     <label><span>Especialidade</span><input required maxLength={100} value={form.specialty} onChange={(event) => update("specialty", event.target.value)} /></label>
-    <fieldset className="admin-permissions"><legend>Clínicas associadas</legend>{clinics.length === 0 ? <small>Não existem clínicas persistidas disponíveis.</small> : clinics.map((clinic) => <label key={clinic.id}><input type="checkbox" checked={form.clinicIds.includes(clinic.id)} disabled={!form.active} onChange={(event) => toggleClinic(clinic.id, event.target.checked)} /><span>{clinic.name}</span></label>)}</fieldset>
+    <fieldset className="admin-permissions"><legend>Clínicas associadas</legend>{clinics.length === 0 ? <small>Não existem clínicas disponíveis.</small> : clinics.map((clinic) => <label key={clinic.id}><input type="checkbox" checked={form.clinicIds.includes(clinic.id)} disabled={!form.active} onChange={(event) => toggleClinic(clinic.id, event.target.checked)} /><span>{clinic.name}</span></label>)}</fieldset>
     {mode === "edit" && <label className="admin-active-toggle"><input type="checkbox" checked={form.active} onChange={(event) => update("active", event.target.checked)} /><span>Médico ativo</span></label>}
     <div className="admin-form-actions"><button type="button" className="admin-button secondary" onClick={onCancel}>Cancelar</button><button className="admin-button" disabled={busy}>{busy ? "A guardar…" : "Guardar"}</button></div>
   </form>;
@@ -130,7 +130,7 @@ export default function AdminDoctorsPage() {
       const payload = { ...form, clinicIds: form.active ? form.clinicIds : [] };
       if (mode === "create") {
         await createAdminDoctor(payload);
-        announce("Médico criado e persistido na base de dados.");
+        announce("Médico criado com sucesso.");
       } else if (selected) {
         await updateAdminDoctor(selected.id, payload);
         announce("Médico e associações atualizados.");
