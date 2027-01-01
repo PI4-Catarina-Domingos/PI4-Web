@@ -266,8 +266,13 @@ body:has(.app dialog[open]) {overflow:hidden}
 .app #app-content input[type=checkbox] {width:18px;height:18px;flex-shrink:0;accent-color:#262626}
 .app .admin-password-user,.app .admin-password-warning {font-size:14px;line-height:1.4;border-radius:7px;overflow-wrap:anywhere}
 .app .admin-form-actions {flex-wrap:wrap}
-.app #app-content .admin-user-form label>input {width:100%}
-.app #app-content .admin-user-form .admin-active-toggle input {width:18px}
+.app #app-content .admin-user-form label>input:not([type=checkbox],[type=radio]) {width:100%}
+.app #app-content .admin-user-form :is([type=checkbox],[type=radio]) {
+  flex:0 0 18px;width:18px;height:18px;margin:0;accent-color:var(--ink)
+}
+.app #app-content .admin-user-form .admin-permissions {min-width:0;grid-template-columns:minmax(0,1fr)}
+.app #app-content .admin-permissions label {min-height:40px;cursor:pointer;overflow-wrap:anywhere}
+.app #app-content .admin-user-row [role=cell]>small {display:block;margin-top:3px}
 .app .clinic-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .app .clinic-form>* {grid-column:1/-1}
 .app .clinic-form>label:nth-of-type(3),.app .clinic-form>label:nth-of-type(4) {grid-column:auto}
