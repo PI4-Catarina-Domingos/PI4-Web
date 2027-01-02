@@ -22,10 +22,20 @@ for (const rule of routes.filter(r => r.status === 308)) {
   assert.ok(matches(routes[2], rule.headers.Location))
   assert.ok(!matches(rule, rule.headers.Location))
 }
-for (const path of ["/privacidade.html", "/cookies.html", "/termos.html", "/contactos.html",
-  "/politica-de-privacidade", "/politica-de-cookies", "/termos-de-utilizacao", "/contact", "/portal", "/clinica", "/backoffice"]) {
-  const match = routes.find(rule => rule.src && matches(rule, path))
-  assert.equal(match.status, 308, path)
+const redirects = {
+  "/privacidade": ["/privacidade.html", "/politica-de-privacidade", "/privacy"],
+  "/cookies": ["/cookies.html", "/politica-de-cookies"],
+  "/termos": ["/termos.html", "/termos-de-utilizacao", "/terms"],
+  "/contactos": ["/contactos.html", "/contact"],
+  "/clinic": ["/portal", "/clinica"],
+  "/admin": ["/backoffice"],
+}
+for (const [target, aliases] of Object.entries(redirects)) {
+  for (const path of aliases) {
+    const match = routes.find(rule => rule.src && matches(rule, path))
+    assert.equal(match.status, 308, path)
+    assert.equal(match.headers.Location, target, path)
+  }
 }
 for (const path of ["/apix", "/admin/unknown", "/missing"]) {
   assert.ok(!matches(routes[0], path) && !matches(routes[2], path))

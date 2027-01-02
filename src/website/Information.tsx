@@ -5,29 +5,29 @@ import "./website.css"
 import "./couture.css"
 import "./information.css"
 
+// Technical notes for the academic demo. Legal drafts stay outside the build.
 const pages = [
   {
-    path: "/privacidade", label: "Privacidade", title: "Política de", accent: "Privacidade",
+    path: "/privacidade", label: "Privacidade", title: "Sobre a", accent: "Privacidade",
     sections: [
-      ["Navegação pública", "Pode consultar os capítulos e explorar os modelos 3D sem iniciar sessão. Para entregar as páginas, os serviços de alojamento recebem dados técnicos do pedido, como o endereço IP e a página solicitada."],
-      ["Áreas reservadas", "O sistema utiliza a conta e o perfil de acesso para identificar o utilizador e limitar os registos que pode consultar. Regista acessos e operações administrativas para fins de segurança e auditoria. Utilize apenas dados fictícios nesta demonstração."],
-      ["Informação em revisão", "A identificação do responsável, o canal para exercer direitos, os fundamentos, os destinatários e os prazos de conservação aguardam confirmação. Não envie informação pessoal ou clínica por esta via."],
+      ["Acesso público", "Pode consultar os capítulos e explorar os estudos 3D sem iniciar sessão."],
+      ["Áreas reservadas", "Utilize apenas dados fictícios na demonstração. Não introduza informações pessoais nem carregue documentos de pacientes."],
+      ["Informação legal", "A política de privacidade aguarda validação do laboratório."],
     ],
   },
   {
-    path: "/cookies", label: "Cookies", title: "Política de", accent: "Cookies",
+    path: "/cookies", label: "Cookies", title: "Cookies", accent: "técnicos",
     sections: [
-      ["Website público", "Na versão de demonstração verificada, a consulta dos capítulos e dos estudos 3D não instalou cookies de análise ou publicidade."],
-      ["Acesso reservado", "O cookie csrftoken ajuda a verificar os pedidos enviados ao servidor. Depois de iniciar sessão, pi4_session permite reconhecer a sessão autenticada. O servidor verifica a sua validade em cada acesso protegido."],
-      ["Controlos do navegador", "Pode remover ou bloquear cookies nas definições do navegador. Se bloquear os cookies técnicos, poderá não conseguir iniciar sessão ou guardar alterações. Para terminar o acesso, use a opção de sair na área reservada."],
+      ["Acesso reservado", "O cookie csrftoken ajuda a verificar os pedidos enviados ao servidor. O cookie pi4_session identifica a sessão autenticada."],
+      ["Fim da sessão", "Utilize a opção de terminar sessão antes de sair de um dispositivo partilhado."],
+      ["Informação legal", "A política de cookies aguarda validação do laboratório."],
     ],
   },
   {
-    path: "/termos", label: "Termos de utilização", title: "Termos de", accent: "Utilização",
+    path: "/termos", label: "Termos de utilização", title: "Sobre a", accent: "Utilização",
     sections: [
-      ["Demonstração académica", "O projeto PI4 apresenta a ligação entre a clínica e o laboratório. Os modelos interativos são estudos visuais. Não servem para diagnóstico, planeamento de tratamentos ou fabrico de próteses."],
-      ["Utilização das áreas reservadas", "Utilize apenas a conta que lhe foi atribuída e dados sintéticos. Não carregue fichas, imagens, documentos de pacientes ou encomendas reais. Termine a sessão depois de utilizar o sistema."],
-      ["Conteúdo em revisão", "A apresentação de um modelo ou de um fluxo de trabalho não constitui uma proposta comercial. As condições definitivas de utilização aguardam validação do laboratório."],
+      ["Demonstração académica", "Os modelos interativos são estudos visuais. Utilize apenas a conta de demonstração que lhe foi atribuída e dados fictícios."],
+      ["Informação legal", "Os termos de utilização aguardam validação do laboratório."],
     ],
   },
   {
@@ -51,7 +51,7 @@ export default function Information({ path }: { path: string }) {
       <a className="df-text-link" href="/">← Início</a>
     </header>
     <main>
-      <p className="df-label">PI4 / Demonstração académica · Em revisão</p>
+      <p className="df-label">PI4 / Demonstração académica · Nota informativa</p>
       <h1>{page.title} <em>{page.accent}</em></h1>
       {page.sections.map(([title, copy]) => <section key={title}>
         <h2>{title}</h2><p>{copy}</p>

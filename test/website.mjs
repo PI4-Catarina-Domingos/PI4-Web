@@ -191,7 +191,11 @@ try {
     await act(async () => root.render(createElement(Information, { path })))
     assert.equal(document.querySelectorAll("main h1").length, 1)
     assert.equal(document.querySelector('nav [aria-current="page"]').getAttribute("href"), path)
-    assert.match(document.body.textContent, /Demonstração académica/)
+    assert.match(document.body.textContent, /Demonstração académica · Nota informativa/)
+    if (path !== "/contactos") {
+      assert.match(document.body.textContent, /aguarda(m)? validação/)
+      assert.doesNotMatch(document.querySelector("h1").textContent, /Política de/)
+    }
     assert.equal(document.querySelector(".df-brand").getAttribute("href"), "/")
     if (path === "/contactos") assert.ok(document.querySelector('main a[href="/clinic"]'))
     if (path === "/cookies") assert.match(document.body.textContent, /csrftoken.*pi4_session/)
