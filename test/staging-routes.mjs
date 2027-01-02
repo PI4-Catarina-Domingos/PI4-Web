@@ -18,10 +18,29 @@ for (const path of ["/admin", "/clinic/", "/website", "/admin/"]) {
   assert.ok(matches(routes[2], path))
   assert.equal(routes[2].dest, "/index.html")
 }
+for (const rule of routes.filter(r => r.status === 308)) {
+  assert.ok(matches(routes[2], rule.headers.Location))
+  assert.ok(!matches(rule, rule.headers.Location))
+}
+const redirects = {
+  "/privacidade": ["/privacidade.html", "/politica-de-privacidade", "/privacy"],
+  "/cookies": ["/cookies.html", "/politica-de-cookies"],
+  "/termos": ["/termos.html", "/termos-de-utilizacao", "/terms"],
+  "/contactos": ["/contactos.html", "/contact"],
+  "/clinic": ["/portal", "/clinica"],
+  "/admin": ["/backoffice"],
+}
+for (const [target, aliases] of Object.entries(redirects)) {
+  for (const path of aliases) {
+    const match = routes.find(rule => rule.src && matches(rule, path))
+    assert.equal(match.status, 308, path)
+    assert.equal(match.headers.Location, target, path)
+  }
+}
 for (const path of ["/apix", "/admin/unknown", "/missing"]) {
   assert.ok(!matches(routes[0], path) && !matches(routes[2], path))
-  assert.ok(matches(routes[3], path))
-  assert.equal(routes[3].status, 404)
+  assert.ok(matches(routes.at(-1), path))
+  assert.equal(routes.at(-1).status, 404)
 }
 assert.match(await readFile("dist/index.html", "utf8"), /noindex, nofollow/)
 assert.match(await readFile("dist/robots.txt", "utf8"), /Disallow: \/\s*$/)

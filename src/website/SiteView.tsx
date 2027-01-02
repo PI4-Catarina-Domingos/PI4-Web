@@ -32,6 +32,7 @@ function PublicHeader({ chapters, brand }: { chapters: Chapter[]; brand: React.R
       aria-controls="df-navigation" onClick={() => setOpen(!open)}>{open ? "Fechar −" : "Menu +"}</button>
     <nav id="df-navigation" aria-label="Navegação principal" className={open ? "df-open" : ""}>
       {chapters.map(({ id, label }) => <a key={id} href={"#" + id} onClick={() => setOpen(false)}>{label}</a>)}
+      {!chapters.some(entry => entry.id === "contactos") && <a href="/contactos">Contactos</a>}
       <a className="df-access" href="/clinic">Portal da clínica ↗</a>
     </nav>
   </header>
@@ -173,7 +174,10 @@ export default function SiteView({ site, preview = false }: { site: SiteContent;
         {brand}
         <nav aria-label="Navegação de rodapé">
           {navigation.map(({ id, label }) => <a key={id} href={"#" + id}>{label}</a>)}
-          <a href="/privacidade.html">Privacidade e cookies</a>
+          {!navigation.some(entry => entry.id === "contactos") && <a href="/contactos">Contactos</a>}
+          <a href="/privacidade">Privacidade</a>
+          <a href="/cookies">Cookies</a>
+          <a href="/termos">Termos de utilização</a>
           <a href="/admin">Área reservada ↗</a>
         </nav>
       </div>
