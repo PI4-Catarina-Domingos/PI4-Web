@@ -7,7 +7,9 @@ import './clinical.css'
 import { Recovery } from './Account'
 
 const PublicWebsite = React.lazy(() => import('./website/PublicWebsite'))
+const Information = React.lazy(() => import('./website/Information'))
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+const info = ['/privacidade', '/cookies', '/termos', '/contactos'].includes(pathname)
 const isWebsite = pathname === '/' || pathname === '/website'
 const area = pathname === '/clinic' ? 'clinic' : pathname === '/admin' ? 'admin' : null
 
@@ -23,10 +25,12 @@ if (!isWebsite) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {isWebsite
-      ? <React.Suspense fallback={<div role="status">A carregar…</div>}><PublicWebsite /></React.Suspense>
-      : area
-        ? reset !== undefined ? <Recovery token={reset} exit={()=>location.replace(location.pathname)}/> : <App area={area} />
-        : <NotFoundPage />}
+    {info
+      ? <React.Suspense fallback={<div role="status">A carregar…</div>}><Information path={pathname} /></React.Suspense>
+      : isWebsite
+        ? <React.Suspense fallback={<div role="status">A carregar…</div>}><PublicWebsite /></React.Suspense>
+        : area
+          ? reset !== undefined ? <Recovery token={reset} exit={()=>location.replace(location.pathname)}/> : <App area={area} />
+          : <NotFoundPage />}
   </React.StrictMode>,
 )

@@ -114,6 +114,7 @@ export default function CmsEditor({ site, change, run }: {
   const [kind, setKind] = useState<SectionKind>("about")
   const sections = site.sections
   const active = sections[selected]
+  const existing = editorial[kind] ? sections.findIndex(entry => entry.kind === kind) : -1
   function update(patch: Partial<SiteSection>) {
     change({ ...site, sections: sections.map((entry, index) => index === selected ? { ...entry, ...patch } : entry) })
   }
@@ -133,10 +134,13 @@ export default function CmsEditor({ site, change, run }: {
           {Object.entries(sectionKinds).map(([id, [label]]) => <option value={id} key={id}>{label}</option>)}
         </select>
       </label>
-      <button className="btn btn-secondary" disabled={sections.length >= 20} onClick={() => {
+      <button className="btn btn-secondary" disabled={sections.length >= 20 || existing >= 0} onClick={() => {
         change({ ...site, sections: [...sections, newSection(kind)] })
         setSelected(sections.length)
       }}>+ Adicionar secção</button>
+      {existing >= 0 && <button className="btn btn-secondary" type="button" onClick={() => setSelected(existing)}>
+        Editar secção existente{sections[existing].visible ? "" : " (oculta)"}
+      </button>}
     </div>
     {!active ? <div className="cms-fields">
       <h2>Identidade e SEO</h2>

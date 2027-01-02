@@ -97,6 +97,15 @@ async function setValue(input, value) {
 }
 
 try {
+  const { complete } = await vite.ssrLoadModule("/src/website/edition.ts")
+  const hidden = { ...defaultSite.sections[0], kind: "about", visible: false, text: "Reservado" }
+  const input = { ...defaultSite, sections: [...defaultSite.sections, hidden] }
+  const filled = complete(input)
+  assert.equal(filled.sections.length, 8)
+  assert.equal(filled.sections.filter(s => s.kind === "about").length, 1)
+  assert.deepEqual(filled.sections[1], hidden)
+  assert.deepEqual(complete(filled), filled)
+  assert.equal(input.sections.length, 2)
   const { default: PublicWebsite } = await vite.ssrLoadModule("/src/website/PublicWebsite.tsx")
   const { default: CmsPage } = await vite.ssrLoadModule("/src/CmsPage.tsx")
   await act(async () => root.render(createElement(CmsPage)))
@@ -120,9 +129,19 @@ try {
   await click("↑ Subir")
   await click("Guardar rascunho")
   assert.equal(revisions.at(-1).sections[0].kind, "about")
+  assert.ok(button("+ Adicionar secção").disabled)
+  const kindSelect = document.querySelector(".cms-index select")
+  await act(async () => {
+    kindSelect.value = "team"
+    kindSelect.dispatchEvent(new window.Event("change", { bubbles: true }))
+  })
   await click("+ Adicionar secção")
   await setValue(document.querySelector(".cms-fields textarea"), "Elemento oculto")
   await act(async () => document.querySelector(".cms-check input").click())
+  assert.ok(button("+ Adicionar secção").disabled)
+  await click("Identidade e SEO")
+  await click("Editar secção existente (oculta)")
+  assert.equal(document.querySelector(".cms-fields textarea").value, "Elemento oculto")
   await click("Pré-visualizar")
   assert.match(document.querySelector("dialog").textContent, /Texto visível/)
   assert.doesNotMatch(document.querySelector("dialog").textContent, /Elemento oculto/)
@@ -162,6 +181,22 @@ try {
   assert.equal(document.title, "SEO sintético")
   assert.equal(document.querySelector('meta[property="og:title"]').content, "SEO sintético")
   assert.ok(requests > 10)
+  const legal = ["/privacidade", "/cookies", "/termos", "/contactos"]
+  const links = Array.from(document.querySelectorAll(".df-footer a"), el => el.getAttribute("href"))
+  for (const path of legal) assert.ok(links.includes(path), path)
+  assert.ok(!links.includes("/privacidade.html"))
+  const { default: Information } = await vite.ssrLoadModule("/src/website/Information.tsx")
+  const count = requests
+  for (const path of legal) {
+    await act(async () => root.render(createElement(Information, { path })))
+    assert.equal(document.querySelectorAll("main h1").length, 1)
+    assert.equal(document.querySelector('nav [aria-current="page"]').getAttribute("href"), path)
+    assert.match(document.body.textContent, /Demonstração académica/)
+    assert.equal(document.querySelector(".df-brand").getAttribute("href"), "/")
+    if (path === "/contactos") assert.ok(document.querySelector('main a[href="/clinic"]'))
+    if (path === "/cookies") assert.match(document.body.textContent, /csrftoken.*pi4_session/)
+  }
+  assert.equal(requests, count)
   console.log("Website e CMS passaram com API sintética.")
 } finally {
   await act(async () => root.unmount())

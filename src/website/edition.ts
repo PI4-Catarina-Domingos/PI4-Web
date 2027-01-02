@@ -11,10 +11,10 @@ export const editorial: Partial<Record<SectionKind, string>> = {
   about: "The Lab",
   services: "The Craft",
   process: "The Process",
-  materials: "The System",
+  materials: "The Technology",
   portfolio: "The Experience",
   team: "The People",
-  contacts: "Let’s Talk",
+  contacts: "Get in Touch",
 }
 
 function item(title: string, text: string): SiteItem {
@@ -70,7 +70,7 @@ export function complete(site: SiteContent): SiteContent {
   ]
   const sections = site.sections.slice()
   for (const entry of template) {
-    if (!sections.some((s) => s.kind === entry.kind && s.visible))
+    if (!sections.some((s) => s.kind === entry.kind))
       sections.push(entry)
   }
   return { ...site, sections }

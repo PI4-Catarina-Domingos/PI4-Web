@@ -2,7 +2,13 @@
   "routes": [
     { "src": "/api(/.*)?", "dest": "https://catarinadomingoslab-api.onrender.com/api$1", "headers": { "Cache-Control": "private, no-store" } },
     { "handle": "filesystem" },
-    { "src": "/(?:website|admin|clinic)/?", "dest": "/index.html" },
+    { "src": "/(?:website|admin|clinic|privacidade|cookies|termos|contactos)/?", "dest": "/index.html" },
+    { "src": "/(?:privacidade[.]html|politica-de-privacidade(?:[.]html)?|privacy)/?", "status": 308, "headers": { "Location": "/privacidade" } },
+    { "src": "/(?:cookies[.]html|politica-de-cookies(?:[.]html)?)/?", "status": 308, "headers": { "Location": "/cookies" } },
+    { "src": "/(?:termos[.]html|termos-de-utilizacao(?:[.]html)?|terms)/?", "status": 308, "headers": { "Location": "/termos" } },
+    { "src": "/(?:contactos[.]html|contacto|contact)/?", "status": 308, "headers": { "Location": "/contactos" } },
+    { "src": "/backoffice/?", "status": 308, "headers": { "Location": "/admin" } },
+    { "src": "/(?:portal|clinica)/?", "status": 308, "headers": { "Location": "/clinic" } },
     { "src": "/.*", "dest": "/index.html", "status": 404 }
   ]
 }
