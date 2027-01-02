@@ -1,4 +1,39 @@
-import { useId, useRef, useEffect, useState, type ReactNode } from "react"
+import { useId, useRef, useEffect, useLayoutEffect, useState, type ReactNode } from "react"
+/** Native focus containment and Escape handling for administrative forms. */
+export function AdminDialog({ title, busy, close, children }: {
+  title: string
+  busy: boolean
+  close: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const trigger = document.activeElement
+    const node = ref.current!
+    node.showModal?.()
+    return () => {
+      node.close?.()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+    }
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      className="admin-drawer-backdrop"
+      onCancel={event => {
+        event.preventDefault()
+        if (!busy) close()
+      }}
+      onMouseDown={event => {
+        if (event.target === event.currentTarget && !busy) close()
+      }}
+    >
+      {children}
+    </dialog>
+  )
+}
+
 export function Drawer({
   title,
   children,

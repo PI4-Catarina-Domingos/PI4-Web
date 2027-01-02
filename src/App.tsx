@@ -1707,11 +1707,12 @@ function PatientRecords({ openOrder }: { openOrder: (id: string) => void }) {
   return <div className="page"><div className="page-title"><div><h1>Pacientes</h1>
     <p>As fichas e os nomes registados por encomenda são independentes.</p></div></div>
     <PatientRegistry openOrder={openOrder} />
-    <h2>Histórico por encomenda</h2>
-    <section className="panel table-panel"><label className="filter-search">Pesquisar<input value={query} onChange={e => setQuery(e.target.value)} /></label>
+    <section className="panel table-panel patient-history">
+      <h2>Histórico por encomenda</h2>
+      <label className="filter-search">Pesquisar no histórico<input type="search" placeholder="Paciente ou referência" value={query} onChange={e => setQuery(e.target.value)} /></label>
     {error ? <p role="alert">{error}</p> : !filtered ? <p role="status">A carregar…</p> : !filtered.length ? <p>Sem registos.</p> :
     <div className="table-wrap"><table><thead><tr><th>Paciente</th><th>Encomenda</th></tr></thead>
-    <tbody>{pageItems.map(row => <tr key={row.id}><td>{row.name}</td><td><button className="text-btn" onClick={() => openOrder(row.orderId)}>{row.orderId}</button></td></tr>)}</tbody></table></div>}
+    <tbody>{pageItems.map(row => <tr key={row.id}><td>{row.name}</td><td><button className="text-btn" title={row.orderId} aria-label={`Abrir pedido ${row.orderId}`} onClick={() => openOrder(row.orderId)}>Pedido {row.orderId.slice(0,8).toUpperCase()}</button></td></tr>)}</tbody></table></div>}
     <Pagination {...pagination} label="Histórico de pacientes" />
     </section></div>;
 }
@@ -1814,11 +1815,20 @@ export default function App({ area }: { area: "admin" | "clinic" }) {
   if (session === null && changed) return <div className="login-page"><section className="login-card"><h2>Palavra-passe alterada</h2><p role="status">As sessões anteriores foram terminadas.</p><button className="btn btn-primary" onClick={()=>setChanged(false)}>Voltar ao acesso</button></section></div>;
   if (session === null) return <Login onLogin={handleLogin} initialError={authError} area={area} />;
   if (!(area === "clinic" ? session.role === "CLINIC" : session.role === "ADMIN" || session.role === "COLLABORATOR")) return <RouteAccessDenied area={area} onLogout={handleLogout} />;
-  if (role === "client") return <ClinicPortal key={session.id + ":" + session.clinicId} session={session} onLogout={handleLogout}
-    openOrder={openOrder} orderId={orderId} closeOrder={() => setPage("dashboard", "", true)} logoutError={toast} />;
-  if (page === "account") content = <Account user={session} logout={handleLogout} changed={()=>{
-    sessionRevision.current++; setChanged(true); setSession(null); setPage("dashboard","",true);
-  }}/>;
+  const passwordChanged = () => {
+    sessionRevision.current++;
+    setChanged(true);
+    setSession(null);
+    setPage("dashboard", "", true);
+  };
+  if (role === "client") return <div className="app clinic-workspace">
+    <a className="app-skip-link" href="#app-content">Saltar para o conteúdo</a>
+    <div id="app-content" tabIndex={-1}>
+      <ClinicPortal onPasswordChanged={passwordChanged} key={session.id + ":" + session.clinicId} session={session} onLogout={handleLogout}
+    openOrder={openOrder} orderId={orderId} closeOrder={() => setPage("dashboard", "", true)} logoutError={toast} />
+    </div>
+  </div>;
+  if (page === "account") content = <Account user={session} logout={handleLogout} changed={passwordChanged}/>;
   else if (page === "users" && role === "admin") content = <AdminUsersPage />;
   else if (page === "employees" && role === "admin") content = <AdminCollaboratorsPage />;
   else if (page === "doctors" && role === "admin") content = <AdminDoctorsPage />;

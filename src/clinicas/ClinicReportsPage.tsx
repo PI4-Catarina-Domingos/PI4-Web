@@ -212,26 +212,26 @@ export default function ClinicReportsPage() {
             ) : (
               <div className="clinic-report-table" role="table">
                 <div className="clinic-report-row heading" role="row">
-                  <span>Clínica</span>
-                  <span>Encomendas</span>
-                  <span>Trabalhos</span>
-                  <span>Médicos</span>
-                  <span>Pacientes</span>
-                  <span>Contas</span>
-                  <span>Última encomenda</span>
+                  <span role="columnheader">Clínica</span>
+                  <span role="columnheader">Encomendas</span>
+                  <span role="columnheader">Trabalhos</span>
+                  <span role="columnheader">Médicos</span>
+                  <span role="columnheader">Pacientes</span>
+                  <span role="columnheader">Contas</span>
+                  <span role="columnheader">Última encomenda</span>
                 </div>
                 {summary.map((row) => (
                   <div className="clinic-report-row" role="row" key={row.clinicId}>
-                    <span>
+                    <span role="cell" data-label="Clínica">
                       <b>{row.clinicName}</b>
                       <small>{row.nif || "NIF não indicado"}</small>
                     </span>
-                    <span>{row.totalOrders}</span>
-                    <span>{row.totalWorks}</span>
-                    <span>{row.distinctDoctors}</span>
-                    <span>{row.distinctPatients}</span>
-                    <span>{row.associatedUsers}</span>
-                    <span>{row.lastOrderAt ? formatDate(row.lastOrderAt) : "—"}</span>
+                    <span role="cell" data-label="Encomendas">{row.totalOrders}</span>
+                    <span role="cell" data-label="Trabalhos">{row.totalWorks}</span>
+                    <span role="cell" data-label="Médicos">{row.distinctDoctors}</span>
+                    <span role="cell" data-label="Pacientes">{row.distinctPatients}</span>
+                    <span role="cell" data-label="Contas">{row.associatedUsers}</span>
+                    <span role="cell" data-label="Última encomenda">{row.lastOrderAt ? formatDate(row.lastOrderAt) : "—"}</span>
                   </div>
                 ))}
               </div>

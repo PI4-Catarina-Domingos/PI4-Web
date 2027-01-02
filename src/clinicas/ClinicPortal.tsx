@@ -1,3 +1,5 @@
+import Account from "../Account";
+import { Reference } from "../Clinical";
 import LaboratoryLogo from "../LaboratoryLogo";
 import PatientRegistry, { WorkOdontogramPanel, useFeatures, useOdontogramFeatures } from "../Operations";
 import Pagination, { usePagination } from "../Pagination";
@@ -54,6 +56,7 @@ function DoctorDirectory() {
 
 export default function ClinicPortal({
   session,
+  onPasswordChanged,
   onLogout,
   logoutError,
   openOrder,
@@ -61,12 +64,14 @@ export default function ClinicPortal({
   orderId: selectedOrderId,
 }: {
   session: SessionUser;
+  onPasswordChanged?: () => void;
   onLogout: () => void;
   logoutError: string;
   openOrder: (id: string) => void;
   closeOrder: () => void;
   orderId: string;
 }) {
+  const [account, showAccount] = useState(false);
   const clinicId = session.clinicId;
   const { features } = useFeatures();
   const odontoFeatures = useOdontogramFeatures(Boolean(features?.patientRecords));
@@ -190,18 +195,30 @@ export default function ClinicPortal({
     );
   }
 
+  if (account && onPasswordChanged) return (
+    <main className="clinic-account">
+      <button className="btn btn-secondary" onClick={() => showAccount(false)}>← Voltar ao portal</button>
+      {logoutError && <p role="alert">{logoutError}</p>}
+      <Account user={session} logout={onLogout} changed={onPasswordChanged} />
+    </main>
+  );
+
   const summary = reports?.summary.find(row => row.clinicId === clinicId);
   const statuses = [...new Set(orders?.map(order => order.status))];
 
   return (
     <main className="page admin-users-page clinic-portal">
-      <LaboratoryLogo />
+      <header className="portal-head">
+        <LaboratoryLogo />
+        <span>Portal da clínica</span>
+        {onPasswordChanged && <button className="btn btn-secondary" onClick={() => showAccount(true)}>A minha conta</button>}
+      </header>
       <div className="page-title">
         <div>
-          <p className="eyebrow">PORTAL DA CLÍNICA · {session.displayName}</p>
+          <p className="eyebrow">ÁREA RESERVADA · {session.displayName}</p>
           <h1>{clinic?.name || (loading ? "A carregar clínica…" : "Portal da Clínica")}</h1>
           <p>
-            {session.email} · Consulta da entidade clínica e encomendas associadas.
+            Dados da clínica e acompanhamento de encomendas.
           </p>
         </div>
         <div className="private-actions">
@@ -253,7 +270,7 @@ export default function ClinicPortal({
         </div>
       </div>
 
-      <section id="profile" className="panel admin-users-panel" style={{ marginBottom: "18px" }}>
+      <section id="profile" className="panel admin-users-panel">
         <div className="page-title" style={{ marginBottom: "12px" }}>
           <div>
             <p className="eyebrow">FICHA DA ENTIDADE</p>
@@ -351,14 +368,14 @@ export default function ClinicPortal({
                 onClick={() => void openOrder(order.id)}
                 aria-label={`Consultar encomenda ${order.id}, ${order.doctor.name}, ${order.patient.name}, ${order.workCount} trabalhos, ${formatDatePt(order.createdAt)}, ${order.status}`}
               >
-                <span>
-                  <b>{order.id}</b>
+                <span data-label="Referência">
+                  <b className="os-code" title={order.id}>{order.id.slice(0,8).toUpperCase()}</b>
                 </span>
-                <span>{order.doctor.name}</span>
-                <span>{order.patient.name}</span>
-                <span>{order.workCount}</span>
-                <span>{formatDatePt(order.createdAt)}</span>
-                <span>{order.status}</span>
+                <span data-label="Médico">{order.doctor.name}</span>
+                <span data-label="Paciente">{order.patient.name}</span>
+                <span data-label="Trabalhos">{order.workCount}</span>
+                <span data-label="Criada em">{formatDatePt(order.createdAt)}</span>
+                <span data-label="Estado">{order.status}</span>
               </button>
             ))}
           </div>
@@ -377,7 +394,8 @@ export default function ClinicPortal({
             <div className="admin-form-heading">
               <div>
                 <p className="eyebrow">ENCOMENDA DA CLÍNICA</p>
-                <h2>{selectedOrderId}</h2>
+                <h2>Pedido {selectedOrderId.slice(0,8).toUpperCase()}</h2>
+                <Reference id={selectedOrderId} />
               </div>
               <button
                 type="button"

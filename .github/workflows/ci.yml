@@ -24,5 +24,6 @@ jobs:
       - run: node test/website.mjs
       - run: node test/website-seo.mjs
       - run: node test/private-navigation.mjs
+      - run: node test/clinical-interactions.mjs
       - run: node --experimental-transform-types test/patients-odontogram.mjs
       - run: node src/website/brand/generate.mjs

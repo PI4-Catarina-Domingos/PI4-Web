@@ -1,3 +1,4 @@
+import { AdminDialog } from "./Clinical";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -155,7 +156,7 @@ export default function AdminDoctorsPage() {
           </select>
         </label>
       </div>
-      {loading ? <div className="admin-state">A carregar médicos…</div> : doctors.length === 0 ? <div className="admin-state"><b>Sem médicos.</b><span>A consulta real não devolveu registos para estes filtros.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row admin-doctor-row heading" role="row"><span>Médico</span><span>Especialidade</span><span>Licença</span><span>Clínicas</span><span>Estado</span><span>Ações</span></div>{doctors.map((doctor) => <div className="admin-user-row admin-doctor-row" role="row" key={doctor.id}><span><b>{doctor.name}</b><small>{doctor.email} · {doctor.phone}</small></span><span>{doctor.specialty}</span><span>{doctor.licenseNumber}</span><span>{doctor.clinics.length ? doctor.clinics.map((clinic) => clinic.name).join(", ") : "Sem associação ativa"}</span><span><i className={`admin-status ${doctor.active ? "active" : "inactive"}`}>{doctor.active ? "Ativo" : "Inativo"}</i></span><span className="admin-row-actions"><button onClick={() => { setSelected(doctor); setMode("edit"); }}>Consultar / editar</button></span></div>)}</div>}
+      {loading ? <div className="admin-state">A carregar médicos…</div> : doctors.length === 0 ? <div className="admin-state"><b>Sem médicos.</b><span>Experimente outros filtros ou limpe a pesquisa.</span></div> : <div className="admin-users-table" role="table"><div className="admin-user-row admin-doctor-row heading" role="row"><span role="columnheader">Médico</span><span role="columnheader">Especialidade</span><span role="columnheader">Licença</span><span role="columnheader">Clínicas</span><span role="columnheader">Estado</span><span role="columnheader">Ações</span></div>{doctors.map((doctor) => <div className="admin-user-row admin-doctor-row" role="row" key={doctor.id}><span role="cell" data-label="Médico"><b>{doctor.name}</b><small>{doctor.email} · {doctor.phone}</small></span><span role="cell" data-label="Especialidade">{doctor.specialty}</span><span role="cell" data-label="Licença">{doctor.licenseNumber}</span><span role="cell" data-label="Clínicas">{doctor.clinics.length ? doctor.clinics.map((clinic) => clinic.name).join(", ") : "Sem associação ativa"}</span><span role="cell" data-label="Estado"><i className={`admin-status ${doctor.active ? "active" : "inactive"}`}>{doctor.active ? "Ativo" : "Inativo"}</i></span><span role="cell" className="admin-row-actions"><button onClick={() => { setSelected(doctor); setMode("edit"); }}>Consultar / editar</button></span></div>)}</div>}
       {(next || cursors.length > 1) && <nav className="list-pager" aria-label="Médicos">
         <button className="btn btn-secondary" disabled={loading || cursors.length === 1}
           onClick={() => move(history => history.slice(0, -1))}>Anterior</button>
@@ -164,6 +165,9 @@ export default function AdminDoctorsPage() {
           onClick={() => { if (next) { setNext(null); move(history => [...history, next]); } }}>Seguinte</button>
       </nav>}
     </section>
-    {(mode === "create" || mode === "edit") && <div className="admin-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMode("closed"); }}><aside className="admin-user-drawer"><DoctorForm key={`${mode}-${selected?.id || "new"}`} mode={mode} initial={mode === "edit" && selected ? fromDoctor(selected) : emptyForm()} clinics={clinics} busy={busy} onCancel={() => setMode("closed")} onSubmit={save} /></aside></div>}
+    {(mode === "create" || mode === "edit") && <AdminDialog title="Médico" busy={busy} close={() => setMode("closed")}>
+          <aside className="admin-user-drawer">
+            {error && <div role="alert" className="admin-feedback error">{error}</div>}
+            <DoctorForm key={`${mode}-${selected?.id || "new"}`} mode={mode} initial={mode === "edit" && selected ? fromDoctor(selected) : emptyForm()} clinics={clinics} busy={busy} onCancel={() => setMode("closed")} onSubmit={save} /></aside></AdminDialog>}
   </div>;
 }

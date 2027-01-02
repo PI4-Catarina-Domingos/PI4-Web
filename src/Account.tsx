@@ -246,11 +246,11 @@ export default function Account({
       <section className="panel form-panel os-identity">
         <h2>{user.displayName}</h2>
         <p>{user.email}</p>
-        <b>{user.role === "ADMIN" ? "Administrador" : "Colaborador"}</b>
-        <p>
+        <b>{user.role === "CLINIC" ? "Clínica" : user.role === "ADMIN" ? "Administrador" : "Colaborador"}</b>
+        {user.role !== "CLINIC" && <p>
           Criar pedidos · {user.permissions.canCreateOrders ? "Sim" : "Não"}　
           Criar trabalhos · {user.permissions.canCreateWorks ? "Sim" : "Não"}
-        </p>
+        </p>}
         <small>Perfil e permissões apenas para consulta.</small>
       </section>
       <div className="os-columns">
